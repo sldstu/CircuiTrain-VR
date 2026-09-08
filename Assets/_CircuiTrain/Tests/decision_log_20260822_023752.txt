@@ -1,0 +1,43 @@
+================================================================================
+CircuiTrain-VR — Explain Mode decision log
+Session: 2026-08-22 02:37:52   Unity 6000.4.11f1
+Chain per cycle: CircuitGraph (BFS/DFS) -> PECRuleEngine (6 rules) -> CircuitStateMachine
+================================================================================
+
+02:36:49  MISSION RESET
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [15.5ms]
+
+02:37:02  BREAKER OFF
+          graph: 10 nodes, 0 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [6.7ms]
+
+02:37:02  WIRE ADDED  black -> SW_IN
+          graph: 10 nodes, 1 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [6.9ms]
+
+02:37:02  WIRE ADDED  red -> SW_OUT
+          graph: 10 nodes, 2 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [7.1ms]
+
+02:37:02  WIRE ADDED  white -> LAMP
+          graph: 10 nodes, 3 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 1 (PEC-03 MissingGround)
+          state: PowerOff -> PowerOff  [7.3ms]
+
+02:37:02  SWITCH ON
+          graph: 10 nodes, 4 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 1 (PEC-03 MissingGround)
+          state: PowerOff -> PowerOff  [7.7ms]
+
+02:37:02  BREAKER ON
+          graph: 10 nodes, 5 edges | BFS reached 5 | DFS paths to neutral: 1
+          rules evaluated: 6 | violations: 1 (PEC-03 MissingGround)
+          state: PowerOff -> LiveHazardous  [12.0ms]
+
+--------------------------------------------------------------------------------
+cycles: 7   mean: 9.01 ms   worst: 15.51 ms

@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc88645e413c5644a883be1e08ad1d99, type: 3}
+  m_Name: UIStyleKit
+  m_EditorClassIdentifier: Assembly-CSharp::CircuiTrain.UI.Style.UIStyleKit
+  Ground: {r: 0.019607844, g: 0.03137255, b: 0.05882353, a: 1}
+  PanelFill: {r: 0.039215688, g: 0.078431375, b: 0.1254902, a: 1}
+  PanelFillRaised: {r: 0.06666667, g: 0.10980392, b: 0.17254902, a: 1}
+  PanelBorder: {r: 0.17254902, g: 0.21176471, b: 0.28235295, a: 1}
+  Scrim: {r: 0.011764706, g: 0.019607844, b: 0.043137256, a: 0.8509804}
+  Amber: {r: 0.9490196, g: 0.6627451, b: 0, a: 1}
+  AmberBright: {r: 1, g: 0.7882353, b: 0.22745098, a: 1}
+  AmberDim: {r: 0.2627451, g: 0.1882353, b: 0.043137256, a: 1}
+  Purple: {r: 0.54509807, g: 0.24705882, b: 0.8509804, a: 1}
+  PurpleDeep: {r: 0.28235295, g: 0.09411765, b: 0.47058824, a: 1}
+  Success: {r: 0.29803923, g: 0.6862745, b: 0.3137255, a: 1}
+  IntegrityHigh: {r: 0.56078434, g: 0.8392157, b: 0.2901961, a: 1}
+  IntegrityMid: {r: 0.9490196, g: 0.6627451, b: 0, a: 1}
+  Danger: {r: 0.9019608, g: 0.22352941, b: 0.27450982, a: 1}
+  Caution: {r: 0.9490196, g: 0.7647059, b: 0.23921569, a: 1}
+  Muted: {r: 0.2901961, g: 0.29803923, b: 0.4, a: 1}
+  BossHealth: {r: 0.54509807, g: 0.24705882, b: 0.8509804, a: 1}
+  TextPrimary: {r: 0.9098039, g: 0.9098039, b: 0.9254902, a: 1}
+  TextMuted: {r: 0.5411765, g: 0.56078434, b: 0.6392157, a: 1}
+  TextDim: {r: 0.3529412, g: 0.37254903, b: 0.4509804, a: 1}
+  TextOnAmber: {r: 0.039215688, g: 0.039215688, b: 0.039215688, a: 1}
+  DisplayFont: {fileID: 0}
+  BodyFont: {fileID: 0}
+  UppercaseHeaders: 1
+  SizeDisplay: 72
+  SizeH1: 44
+  SizeH2: 30
+  SizeH3: 22
+  SizeBody: 17
+  SizeSmall: 14
+  SizeMicro: 12
+  PanelR12: {fileID: 21300000, guid: 48de0981ee0ac5243959c8d2e42241cf, type: 3}
+  PanelR12Border: {fileID: 21300000, guid: b1e6dbb5592a96b4a8f77ea9bce092a8, type: 3}
+  PanelR8: {fileID: 21300000, guid: ce032dd78b04edd4ca024a0c0c878fe6, type: 3}
+  PanelR8Border: {fileID: 21300000, guid: d3b40904591611f40b85ec466839743e, type: 3}
+  Pill: {fileID: 21300000, guid: 3a25e358728cf7a4ab69acda332f404f, type: 3}
+  PillBorder: {fileID: 21300000, guid: a9452e680ae118c418e317f8b36701c9, type: 3}
+  Circle: {fileID: 21300000, guid: 52db14a666cba1b4a8ca501acbc7fe8d, type: 3}
+  CircleRing: {fileID: 21300000, guid: 7ea0e566e2d707948b22f9b130c178d5, type: 3}
+  StarFilled: {fileID: 21300000, guid: f933b1f8f4bdc1b418c21a23d71f5c14, type: 3}
+  StarOutline: {fileID: 21300000, guid: 01b8abb7b64b2c643b8119c7847fccec, type: 3}
+  CheckEmpty: {fileID: 21300000, guid: 06810c59619156e42888c38c1a50adc5, type: 3}
+  CheckDone: {fileID: 21300000, guid: 42beb41dcc4a538408f2ca50a5b1492a, type: 3}
+  LockClosed: {fileID: 21300000, guid: aa1c76cf05245c94cbd7ceb87452dd0e, type: 3}
+  LockOpen: {fileID: 21300000, guid: 5c79b1490338eb04c849e32710d0db61, type: 3}
+  NodeGlow: {fileID: 21300000, guid: c970c905d61c4ee448f1c013f1c354a3, type: 3}
+  MapPin: {fileID: 21300000, guid: 7491d799cdb45dd4bb7a2960b226090d, type: 3}
+  PanelPadding: 28
+  StackGap: 14
+  ButtonHeight: 58
+  BarHeight: 20
+  ListRowHeight: 68

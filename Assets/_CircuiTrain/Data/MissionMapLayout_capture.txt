@@ -1,0 +1,65 @@
+MISSION SELECT — CAPTURED LOCKED LAYOUT
+Captured from the live Unity Editor via CircuiTrain > Map Layout > Capture Locked Layout.
+Preserved here because MissionMapLayout.cs / MapLayoutTool.cs were reverted; without
+its script the .asset could not be read. These are the only record of the true custom
+anchors on Node_02 and Node_04, and of the rotation on Node_03.
+
+RankChip
+  scenePath        Screen_MissionSelect/RankChip
+  anchorMin        (1, 1)
+  anchorMax        (1, 1)
+  anchoredPosition (-73, -888)
+  sizeDelta        (400, 104)
+  pivot            (1, 1)
+  localScale       (1, 1, 1)
+  localRotation    (0, 0, 0, 1)
+
+Node_01
+  scenePath        Screen_MissionSelect/MapRoot/LocationLayer/Node_01
+  anchorMin        (0.14, 0.78)
+  anchorMax        (0.14, 0.78)
+  anchoredPosition (-74.2, -679.6)
+  sizeDelta        (184.9904, 169.5284)
+  pivot            (0.5, 0)
+  localScale       (1, 1, 1)
+  localRotation    (0, 0, 0, 1)
+
+Node_02
+  scenePath        Screen_MissionSelect/MapRoot/LocationLayer/Node_02
+  anchorMin        (0.280875, 0.4637778)
+  anchorMax        (0.280875, 0.4637778)
+  anchoredPosition (0, -87)
+  sizeDelta        (191.6778, 171.8243)
+  pivot            (0.5, 0)
+  localScale       (1, 1, 1)
+  localRotation    (0, 0, 0, 1)
+
+Node_03
+  scenePath        Screen_MissionSelect/MapRoot/LocationLayer/Node_03
+  anchorMin        (0.5, 0.66)
+  anchorMax        (0.5, 0.66)
+  anchoredPosition (32, -743)
+  sizeDelta        (793.6581, 580.7546)
+  pivot            (0.5, 0)
+  localScale       (1, 1, 1)
+  localRotation    (-0, -0, 0.003355109, 0.9999944)
+
+Node_04
+  scenePath        Screen_MissionSelect/MapRoot/LocationLayer/Node_04
+  anchorMin        (0.67975014, 0.58255553)
+  anchorMax        (0.67975014, 0.58255553)
+  anchoredPosition (-2.600006, -151.71118)
+  sizeDelta        (303.282, 297.6721)
+  pivot            (0.5, 0)
+  localScale       (1, 1, 1)
+  localRotation    (0, 0, 0, 1)
+
+Node_05
+  scenePath        Screen_MissionSelect/MapRoot/LocationLayer/Node_05
+  anchorMin        (0.87, 0.24)
+  anchorMax        (0.87, 0.24)
+  anchoredPosition (-142.18567, 249.91528)
+  sizeDelta        (837.72, 676.1163)
+  pivot            (0.5, 0)
+  localScale       (1, 1, 1)
+  localRotation    (0, 0, 0, 1)

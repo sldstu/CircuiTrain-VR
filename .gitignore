@@ -40,3 +40,15 @@ Assets/AssetStoreTools*
 
 # Visual Studio
 .vscode/
+
+# Debug capture output and backups
+Assets/Screenshots/
+Assets/Screenshots.meta
+*.bak
+
+# Files staged for manual deletion (device cannot rm)
+_to_delete/
+
+# AI tooling and instructions
+.codex/
+AGENTS.md

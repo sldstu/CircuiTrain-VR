@@ -1,0 +1,23 @@
+================================================================================
+CircuiTrain-VR — Explain Mode decision log
+Session: 2026-08-22 02:58:10   Unity 6000.4.11f1
+Chain per cycle: CircuitGraph (BFS/DFS) -> PECRuleEngine (6 rules) -> CircuitStateMachine
+================================================================================
+
+02:57:10  MISSION RESET
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [17.4ms]
+
+02:57:33  BREAKER OFF
+          graph: 10 nodes, 0 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.4ms]
+
+02:57:34  BREAKER ON
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [6.1ms]
+
+--------------------------------------------------------------------------------
+cycles: 3   mean: 8.99 ms   worst: 17.42 ms

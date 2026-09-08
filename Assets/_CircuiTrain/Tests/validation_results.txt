@@ -1,0 +1,177 @@
+================================================================================
+CircuiTrain-VR — Circuit Validation Test Harness
+Run: 2026-08-20 18:46:59   Unity 6000.4.11f1
+Stack under test: CircuitGraph (BFS/DFS) -> PECRuleEngine (6 rules) -> CircuitStateMachine
+================================================================================
+
+State vocabulary: the FSM has three states. SAFE = LiveSafe. Both HAZARD and FAULT
+map to LiveHazardous; a "Topology:" violation means the graph BFS caught the fault
+(HAZARD) before the rule engine ran, otherwise a PEC rule produced it (FAULT).
+OpenNeutral is severity Major, which by design does not block a LiveSafe transition.
+
+TEST NAME                          | EXPECTED STA. | ACTUAL STATE  | EXPECTED VIOLATION       | ACTUAL VIOLATION         | RESULT
+---------------------------------------------------------------------------------------------------------------------------------
+T01 Correct outlet wiring          | LiveSafe      | LiveSafe      | none                     | none                     | PASS
+T02 Hot to neutral, no load        | LiveHazardous | LiveHazardous | Topology:ShortCircuit    | Topology:ShortCircuit    | PASS
+T03 Live/neutral swapped at outlet | LiveHazardous | LiveHazardous | ReversePolarity          | ReversePolarity          | PASS
+T04 Ground conductor missing       | LiveHazardous | LiveHazardous | MissingGround            | MissingGround            | PASS
+T05 Ground not bonded to enclosure | LiveHazardous | LiveSafe      | MissingGround            | none                     | FAIL
+T06 Conductor too small for load   | LiveHazardous | LiveHazardous | OverloadedConductor      | OverloadedConductor      | PASS
+T07 Total load exceeds breaker     | LiveHazardous | LiveSafe      | OverloadedConductor      | none                     | FAIL
+T08 Lighting, switch in live leg   | LiveSafe      | LiveSafe      | none                     | none                     | PASS
+T09 Switch in the neutral leg      | LiveHazardous | LiveHazardous | ReversePolarity          | ReversePolarity          | PASS
+T10 Multi-outlet branch in rating  | LiveSafe      | LiveSafe      | none                     | none                     | PASS
+T11 No overcurrent protection      | LiveHazardous | LiveHazardous | UnprotectedCircuit       | UnprotectedCircuit       | PASS
+T12 Breaker oversized for wire     | LiveHazardous | LiveHazardous | OversizedBreaker         | OversizedBreaker         | PASS
+T13 Neutral open at the panel      | LiveSafe      | LiveSafe      | OpenNeutral              | OpenNeutral              | PASS
+T14 Incomplete circuit, no return  | PowerOff      | PowerOff      | none                     | none                     | PASS
+T15 Energized appliance enclosure  | LiveHazardous | LiveHazardous | Topology:GroundFault     | Topology:GroundFault     | PASS
+
+13/15 passed
+(2 of the failure(s) are documented coverage gaps in PECRuleEngine — see NOTES.)
+
+--------------------------------------------------------------------------------
+PER-CASE DETAIL
+--------------------------------------------------------------------------------
+T01 Correct outlet wiring — PASS
+  scenario     : 20A breaker, Awg12 branch, 10A load, hot/neutral on their own terminals, ground run + enclosure bond
+  expected     : SAFE (LiveSafe) / none
+  graph        : 9 nodes, 7 wires; BFS reached 5 node(s) from source; DFS found 1 path(s) to the neutral busbar
+  topology BFS : LiveSafe
+  PEC engine   : no violations
+  FSM state    : LiveSafe
+
+T02 Hot to neutral, no load — PASS
+  scenario     : Correct outlet plus a bolted phase-to-neutral connection at the breaker — dead short
+  expected     : HAZARD (LiveHazardous) / Topology:ShortCircuit
+  graph        : 9 nodes, 8 wires; BFS reached 5 node(s) from source; DFS found 2 path(s) to the neutral busbar
+  topology BFS : LiveHazardous — Short circuit: phase reaches neutral at 'BUS_N' without passing through a device.
+  PEC engine   : no violations
+  FSM state    : LiveHazardous — Short circuit: phase reaches neutral at 'BUS_N' without passing through a device.
+
+T03 Live/neutral swapped at outlet — PASS
+  scenario     : Hot landed on the silver (neutral) screw and neutral on the brass (hot) screw
+  expected     : FAULT (LiveHazardous) / ReversePolarity
+  graph        : 9 nodes, 7 wires; BFS reached 5 node(s) from source; DFS found 1 path(s) to the neutral busbar
+  topology BFS : LiveSafe
+  PEC engine   : PEC-02 (Critical): Reverse Polarity (PEC Art. 2.00 — polarity of connections) [node: OUT_NEU] — Terminal 'OUT_NEU' expects Neutral but is wired with a Phase conductor.
+  FSM state    : LiveHazardous — 1 PEC violation(s) found:
+PEC-02 (Critical): Reverse Polarity (PEC Art. 2.00 — polarity of connections) [node: OUT_NEU] — Terminal 'OUT_NEU' expects Neutral but is wired with a Phase conductor.
+
+T04 Ground conductor missing — PASS
+  scenario     : Correct outlet with the equipment grounding conductor omitted entirely
+  expected     : FAULT (LiveHazardous) / MissingGround
+  graph        : 9 nodes, 5 wires; BFS reached 5 node(s) from source; DFS found 1 path(s) to the neutral busbar
+  topology BFS : LiveSafe
+  PEC engine   : PEC-03 (Critical): Missing Ground (PEC Art. 2.50 — equipment grounding conductor required) [node: BUS_L] — No equipment grounding conductor (Ground edge) found anywhere in the circuit.
+  FSM state    : LiveHazardous — 1 PEC violation(s) found:
+PEC-03 (Critical): Missing Ground (PEC Art. 2.50 — equipment grounding conductor required) [node: BUS_L] — No equipment grounding conductor (Ground edge) found anywhere in the circuit.
+
+T05 Ground not bonded to enclosure — FAIL
+  scenario     : Ground run present back to the panel, but the enclosure bonding jumper is missing
+  expected     : FAULT (LiveHazardous) / MissingGround
+  graph        : 9 nodes, 6 wires; BFS reached 5 node(s) from source; DFS found 1 path(s) to the neutral busbar
+  topology BFS : LiveSafe
+  PEC engine   : no violations
+  FSM state    : LiveSafe
+  KNOWN GAP    : CheckRule3_MissingGround only tests whether ANY Ground-conductor edge exists in the graph. It does not verify that the grounding conductor is bonded to the enclosure/box, so an unbonded metal enclosure reads as compliant. Detecting this needs a bonding check (e.g. every enclosure node must have a Ground path to the ground busbar).
+
+T06 Conductor too small for load — PASS
+  scenario     : 24A appliance fed by an Awg14 branch conductor rated 15A
+  expected     : FAULT (LiveHazardous) / OverloadedConductor
+  graph        : 9 nodes, 7 wires; BFS reached 5 node(s) from source; DFS found 1 path(s) to the neutral busbar
+  topology BFS : LiveSafe
+  PEC engine   : PEC-01 (Critical): Wire Gauge vs Load (PEC Art. 2.20 — branch-circuit conductor ampacity) [node: LOAD] — Device 'LOAD' draws 24A over a Awg14 conductor rated for 15A.
+  FSM state    : LiveHazardous — 1 PEC violation(s) found:
+PEC-01 (Critical): Wire Gauge vs Load (PEC Art. 2.20 — branch-circuit conductor ampacity) [node: LOAD] — Device 'LOAD' draws 24A over a Awg14 conductor rated for 15A.
+
+T07 Total load exceeds breaker — FAIL
+  scenario     : Two outlets drawing 14A + 12A = 26A on one 20A breaker, all conductors Awg12
+  expected     : HAZARD (LiveHazardous) / OverloadedConductor
+  graph        : 12 nodes, 11 wires; BFS reached 8 node(s) from source; DFS found 2 path(s) to the neutral busbar
+  topology BFS : LiveSafe
+  PEC engine   : no violations
+  FSM state    : LiveSafe
+  KNOWN GAP    : PECRuleEngine has no aggregate-demand rule. CheckRule1_WireGaugeVsLoad compares each device's LoadAmps against its own conductor individually (14A and 12A each clear Awg12's 20A), and CheckRule5_ImproperBreakerSizing compares the breaker rating against conductor ampacity, never against connected load. Detecting this needs a new rule summing LoadAmps per protected branch and comparing to BreakerRatingAmps.
+
+T08 Lighting, switch in live leg — PASS
+  scenario     : 15A lighting circuit, Awg14, switch inserted in the ungrounded conductor ahead of the lamp
+  expected     : SAFE (LiveSafe) / none
+  graph        : 9 nodes, 7 wires; BFS reached 5 node(s) from source; DFS found 1 path(s) to the neutral busbar
+  topology BFS : LiveSafe
+  PEC engine   : no violations
+  FSM state    : LiveSafe
+
+T09 Switch in the neutral leg — PASS
+  scenario     : Same lighting circuit with the switch moved into the grounded conductor — switched neutral
+  expected     : FAULT (LiveHazardous) / ReversePolarity
+  graph        : 9 nodes, 7 wires; BFS reached 5 node(s) from source; DFS found 1 path(s) to the neutral busbar
+  topology BFS : LiveSafe
+  PEC engine   : PEC-02 (Critical): Reverse Polarity (PEC Art. 2.00 — polarity of connections) [node: SW_IN] — Terminal 'SW_IN' expects Phase but is wired with a Neutral conductor.
+  FSM state    : LiveHazardous — 1 PEC violation(s) found:
+PEC-02 (Critical): Reverse Polarity (PEC Art. 2.00 — polarity of connections) [node: SW_IN] — Terminal 'SW_IN' expects Phase but is wired with a Neutral conductor.
+
+T10 Multi-outlet branch in rating — PASS
+  scenario     : Two daisy-chained outlets drawing 6A + 5A on a 20A Awg12 branch circuit
+  expected     : SAFE (LiveSafe) / none
+  graph        : 12 nodes, 11 wires; BFS reached 8 node(s) from source; DFS found 2 path(s) to the neutral busbar
+  topology BFS : LiveSafe
+  PEC engine   : no violations
+  FSM state    : LiveSafe
+
+T11 No overcurrent protection — PASS
+  scenario     : Outlet fed straight off the line busbar with no breaker or fuse in the branch
+  expected     : FAULT (LiveHazardous) / UnprotectedCircuit
+  graph        : 8 nodes, 6 wires; BFS reached 4 node(s) from source; DFS found 1 path(s) to the neutral busbar
+  topology BFS : LiveSafe
+  PEC engine   : PEC-04 (Critical): Unprotected Branch Circuit (PEC Art. 2.30 — overcurrent protection required) [node: BUS_L] — No circuit breaker or fuse (Protection node) found in the circuit.
+  FSM state    : LiveHazardous — 1 PEC violation(s) found:
+PEC-04 (Critical): Unprotected Branch Circuit (PEC Art. 2.30 — overcurrent protection required) [node: BUS_L] — No circuit breaker or fuse (Protection node) found in the circuit.
+
+T12 Breaker oversized for wire — PASS
+  scenario     : 30A breaker protecting Awg14 conductors rated 15A
+  expected     : FAULT (LiveHazardous) / OversizedBreaker
+  graph        : 9 nodes, 7 wires; BFS reached 5 node(s) from source; DFS found 1 path(s) to the neutral busbar
+  topology BFS : LiveSafe
+  PEC engine   : PEC-05 (Critical): Improper Breaker Sizing (PEC Art. 2.30 — OCPD rating vs conductor ampacity) [node: BRK] — Breaker 'BRK' is rated 30A, exceeding the 15A ampacity of the Awg14 conductor it protects.
+  FSM state    : LiveHazardous — 1 PEC violation(s) found:
+PEC-05 (Critical): Improper Breaker Sizing (PEC Art. 2.30 — OCPD rating vs conductor ampacity) [node: BRK] — Breaker 'BRK' is rated 30A, exceeding the 15A ampacity of the Awg14 conductor it protects.
+
+T13 Neutral open at the panel — PASS
+  scenario     : Outlet neutral never lands on the neutral busbar — Major severity, so LiveSafe stands
+  expected     : SAFE (with Major violation) (LiveSafe) / OpenNeutral
+  graph        : 9 nodes, 6 wires; BFS reached 4 node(s) from source; DFS found 0 path(s) to the neutral busbar
+  topology BFS : LiveSafe
+  PEC engine   : PEC-06 (Major): Open Neutral (PEC Art. 3.0 — continuity of the grounded conductor) [node: LOAD] — Device 'LOAD' has no continuous Neutral-conductor path back to the neutral busbar.
+  FSM state    : LiveSafe
+
+T14 Incomplete circuit, no return — PASS
+  scenario     : Breaker and hot terminal wired, nothing connected onward — open circuit
+  expected     : POWER OFF (PowerOff) / none
+  graph        : 8 nodes, 5 wires; BFS reached 2 node(s) from source; DFS found 0 path(s) to the neutral busbar
+  topology BFS : PowerOff
+  PEC engine   : no violations
+  FSM state    : PowerOff
+
+T15 Energized appliance enclosure — PASS
+  scenario     : Correct outlet plus a fault bonding the live appliance frame onto the grounding conductor
+  expected     : HAZARD (LiveHazardous) / Topology:GroundFault
+  graph        : 9 nodes, 8 wires; BFS reached 8 node(s) from source; DFS found 1 path(s) to the neutral busbar
+  topology BFS : LiveHazardous — Ground fault: 'LOAD' -> 'ENCL' carries current on the ground conductor.
+  PEC engine   : no violations
+  FSM state    : LiveHazardous — Ground fault: 'LOAD' -> 'ENCL' carries current on the ground conductor.
+
+--------------------------------------------------------------------------------
+NOTES — RULES NOT YET IMPLEMENTED BY PECRuleEngine
+--------------------------------------------------------------------------------
+These cases encode the electrically correct expectation, so they fail against the
+current engine. They are scope findings for the next iteration, not regressions:
+
+* T05 Ground not bonded to enclosure
+    expected LiveHazardous / MissingGround, got LiveSafe / none
+    CheckRule3_MissingGround only tests whether ANY Ground-conductor edge exists in the graph. It does not verify that the grounding conductor is bonded to the enclosure/box, so an unbonded metal enclosure reads as compliant. Detecting this needs a bonding check (e.g. every enclosure node must have a Ground path to the ground busbar).
+
+* T07 Total load exceeds breaker
+    expected LiveHazardous / OverloadedConductor, got LiveSafe / none
+    PECRuleEngine has no aggregate-demand rule. CheckRule1_WireGaugeVsLoad compares each device's LoadAmps against its own conductor individually (14A and 12A each clear Awg12's 20A), and CheckRule5_ImproperBreakerSizing compares the breaker rating against conductor ampacity, never against connected load. Detecting this needs a new rule summing LoadAmps per protected branch and comparing to BreakerRatingAmps.
+

@@ -6,7 +6,20 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/SampleScene.unity
-    guid: 99c9720ab356a0642a771bea13969a05
+    path: Assets/_CircuiTrain/Scenes/Main.unity
+    guid: 18cdbad3626e9ef48b98af9d159c751e
+  - enabled: 1
+    path: Assets/_CircuiTrain/Scenes/Modules/Mission_ToolWorkshop.unity
+    guid: ecf7785b1e2a9764a851fe4aa1312832
+  - enabled: 1
+    path: Assets/_CircuiTrain/Scenes/Modules/Mission_Blueprint.unity
+    guid: b2a5058b3272f8c48b7daa8ab7d29873
+  - enabled: 1
+    path: Assets/_CircuiTrain/Scenes/Modules/Mission_WireTermination.unity
+    guid: 3dbc52d2f4b4c474fbd41b990623d310
+  - enabled: 1
+    path: Assets/_CircuiTrain/Scenes/Modules/Boss_MadameShort.unity
+    guid: 2b705820d92625144b12ae703ff16335
   m_configObjects:
+    com.unity.dt.app-ui: {fileID: 11400000, guid: 1b1c20d82303e4b5781c3ef50ac1449f, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

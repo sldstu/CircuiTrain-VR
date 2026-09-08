@@ -1,0 +1,71 @@
+MISSION SELECT - HAND-TUNED LAYOUT, captured 2026-08-21 from the live Unity Editor
+via MCP (mcpforunity execute_code) immediately after the bridge came up.
+
+WHY THIS FILE EXISTS
+This state was live in the Editor but had NEVER been saved to UIShell.unity (the file on
+disk was last written 2026-08-20 23:08:57 and holds UIShellSceneBuilder output). Installing
+com.coplaydev.unity-mcp forced a script recompile; the domain reload reloaded the scene from
+disk because it was marked clean, and these in-memory values were discarded.
+
+This is the ONLY record of that state. It is NOT the same layout as
+MissionMapLayout_capture.txt (2026-08-20), which is an older, different capture.
+
+Corroboration: the anchoredPosition values for Node_01..Node_04 below match, exactly, the
+values the user independently pasted from their Inspector as "the right one".
+
+Precision note: captured with format "0.######" (up to 6 decimal places), so trailing
+digits beyond that are lost. Anchors are point anchors (anchorMin == anchorMax).
+
+Node_01
+  anchorMin/Max    (0.102, 0.24)
+  anchoredPosition (0, -87)
+  sizeDelta        (184.9904, 169.5284)
+  pivot            (0.5, 0)
+  localScale       (1, 1, 1)
+  localRotation    (0, 0, 0, 1)
+  LockIcon  anchor (0.5, 0.7)        aPos (0, 0)          size (64, 64)  pivot (0.5, 0.5)
+
+Node_02
+  anchorMin/Max    (0.286, 0.462704)
+  anchoredPosition (-5, -82)
+  sizeDelta        (191.6778, 171.8243)
+  pivot            (0.5, 0)
+  localScale       (1, 1, 1)
+  localRotation    (0, 0, 0, 1)
+  LockIcon  anchor (0.5, 0.7)        aPos (0, 0)          size (64, 64)  pivot (0.5, 0.5)
+
+Node_03
+  anchorMin/Max    (0.522354, 0.24)
+  anchoredPosition (-9, -295.49)
+  sizeDelta        (812.0448, 586.5004)
+  pivot            (0.5, 0)
+  localScale       (1, 1, 1)
+  localRotation    (0, 0, 0, 1)          <- NOTE: identity. No 0.384 deg rotation present.
+  LockIcon  anchor (0.5, 0.491475)   aPos (0, 4.69989)    size (64, 64)  pivot (0.5, 0.5)
+
+Node_04
+  anchorMin/Max    (0.677, 0.585)
+  anchoredPosition (1, -150)
+  sizeDelta        (303.282, 297.6721)
+  pivot            (0.5, 0)
+  localScale       (1, 1, 1)
+  localRotation    (0, 0, 0, 1)
+  LockIcon  anchor (0.5, 0.483203)   aPos (0, 5.367493)   size (64, 64)  pivot (0.5, 0.5)
+
+Node_05
+  anchorMin/Max    (0.796438, 0.781259)
+  anchoredPosition (-0.185669, -335.0847)
+  sizeDelta        (837.72, 676.1163)
+  pivot            (0.5, 0)
+  localScale       (1, 1, 1)
+  localRotation    (0, 0, 0, 1)
+  LockIcon  anchor (0.5, 0.494)      aPos (0, 3.780029)   size (64, 64)  pivot (0.5, 0.5)
+
+RankChip  (Screen_MissionSelect/RankChip)
+  Not re-read while the hand-tuned state was live. Both the pre-reload scene and the
+  post-reload scene report anchoredPosition (-73, -888) and sizeDelta (400, 104), and the
+  older capture agrees, so this one is not in doubt.
+
+DERIVED: with a 1920x1080 reference canvas, these anchors put the point-anchor gizmo within
+a few px of each building's centre - (0,-2.2), (-5,3.9), (-9,-2.2), (1,-1.2), (-0.2,3.0).
+That alignment is the thing that was hand-tuned.

@@ -1,0 +1,48 @@
+================================================================================
+CircuiTrain-VR — Explain Mode decision log
+Session: 2026-08-22 02:59:46   Unity 6000.4.11f1
+Chain per cycle: CircuitGraph (BFS/DFS) -> PECRuleEngine (6 rules) -> CircuitStateMachine
+================================================================================
+
+02:59:25  MISSION RESET
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [18.4ms]
+
+02:59:37  BREAKER OFF
+          graph: 10 nodes, 0 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [7.0ms]
+
+02:59:37  WIRE ADDED  black -> SW_IN
+          graph: 10 nodes, 1 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [6.8ms]
+
+02:59:37  WIRE ADDED  red -> SW_OUT
+          graph: 10 nodes, 2 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [7.3ms]
+
+02:59:37  WIRE ADDED  white -> LAMP
+          graph: 10 nodes, 3 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 1 (PEC-03 MissingGround)
+          state: PowerOff -> PowerOff  [7.9ms]
+
+02:59:37  WIRE ADDED  ground -> FIX_GND
+          graph: 10 nodes, 5 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [7.7ms]
+
+02:59:37  BREAKER ON
+          graph: 10 nodes, 6 edges | BFS reached 2 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [9.0ms]
+
+02:59:37  SWITCH ON
+          graph: 10 nodes, 7 edges | BFS reached 5 | DFS paths to neutral: 1
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> LiveSafe  [11.6ms]
+
+--------------------------------------------------------------------------------
+cycles: 8   mean: 9.46 ms   worst: 18.42 ms

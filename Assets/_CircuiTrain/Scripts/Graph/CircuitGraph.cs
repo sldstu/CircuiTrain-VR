@@ -304,6 +304,28 @@ namespace CircuiTrain.Graph
         }
 
         /// <summary>
+        /// Removes every node *and* every wire, leaving an empty graph. Use when a scenario
+        /// re-derives its whole topology from scratch rather than editing it incrementally — e.g.
+        /// the live wiring demo, which rebuilds the graph from the terminals the learner has
+        /// actually wired, so an untouched component (an unwired breaker, say) is genuinely absent
+        /// from the circuit rather than present-but-dangling. Use <see cref="ClearConnections"/>
+        /// instead to reset only the wiring of a fixed set of nodes.
+        /// </summary>
+        public void ClearAll()
+        {
+            int nodeCount = nodes.Count;
+            int edgeCount = edges.Count;
+
+            nodes.Clear();
+            edges.Clear();
+            LastFaultNode = null;
+            LastFaultMessage = null;
+            isDirty = true;
+
+            Debug.Log($"[CircuitGraph] Cleared the whole graph: {nodeCount} node(s) and {edgeCount} wire(s) removed.");
+        }
+
+        /// <summary>
         /// Runs a BFS/DFS-backed validation of the circuit's topology starting from every node
         /// flagged <see cref="CircuitNode.IsPowerSource"/>, and returns the resulting
         /// <see cref="CircuitState"/>. Hazard takes priority over a safe path, which in turn

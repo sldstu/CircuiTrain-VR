@@ -1,0 +1,68 @@
+================================================================================
+CircuiTrain-VR — Explain Mode decision log
+Session: 2026-08-22 02:36:23   Unity 6000.4.11f1
+Chain per cycle: CircuitGraph (BFS/DFS) -> PECRuleEngine (6 rules) -> CircuitStateMachine
+================================================================================
+
+02:35:12  MISSION RESET
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [15.4ms]
+
+02:35:28  BREAKER OFF
+          graph: 10 nodes, 0 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [7.1ms]
+
+02:35:28  WIRE ADDED  black -> OUT_NEU  (the silver screw is not where it belongs)
+          graph: 10 nodes, 1 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 3 (PEC-02 ReversePolarity, PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [7.2ms]
+
+02:35:28  WIRE REMOVED  black
+          graph: 10 nodes, 0 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [6.5ms]
+
+02:35:28  WIRE ADDED  black -> SW_IN
+          graph: 10 nodes, 1 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [6.7ms]
+
+02:35:28  WIRE ADDED  red -> SW_OUT
+          graph: 10 nodes, 2 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [7.0ms]
+
+02:35:28  WIRE ADDED  white -> LAMP
+          graph: 10 nodes, 3 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 1 (PEC-03 MissingGround)
+          state: PowerOff -> PowerOff  [7.7ms]
+
+02:35:28  WIRE ADDED  ground -> FIX_GND
+          graph: 10 nodes, 5 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [8.0ms]
+
+02:35:28  BREAKER ON
+          graph: 10 nodes, 6 edges | BFS reached 2 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [8.0ms]
+
+02:35:28  SWITCH ON
+          graph: 10 nodes, 7 edges | BFS reached 5 | DFS paths to neutral: 1
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> LiveSafe  [10.6ms]
+
+02:36:14  BREAKER OFF
+          graph: 10 nodes, 6 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: LiveSafe -> PowerOff  [8.6ms]
+
+02:36:14  BREAKER ON
+          graph: 10 nodes, 7 edges | BFS reached 5 | DFS paths to neutral: 1
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> LiveSafe  [8.6ms]
+
+--------------------------------------------------------------------------------
+cycles: 12   mean: 8.45 ms   worst: 15.40 ms

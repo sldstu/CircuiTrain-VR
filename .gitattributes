@@ -169,3 +169,13 @@ Packages/packages-lock.json linguist-generated
 
 # Exceptions for .asset files such as lightning pre-baking
 LightingData.asset     binary
+
+# Added: extra binary asset types -> LFS
+*.glb lfs
+*.gltf lfs
+*.aac lfs
+*.m4a lfs
+*.JPG lfs
+*.mtl lfs
+*.step lfs
+*.stp lfs

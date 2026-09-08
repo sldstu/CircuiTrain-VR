@@ -1,0 +1,298 @@
+================================================================================
+CircuiTrain-VR — Explain Mode decision log
+Session: 2026-08-22 03:13:09   Unity 6000.4.11f1
+Chain per cycle: CircuitGraph (BFS/DFS) -> PECRuleEngine (6 rules) -> CircuitStateMachine
+================================================================================
+
+03:11:29  MISSION RESET
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [19.3ms]
+
+03:12:05  BREAKER OFF
+          graph: 10 nodes, 0 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.7ms]
+
+03:12:06  BREAKER ON
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.3ms]
+
+03:12:14  BREAKER OFF
+          graph: 10 nodes, 0 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.3ms]
+
+03:12:15  BREAKER ON
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.4ms]
+
+03:12:31  SWITCH ON
+          graph: 10 nodes, 2 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [4.1ms]
+
+03:12:33  MISSION RESET
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [8.0ms]
+
+03:12:33  BREAKER OFF
+          graph: 10 nodes, 0 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [6.5ms]
+
+03:12:33  WIRE ADDED  black -> SW_IN
+          graph: 10 nodes, 1 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [7.0ms]
+
+03:12:33  WIRE ADDED  red -> SW_OUT
+          graph: 10 nodes, 2 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [7.2ms]
+
+03:12:33  WIRE ADDED  white -> LAMP
+          graph: 10 nodes, 3 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 1 (PEC-03 MissingGround)
+          state: PowerOff -> PowerOff  [7.7ms]
+
+03:12:33  WIRE ADDED  ground -> FIX_GND
+          graph: 10 nodes, 5 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [7.0ms]
+
+03:12:33  BREAKER ON
+          graph: 10 nodes, 6 edges | BFS reached 2 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [8.1ms]
+
+03:12:33  SWITCH ON
+          graph: 10 nodes, 7 edges | BFS reached 5 | DFS paths to neutral: 1
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> LiveSafe  [11.6ms]
+
+03:12:33  BREAKER OFF
+          graph: 10 nodes, 6 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: LiveSafe -> PowerOff  [10.5ms]
+
+03:12:33  SWITCH OFF
+          graph: 10 nodes, 5 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [5.7ms]
+
+03:12:35  SWITCH ON
+          graph: 10 nodes, 6 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [3.9ms]
+
+03:12:35  SWITCH OFF
+          graph: 10 nodes, 5 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [3.4ms]
+
+03:12:36  SWITCH ON
+          graph: 10 nodes, 6 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [3.7ms]
+
+03:12:37  SWITCH OFF
+          graph: 10 nodes, 5 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [3.5ms]
+
+03:12:37  SWITCH ON
+          graph: 10 nodes, 6 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [3.5ms]
+
+03:12:38  SWITCH OFF
+          graph: 10 nodes, 5 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [3.7ms]
+
+03:12:38  SWITCH ON
+          graph: 10 nodes, 6 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [3.5ms]
+
+03:12:38  SWITCH OFF
+          graph: 10 nodes, 5 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [4.3ms]
+
+03:12:38  SWITCH ON
+          graph: 10 nodes, 6 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [3.9ms]
+
+03:12:39  SWITCH OFF
+          graph: 10 nodes, 5 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [5.4ms]
+
+03:12:49  MISSION RESET
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [2.8ms]
+
+03:12:52  SWITCH ON
+          graph: 10 nodes, 2 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.6ms]
+
+03:12:52  SWITCH OFF
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.0ms]
+
+03:12:53  SWITCH ON
+          graph: 10 nodes, 2 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.2ms]
+
+03:12:53  SWITCH OFF
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.7ms]
+
+03:12:53  SWITCH ON
+          graph: 10 nodes, 2 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.2ms]
+
+03:12:53  SWITCH OFF
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.0ms]
+
+03:12:53  SWITCH ON
+          graph: 10 nodes, 2 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.4ms]
+
+03:12:56  MISSION RESET
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [7.4ms]
+
+03:12:56  BREAKER OFF
+          graph: 10 nodes, 0 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [7.9ms]
+
+03:12:56  WIRE ADDED  black -> SW_IN
+          graph: 10 nodes, 1 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [7.4ms]
+
+03:12:56  WIRE ADDED  red -> SW_OUT
+          graph: 10 nodes, 2 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [8.9ms]
+
+03:12:56  WIRE ADDED  white -> LAMP
+          graph: 10 nodes, 3 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 1 (PEC-03 MissingGround)
+          state: PowerOff -> PowerOff  [7.3ms]
+
+03:12:56  WIRE ADDED  ground -> FIX_GND
+          graph: 10 nodes, 5 edges | BFS reached 0 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [6.9ms]
+
+03:12:56  BREAKER ON
+          graph: 10 nodes, 6 edges | BFS reached 2 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> PowerOff  [7.3ms]
+
+03:12:56  SWITCH ON
+          graph: 10 nodes, 7 edges | BFS reached 5 | DFS paths to neutral: 1
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> LiveSafe  [8.6ms]
+
+03:12:56  SWITCH OFF
+          graph: 10 nodes, 6 edges | BFS reached 2 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: LiveSafe -> PowerOff  [7.5ms]
+
+03:13:00  SWITCH ON
+          graph: 10 nodes, 7 edges | BFS reached 5 | DFS paths to neutral: 1
+          rules evaluated: 6 | violations: 0
+          state: PowerOff -> LiveSafe  [4.7ms]
+
+03:13:01  SWITCH OFF
+          graph: 10 nodes, 6 edges | BFS reached 2 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 0
+          state: LiveSafe -> PowerOff  [4.6ms]
+
+03:13:04  MISSION RESET
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [2.8ms]
+
+03:13:05  SWITCH ON
+          graph: 10 nodes, 2 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.3ms]
+
+03:13:06  SWITCH OFF
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.2ms]
+
+03:13:06  SWITCH ON
+          graph: 10 nodes, 2 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.4ms]
+
+03:13:06  SWITCH OFF
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.2ms]
+
+03:13:06  SWITCH ON
+          graph: 10 nodes, 2 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.4ms]
+
+03:13:06  SWITCH OFF
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.4ms]
+
+03:13:06  SWITCH ON
+          graph: 10 nodes, 2 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.2ms]
+
+03:13:07  SWITCH OFF
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.1ms]
+
+03:13:07  SWITCH ON
+          graph: 10 nodes, 2 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.6ms]
+
+03:13:07  SWITCH OFF
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.3ms]
+
+03:13:07  SWITCH ON
+          graph: 10 nodes, 2 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.8ms]
+
+03:13:07  SWITCH OFF
+          graph: 10 nodes, 1 edges | BFS reached 1 | DFS paths to neutral: 0
+          rules evaluated: 6 | violations: 2 (PEC-03 MissingGround, PEC-06 OpenNeutral)
+          state: PowerOff -> PowerOff  [3.1ms]
+
+--------------------------------------------------------------------------------
+cycles: 58   mean: 5.21 ms   worst: 19.28 ms
