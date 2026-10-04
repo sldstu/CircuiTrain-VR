@@ -1,0 +1,39 @@
+{
+  "id": "the_floater",
+  "label": "The Floater",
+  "source": "Assets\\_CircuiTrain\\Art\\Bosses\\the_floater\\the_floater.glb",
+  "sourceSha256": "4eeb84241ad95933b5ec77d841f84ed84108818f64af814cf1755c9ea3c75a10",
+  "triangles": 1951297,
+  "textures": [
+    {
+      "name": "the_floater_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "the_floater_normal.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "the_floater_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "render": "SourceArt\\FullQualityGallery\\the_floater.png",
+  "renderSize": [
+    960,
+    1152
+  ],
+  "samples": 48,
+  "renderVersion": 2,
+  "geometry": "Original unreduced source",
+  "group": "Bosses"
+}

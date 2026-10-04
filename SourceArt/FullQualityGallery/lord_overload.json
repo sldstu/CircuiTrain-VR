@@ -1,0 +1,39 @@
+{
+  "id": "lord_overload",
+  "label": "Lord Overload",
+  "source": "Assets\\_CircuiTrain\\Art\\Bosses\\lord_overload\\lord_overload.glb",
+  "sourceSha256": "eecf2e49ccd9b7fc8fe0ed795381d63e2c4d8b12fb7bd2ab47fa800235dec80f",
+  "triangles": 1875311,
+  "textures": [
+    {
+      "name": "lord_overload_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "lord_overload_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "lord_overload_normal.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "render": "SourceArt\\FullQualityGallery\\lord_overload.png",
+  "renderSize": [
+    960,
+    1152
+  ],
+  "samples": 48,
+  "renderVersion": 2,
+  "geometry": "Original unreduced source",
+  "group": "Bosses"
+}

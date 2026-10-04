@@ -1,0 +1,39 @@
+{
+  "id": "aling_kuryenta",
+  "label": "Aling Kuryenta",
+  "source": "Assets\\_CircuiTrain\\Art\\Characters\\aling_kuryenta\\aling_kuryenta.glb",
+  "sourceSha256": "eb80b6f9199d219137a5dd76c0898aa82160929314569754f992912e8a2e1123",
+  "triangles": 1978513,
+  "textures": [
+    {
+      "name": "aling_kuryenta_basecolor",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "aling_kuryenta_normal",
+      "size": [
+        512,
+        512
+      ]
+    },
+    {
+      "name": "aling_kuryenta_rm",
+      "size": [
+        512,
+        512
+      ]
+    }
+  ],
+  "render": "SourceArt\\FullQualityGallery\\aling_kuryenta.png",
+  "renderSize": [
+    960,
+    1152
+  ],
+  "samples": 48,
+  "renderVersion": 2,
+  "geometry": "Original unreduced source",
+  "group": "Characters"
+}

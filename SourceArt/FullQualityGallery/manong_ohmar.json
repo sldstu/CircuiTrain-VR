@@ -1,0 +1,39 @@
+{
+  "id": "manong_ohmar",
+  "label": "Manong Ohmar",
+  "source": "Assets\\_CircuiTrain\\Art\\Characters\\manong_ohmar\\manong_ohmar.glb",
+  "sourceSha256": "32548013ddab2a84cb9f49280e2eaec87a996aacbd2a4dd457ef44b71454c96c",
+  "triangles": 1965366,
+  "textures": [
+    {
+      "name": "manong_ohmar_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "manong_ohmar_normal.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "manong_ohmar_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "render": "SourceArt\\FullQualityGallery\\manong_ohmar.png",
+  "renderSize": [
+    960,
+    1152
+  ],
+  "samples": 48,
+  "renderVersion": 2,
+  "geometry": "Original unreduced source",
+  "group": "Characters"
+}

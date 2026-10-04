@@ -1,0 +1,58 @@
+{
+  "id": "lord_overload",
+  "source": "Assets\\_CircuiTrain\\Art\\Bosses\\lord_overload\\lord_overload.glb",
+  "source_sha256": "eecf2e49ccd9b7fc8fe0ed795381d63e2c4d8b12fb7bd2ab47fa800235dec80f",
+  "source_triangles": 1875311,
+  "lod_triangles": [
+    2792,
+    1592,
+    992
+  ],
+  "height_m": 1.9,
+  "textures": {
+    "BaseColor": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\lord_overload\\Mobile\\lord_overload_BaseColor.png"
+    },
+    "ORM": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\lord_overload\\Mobile\\lord_overload_ORM.png"
+    },
+    "Mask": {
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\lord_overload\\Mobile\\lord_overload_Mask.png"
+    },
+    "Normal": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\lord_overload\\Mobile\\lord_overload_Normal.png"
+    }
+  },
+  "cache": "SourceArt\\CharactersAndBosses\\lord_overload\\optimized.blend",
+  "seconds": 35.0,
+  "method": "Voxel surface reconstruction, UV unwrap, selected-to-active color/normal/ORM bake, decimation",
+  "rebake_seconds": 30.2
+}

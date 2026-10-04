@@ -1,0 +1,58 @@
+{
+  "id": "archibald_the_arc",
+  "source": "Assets\\_CircuiTrain\\Art\\Bosses\\archibald_the_arc\\archibald_the_arc.glb",
+  "source_sha256": "089e6d3b48843ff15d88375884f27061919b303cd45534e8a8b19f3e59af7987",
+  "source_triangles": 1955120,
+  "lod_triangles": [
+    2792,
+    1592,
+    992
+  ],
+  "height_m": 2.3,
+  "textures": {
+    "BaseColor": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\archibald_the_arc\\Mobile\\archibald_the_arc_BaseColor.png"
+    },
+    "ORM": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\archibald_the_arc\\Mobile\\archibald_the_arc_ORM.png"
+    },
+    "Mask": {
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\archibald_the_arc\\Mobile\\archibald_the_arc_Mask.png"
+    },
+    "Normal": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\archibald_the_arc\\Mobile\\archibald_the_arc_Normal.png"
+    }
+  },
+  "cache": "SourceArt\\CharactersAndBosses\\archibald_the_arc\\optimized.blend",
+  "seconds": 37.0,
+  "method": "Voxel surface reconstruction, UV unwrap, selected-to-active color/normal/ORM bake, decimation",
+  "rebake_seconds": 24.8
+}

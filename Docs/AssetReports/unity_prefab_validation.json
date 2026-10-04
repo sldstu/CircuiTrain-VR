@@ -1,0 +1,226 @@
+{
+    "unityVersion": "6000.4.11f1",
+    "assets": [
+        {
+            "asset": "aling_kuryenta",
+            "prefab": "Assets/_CircuiTrain/Prefabs/Characters/aling_kuryenta.prefab",
+            "shader": "Universal Render Pipeline/Lit",
+            "triangles": [
+                2791,
+                1391,
+                691
+            ],
+            "bones": 20,
+            "clips": 3,
+            "height": 1.5798771381378174,
+            "maximumSampledDisplacement": 0.03652157261967659,
+            "validAvatar": true,
+            "normalizedWeights": true,
+            "animationMovesMesh": true
+        },
+        {
+            "asset": "engr_volt",
+            "prefab": "Assets/_CircuiTrain/Prefabs/Characters/engr_volt.prefab",
+            "shader": "Universal Render Pipeline/Lit",
+            "triangles": [
+                2791,
+                1591,
+                991
+            ],
+            "bones": 20,
+            "clips": 3,
+            "height": 1.7791272401809693,
+            "maximumSampledDisplacement": 0.03929329290986061,
+            "validAvatar": true,
+            "normalizedWeights": true,
+            "animationMovesMesh": true
+        },
+        {
+            "asset": "kuya_jouel",
+            "prefab": "Assets/_CircuiTrain/Prefabs/Characters/kuya_jouel.prefab",
+            "shader": "Universal Render Pipeline/Lit",
+            "triangles": [
+                2792,
+                1592,
+                992
+            ],
+            "bones": 20,
+            "clips": 3,
+            "height": 1.8011101484298707,
+            "maximumSampledDisplacement": 0.04229189082980156,
+            "validAvatar": true,
+            "normalizedWeights": true,
+            "animationMovesMesh": true
+        },
+        {
+            "asset": "maam_amparo",
+            "prefab": "Assets/_CircuiTrain/Prefabs/Characters/maam_amparo.prefab",
+            "shader": "Universal Render Pipeline/Lit",
+            "triangles": [
+                2792,
+                1592,
+                992
+            ],
+            "bones": 20,
+            "clips": 3,
+            "height": 1.6222484111785889,
+            "maximumSampledDisplacement": 0.03104482963681221,
+            "validAvatar": true,
+            "normalizedWeights": true,
+            "animationMovesMesh": true
+        },
+        {
+            "asset": "manong_ohmar",
+            "prefab": "Assets/_CircuiTrain/Prefabs/Characters/manong_ohmar.prefab",
+            "shader": "Universal Render Pipeline/Lit",
+            "triangles": [
+                2792,
+                1592,
+                992
+            ],
+            "bones": 20,
+            "clips": 3,
+            "height": 1.7007949352264405,
+            "maximumSampledDisplacement": 0.039097487926483157,
+            "validAvatar": true,
+            "normalizedWeights": true,
+            "animationMovesMesh": true
+        },
+        {
+            "asset": "main_character_Hands",
+            "prefab": "Assets/_CircuiTrain/Prefabs/Characters/main_character_Hands.prefab",
+            "shader": "Universal Render Pipeline/Lit",
+            "triangles": [
+                2792,
+                1591,
+                991
+            ],
+            "bones": 20,
+            "clips": 3,
+            "height": 0.4379847049713135,
+            "maximumSampledDisplacement": 0.044056061655282977,
+            "validAvatar": true,
+            "normalizedWeights": true,
+            "animationMovesMesh": true
+        },
+        {
+            "asset": "main_character",
+            "prefab": "Assets/_CircuiTrain/Prefabs/Characters/Reference/main_character.prefab",
+            "shader": "Universal Render Pipeline/Lit",
+            "triangles": [
+                2791,
+                1591,
+                991
+            ],
+            "bones": 20,
+            "clips": 3,
+            "height": 1.7465683221817017,
+            "maximumSampledDisplacement": 0.045584339648485187,
+            "validAvatar": true,
+            "normalizedWeights": true,
+            "animationMovesMesh": true
+        },
+        {
+            "asset": "archibald_the_arc",
+            "prefab": "Assets/_CircuiTrain/Prefabs/Bosses/archibald_the_arc.prefab",
+            "shader": "Universal Render Pipeline/Lit",
+            "triangles": [
+                2792,
+                1592,
+                992
+            ],
+            "bones": 20,
+            "clips": 3,
+            "height": 2.2968153953552248,
+            "maximumSampledDisplacement": 0.048093944787979129,
+            "validAvatar": true,
+            "normalizedWeights": true,
+            "animationMovesMesh": true
+        },
+        {
+            "asset": "lord_overload",
+            "prefab": "Assets/_CircuiTrain/Prefabs/Bosses/lord_overload.prefab",
+            "shader": "Universal Render Pipeline/Lit",
+            "triangles": [
+                2792,
+                1592,
+                992
+            ],
+            "bones": 20,
+            "clips": 3,
+            "height": 1.9013845920562745,
+            "maximumSampledDisplacement": 0.05435420572757721,
+            "validAvatar": true,
+            "normalizedWeights": true,
+            "animationMovesMesh": true
+        },
+        {
+            "asset": "madame_short",
+            "prefab": "Assets/_CircuiTrain/Prefabs/Bosses/madame_short.prefab",
+            "shader": "Universal Render Pipeline/Lit",
+            "triangles": [
+                2792,
+                1592,
+                992
+            ],
+            "bones": 20,
+            "clips": 3,
+            "height": 1.3504881858825684,
+            "maximumSampledDisplacement": 0.07170134782791138,
+            "validAvatar": true,
+            "normalizedWeights": true,
+            "animationMovesMesh": true
+        },
+        {
+            "asset": "revvy",
+            "prefab": "Assets/_CircuiTrain/Prefabs/Bosses/revvy.prefab",
+            "shader": "Universal Render Pipeline/Lit",
+            "triangles": [
+                2792,
+                1592,
+                992
+            ],
+            "bones": 20,
+            "clips": 3,
+            "height": 1.1497286558151246,
+            "maximumSampledDisplacement": 0.06944529712200165,
+            "validAvatar": true,
+            "normalizedWeights": true,
+            "animationMovesMesh": true
+        },
+        {
+            "asset": "the_floater",
+            "prefab": "Assets/_CircuiTrain/Prefabs/Bosses/the_floater.prefab",
+            "shader": "Universal Render Pipeline/Lit",
+            "triangles": [
+                2792,
+                1592,
+                992
+            ],
+            "bones": 15,
+            "clips": 3,
+            "height": 1.3505463600158692,
+            "maximumSampledDisplacement": 0.07489614933729172,
+            "validAvatar": true,
+            "normalizedWeights": true,
+            "animationMovesMesh": true
+        },
+        {
+            "asset": "the_phantom_phase",
+            "prefab": "Assets/_CircuiTrain/Prefabs/Bosses/the_phantom_phase.prefab",
+            "shader": "Universal Render Pipeline/Lit",
+            "triangles": [
+                2792,
+                1592,
+                992
+            ],
+            "bones": 15,
+            "clips": 3,
+            "height": 1.5505895614624024,
+            "maximumSampledDisplacement": 0.08547767251729965,
+            "validAvatar": true,
+            "normalizedWeights": true,
+            "animationMovesMesh": true
+        }
+    ]
+}

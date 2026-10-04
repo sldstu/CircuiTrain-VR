@@ -1,0 +1,4 @@
+RESTORED 2026-09-20T13:54:12.9330641Z
+Main starts at its original LoginScreen connected to the durable provider.
+Dashboard -> original map -> Basic Tools -> HUB-TOOLS-01 -> original briefing -> tutorial.
+Play Mode verification pending.

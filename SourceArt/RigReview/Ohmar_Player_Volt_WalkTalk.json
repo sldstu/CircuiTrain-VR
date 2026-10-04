@@ -1,0 +1,66 @@
+{
+  "source": "SourceArt\\RigReview\\Ohmar_Player_Volt_RigReview.blend",
+  "sourceSha256": "6d32a2b0fc664378b4d168bd6ad1ebe9a6919757ceb911abb7131254e8ac661c",
+  "scene": "SourceArt\\RigReview\\Ohmar_Player_Volt_WalkTalk.blend",
+  "fps": 30,
+  "frames": [
+    1,
+    300
+  ],
+  "rigs": [
+    {
+      "asset": "engr_volt",
+      "actions": [
+        "engr_volt_WalkInPlace",
+        "engr_volt_TalkingGesture",
+        "engr_volt_WalkThenTalk"
+      ],
+      "checks": {
+        "walk": {
+          "maxVertexDisplacementMeters": 0.04281993978536998,
+          "verticesMoved": 165
+        },
+        "talk": {
+          "maxVertexDisplacementMeters": 0.39839541923606137,
+          "verticesMoved": 470
+        }
+      }
+    },
+    {
+      "asset": "main_character",
+      "actions": [
+        "main_character_WalkInPlace",
+        "main_character_TalkingGesture",
+        "main_character_WalkThenTalk"
+      ],
+      "checks": {
+        "walk": {
+          "maxVertexDisplacementMeters": 0.053373392445401284,
+          "verticesMoved": 208
+        },
+        "talk": {
+          "maxVertexDisplacementMeters": 0.4923347147019016,
+          "verticesMoved": 325
+        }
+      }
+    },
+    {
+      "asset": "manong_ohmar",
+      "actions": [
+        "manong_ohmar_WalkInPlace",
+        "manong_ohmar_TalkingGesture",
+        "manong_ohmar_WalkThenTalk"
+      ],
+      "checks": {
+        "walk": {
+          "maxVertexDisplacementMeters": 0.047385861496063914,
+          "verticesMoved": 175
+        },
+        "talk": {
+          "maxVertexDisplacementMeters": 0.43491155535057807,
+          "verticesMoved": 375
+        }
+      }
+    }
+  ]
+}

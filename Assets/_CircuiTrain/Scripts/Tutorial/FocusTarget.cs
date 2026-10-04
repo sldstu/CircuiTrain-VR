@@ -23,6 +23,12 @@ namespace CircuiTrain.Tutorial
         [SerializeField] private Transform framingPose;
 
         public string Label => string.IsNullOrEmpty(label) ? name : label;
+        public bool ShowCallout { get; private set; } = true;
+
+        public void Configure(string title, Transform pose, Vector3 offset, bool showCallout = true)
+        {
+            label = title; framingPose = pose; lookAtOffset = offset; ShowCallout = showCallout;
+        }
 
         /// <summary>The point the camera looks at.</summary>
         public Vector3 LookPoint => transform.position + lookAtOffset;

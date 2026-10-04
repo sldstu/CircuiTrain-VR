@@ -1,0 +1,1094 @@
+[
+  {
+    "assetId": "HubWorkshop_Basic_circuit_practice_board",
+    "source": "Assets/_CircuiTrain/Art/Environment/HubWorkshop/Basic circuit practice board.glb",
+    "sourceSha256": "51806aaf3e9843d4c1a3a01709a7a88409a4186bfb5a17bb6ed2876569bef191",
+    "bytes": 58560324,
+    "triangles": 1934776,
+    "meshes": 1,
+    "boundsMin": [
+      -0.3265838325023651,
+      -0.4897003173828125,
+      0.0
+    ],
+    "boundsMax": [
+      0.3265838325023651,
+      0.4897003173828125,
+      0.23278045654296875
+    ],
+    "dimensions": [
+      0.6531676650047302,
+      0.979400634765625,
+      0.23278045654296875
+    ],
+    "images": [
+      {
+        "name": "Basic+circuit+practice+board_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Basic+circuit+practice+board_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Basic+circuit+practice+board_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/HubWorkshop_Basic_circuit_practice_board_raw.png"
+  },
+  {
+    "assetId": "HubWorkshop_Filipino_repair_workbench",
+    "source": "Assets/_CircuiTrain/Art/Environment/HubWorkshop/Filipino repair workbench.glb",
+    "sourceSha256": "57d3b72ee68b5bfe350ace830ea21f461eed8f9ca96386801c4c3c27b71e25f3",
+    "bytes": 57268952,
+    "triangles": 1848101,
+    "meshes": 1,
+    "boundsMin": [
+      -0.2638855576515198,
+      -0.4893646240234375,
+      0.0
+    ],
+    "boundsMax": [
+      0.2638855576515198,
+      0.4893646240234375,
+      0.6290283203125
+    ],
+    "dimensions": [
+      0.5277711153030396,
+      0.978729248046875,
+      0.6290283203125
+    ],
+    "images": [
+      {
+        "name": "Filipino+repair+workbench_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Filipino+repair+workbench_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Filipino+repair+workbench_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/HubWorkshop_Filipino_repair_workbench_raw.png"
+  },
+  {
+    "assetId": "HubWorkshop_Lighting_practice_board",
+    "source": "Assets/_CircuiTrain/Art/Environment/HubWorkshop/Lighting practice board.glb",
+    "sourceSha256": "35ed2ad75ca6edfc8f7e7032e59913d0906d8828baac9e1ed8f7b7e69ad802ba",
+    "bytes": 59226756,
+    "triangles": 1967879,
+    "meshes": 1,
+    "boundsMin": [
+      -0.4903258681297302,
+      -0.432037353515625,
+      0.0
+    ],
+    "boundsMax": [
+      0.4903258681297302,
+      0.432037353515625,
+      0.517822265625
+    ],
+    "dimensions": [
+      0.9806517362594604,
+      0.86407470703125,
+      0.517822265625
+    ],
+    "images": [
+      {
+        "name": "Lighting+practice+board_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Lighting+practice+board_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Lighting+practice+board_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/HubWorkshop_Lighting_practice_board_raw.png"
+  },
+  {
+    "assetId": "HubWorkshop_Parts-bin_shelf",
+    "source": "Assets/_CircuiTrain/Art/Environment/HubWorkshop/Parts-bin shelf.glb",
+    "sourceSha256": "1d6df62b85397eb9e3e89742f792eff2273d54c7b080ba241518c040730fa3a6",
+    "bytes": 56136448,
+    "triangles": 1846094,
+    "meshes": 1,
+    "boundsMin": [
+      -0.48968505859375,
+      -0.17960357666015625,
+      0.0
+    ],
+    "boundsMax": [
+      0.48968505859375,
+      0.17960357666015625,
+      0.7950439453125
+    ],
+    "dimensions": [
+      0.9793701171875,
+      0.3592071533203125,
+      0.7950439453125
+    ],
+    "images": [
+      {
+        "name": "Parts-bin+shelf_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Parts-bin+shelf_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Parts-bin+shelf_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/HubWorkshop_Parts-bin_shelf_raw.png"
+  },
+  {
+    "assetId": "IndustrialFactory_Factory_maintenance_bench",
+    "source": "Assets/_CircuiTrain/Art/Environment/IndustrialFactory/Factory maintenance bench.glb",
+    "sourceSha256": "b31eb0a2bbba7fd2d54012a51b8691741e580bbb0a777d0d1db3250f31fc650a",
+    "bytes": 59342772,
+    "triangles": 1905914,
+    "meshes": 1,
+    "boundsMin": [
+      -0.4903106689453125,
+      -0.296875,
+      0.0
+    ],
+    "boundsMax": [
+      0.4903106689453125,
+      0.296875,
+      0.6735840439796448
+    ],
+    "dimensions": [
+      0.980621337890625,
+      0.59375,
+      0.6735840439796448
+    ],
+    "images": [
+      {
+        "name": "Factory+maintenance+bench_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Factory+maintenance+bench_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Factory+maintenance+bench_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/IndustrialFactory_Factory_maintenance_bench_raw.png"
+  },
+  {
+    "assetId": "IndustrialFactory_Heavy_cable_tray_assembly",
+    "source": "Assets/_CircuiTrain/Art/Environment/IndustrialFactory/Heavy cable tray assembly.glb",
+    "sourceSha256": "33b6fd68c2dbd0294084d6610ca3afdb8616bfa1cf7bf0fea5323818ae14976a",
+    "bytes": 57975968,
+    "triangles": 1910272,
+    "meshes": 1,
+    "boundsMin": [
+      -0.4302062392234802,
+      -0.4901123642921448,
+      0.0
+    ],
+    "boundsMax": [
+      0.4302062392234802,
+      0.4901123642921448,
+      0.09122085571289062
+    ],
+    "dimensions": [
+      0.8604124784469604,
+      0.9802247285842896,
+      0.09122085571289062
+    ],
+    "images": [
+      {
+        "name": "Heavy+cable+tray+assembly_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Heavy+cable+tray+assembly_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Heavy+cable+tray+assembly_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/IndustrialFactory_Heavy_cable_tray_assembly_raw.png"
+  },
+  {
+    "assetId": "IndustrialFactory_Lockout_station",
+    "source": "Assets/_CircuiTrain/Art/Environment/IndustrialFactory/Lockout station.glb",
+    "sourceSha256": "b180a5d0cb72073d690bebea6f5167e69096ccc4a0357111ce28f6c4eecb3861",
+    "bytes": 55991880,
+    "triangles": 1875374,
+    "meshes": 1,
+    "boundsMin": [
+      -0.07014086097478867,
+      -0.48974609375,
+      0.0
+    ],
+    "boundsMax": [
+      0.07014086097478867,
+      0.48974609375,
+      0.798828125
+    ],
+    "dimensions": [
+      0.14028172194957733,
+      0.9794921875,
+      0.798828125
+    ],
+    "images": [
+      {
+        "name": "Lockout+station_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Lockout+station_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Lockout+station_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/IndustrialFactory_Lockout_station_raw.png"
+  },
+  {
+    "assetId": "IndustrialFactory_Motor-control_cabinet",
+    "source": "Assets/_CircuiTrain/Art/Environment/IndustrialFactory/Motor-control cabinet.glb",
+    "sourceSha256": "719bd2d534fb80996c9a4eae5412821ff7da2d51e65d7d818f89eeb7af6d93a3",
+    "bytes": 57643780,
+    "triangles": 1878229,
+    "meshes": 1,
+    "boundsMin": [
+      -0.4057770371437073,
+      -0.39080810546875,
+      0.0
+    ],
+    "boundsMax": [
+      0.4057770371437073,
+      0.39080810546875,
+      0.982391357421875
+    ],
+    "dimensions": [
+      0.8115540742874146,
+      0.7816162109375,
+      0.982391357421875
+    ],
+    "images": [
+      {
+        "name": "Motor-control+cabinet_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Motor-control+cabinet_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Motor-control+cabinet_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/IndustrialFactory_Motor-control_cabinet_raw.png"
+  },
+  {
+    "assetId": "PowerPlant_Background_transformer_prop",
+    "source": "Assets/_CircuiTrain/Art/Environment/PowerPlant/Background transformer prop.glb",
+    "sourceSha256": "4a7420fb9be9671ed0ef62e3e4ace26f274b9b4b284bfceb79aa2545ef4d43cc",
+    "bytes": 50886812,
+    "triangles": 1639904,
+    "meshes": 1,
+    "boundsMin": [
+      -0.48968505859375,
+      -0.3816223740577698,
+      0.0
+    ],
+    "boundsMax": [
+      0.48968505859375,
+      0.3816223740577698,
+      0.73651123046875
+    ],
+    "dimensions": [
+      0.9793701171875,
+      0.7632447481155396,
+      0.73651123046875
+    ],
+    "images": [
+      {
+        "name": "Background+transformer+prop_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Background+transformer+prop_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Background+transformer+prop_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/PowerPlant_Background_transformer_prop_raw.png"
+  },
+  {
+    "assetId": "PowerPlant_Grounding_inspection_display",
+    "source": "Assets/_CircuiTrain/Art/Environment/PowerPlant/Grounding inspection display.glb",
+    "sourceSha256": "17052800c5ba96be97bd8e26ff921df25fcd7c8deca735d3ca46120db5058a78",
+    "bytes": 57083408,
+    "triangles": 1909661,
+    "meshes": 1,
+    "boundsMin": [
+      -0.4895477294921875,
+      -0.3714141845703125,
+      0.0
+    ],
+    "boundsMax": [
+      0.4895477294921875,
+      0.3714141845703125,
+      0.2091064304113388
+    ],
+    "dimensions": [
+      0.979095458984375,
+      0.742828369140625,
+      0.2091064304113388
+    ],
+    "images": [
+      {
+        "name": "Grounding+inspection+display_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Grounding+inspection+display_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Grounding+inspection+display_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/PowerPlant_Grounding_inspection_display_raw.png"
+  },
+  {
+    "assetId": "PowerPlant_Utility-yard_floodlight",
+    "source": "Assets/_CircuiTrain/Art/Environment/PowerPlant/Utility-yard floodlight.glb",
+    "sourceSha256": "e546dd0bd9ace33d9e1e971e21a965c351c532cb6516f5278139821e8e6c990a",
+    "bytes": 58471824,
+    "triangles": 1968254,
+    "meshes": 1,
+    "boundsMin": [
+      -0.4899444580078125,
+      -0.3142852783203125,
+      0.0
+    ],
+    "boundsMax": [
+      0.4899444580078125,
+      0.3142852783203125,
+      0.80523681640625
+    ],
+    "dimensions": [
+      0.979888916015625,
+      0.628570556640625,
+      0.80523681640625
+    ],
+    "images": [
+      {
+        "name": "Utility-yard+floodlight_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Utility-yard+floodlight_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Utility-yard+floodlight_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/PowerPlant_Utility-yard_floodlight_raw.png"
+  },
+  {
+    "assetId": "ResidentialHouse_Compact_sala_table",
+    "source": "Assets/_CircuiTrain/Art/Environment/ResidentialHouse/Compact sala table.glb",
+    "sourceSha256": "db59ec534a9d6f9e75a528c6f4ad3d03fe6857e34ddc3cf58b4c75a257d67154",
+    "bytes": 57485744,
+    "triangles": 1941746,
+    "meshes": 1,
+    "boundsMin": [
+      -0.3014068603515625,
+      -0.490020751953125,
+      0.0
+    ],
+    "boundsMax": [
+      0.3014068603515625,
+      0.490020751953125,
+      0.4902191758155823
+    ],
+    "dimensions": [
+      0.602813720703125,
+      0.98004150390625,
+      0.4902191758155823
+    ],
+    "images": [
+      {
+        "name": "Compact+sala+table_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Compact+sala+table_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Compact+sala+table_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/ResidentialHouse_Compact_sala_table_raw.png"
+  },
+  {
+    "assetId": "ResidentialHouse_Duplex_outlet_and_switch",
+    "source": "Assets/_CircuiTrain/Art/Environment/ResidentialHouse/Duplex outlet and switch.glb",
+    "sourceSha256": "0c3353e27a1931f73fa3f45ef91f63013e2c7bcd7605cbadb3b40b4c35f584d6",
+    "bytes": 55723548,
+    "triangles": 1899538,
+    "meshes": 1,
+    "boundsMin": [
+      -0.490447998046875,
+      -0.11732862889766693,
+      0.0
+    ],
+    "boundsMax": [
+      0.490447998046875,
+      0.11732862889766693,
+      0.980194091796875
+    ],
+    "dimensions": [
+      0.98089599609375,
+      0.23465725779533386,
+      0.980194091796875
+    ],
+    "images": [
+      {
+        "name": "Duplex+outlet+and+switch_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Duplex+outlet+and+switch_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Duplex+outlet+and+switch_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/ResidentialHouse_Duplex_outlet_and_switch_raw.png"
+  },
+  {
+    "assetId": "ResidentialHouse_Filipino_sala_armchair",
+    "source": "Assets/_CircuiTrain/Art/Environment/ResidentialHouse/Filipino sala armchair.glb",
+    "sourceSha256": "0a0814dd3cccbc091bfd1c8256885dc7654281bf07e59b13a3558f6822fb4b30",
+    "bytes": 68526872,
+    "triangles": 1900067,
+    "meshes": 1,
+    "boundsMin": [
+      -0.448638916015625,
+      -0.4147186279296875,
+      0.0
+    ],
+    "boundsMax": [
+      0.448638916015625,
+      0.4147186279296875,
+      0.980316162109375
+    ],
+    "dimensions": [
+      0.89727783203125,
+      0.829437255859375,
+      0.980316162109375
+    ],
+    "images": [
+      {
+        "name": "Filipino+sala+armchair_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Filipino+sala+armchair_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Filipino+sala+armchair_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/ResidentialHouse_Filipino_sala_armchair_raw.png"
+  },
+  {
+    "assetId": "ResidentialHouse_Household_light_fixture",
+    "source": "Assets/_CircuiTrain/Art/Environment/ResidentialHouse/Household light fixture.glb",
+    "sourceSha256": "0731abd6a56df5b68ba1bd6c88b1bbad07001552275165898bf65fb07f164683",
+    "bytes": 56054216,
+    "triangles": 1935300,
+    "meshes": 1,
+    "boundsMin": [
+      -0.3058013916015625,
+      -0.30572509765625,
+      0.0
+    ],
+    "boundsMax": [
+      0.3058013916015625,
+      0.30572509765625,
+      0.97998046875
+    ],
+    "dimensions": [
+      0.611602783203125,
+      0.6114501953125,
+      0.97998046875
+    ],
+    "images": [
+      {
+        "name": "Household+light+fixture_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Household+light+fixture_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Household+light+fixture_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/ResidentialHouse_Household_light_fixture_raw.png"
+  },
+  {
+    "assetId": "ResidentialHouse_Monobloc_chair",
+    "source": "Assets/_CircuiTrain/Art/Environment/ResidentialHouse/Monobloc chair.glb",
+    "sourceSha256": "a61fed926ce3318e2d5bdf0c1c2109a23ab0fe0f782cc435d4d0821dff4286e2",
+    "bytes": 54839476,
+    "triangles": 1884831,
+    "meshes": 1,
+    "boundsMin": [
+      -0.2860870361328125,
+      -0.3220673203468323,
+      0.0
+    ],
+    "boundsMax": [
+      0.2860870361328125,
+      0.3220673203468323,
+      0.9810791015625
+    ],
+    "dimensions": [
+      0.572174072265625,
+      0.6441346406936646,
+      0.9810791015625
+    ],
+    "images": [
+      {
+        "name": "Monobloc+chair_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Monobloc+chair_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Monobloc+chair_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/ResidentialHouse_Monobloc_chair_raw.png"
+  },
+  {
+    "assetId": "ResidentialHouse_Residential_breaker_panel",
+    "source": "Assets/_CircuiTrain/Art/Environment/ResidentialHouse/Residential breaker panel.glb",
+    "sourceSha256": "c20447591d04a7d36f789de4265489dde51f65c47fc080a8ab0635d6ae8d21c5",
+    "bytes": 56835036,
+    "triangles": 1899877,
+    "meshes": 1,
+    "boundsMin": [
+      -0.303009033203125,
+      -0.2623748481273651,
+      0.0
+    ],
+    "boundsMax": [
+      0.303009033203125,
+      0.2623748481273651,
+      0.981048583984375
+    ],
+    "dimensions": [
+      0.60601806640625,
+      0.5247496962547302,
+      0.981048583984375
+    ],
+    "images": [
+      {
+        "name": "Residential+breaker+panel_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Residential+breaker+panel_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Residential+breaker+panel_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/ResidentialHouse_Residential_breaker_panel_raw.png"
+  },
+  {
+    "assetId": "SchoolBuilding_Conduit_training_rack",
+    "source": "Assets/_CircuiTrain/Art/Environment/SchoolBuilding/Conduit training rack.glb",
+    "sourceSha256": "ddd23a21fccc674b8f410e03c1905afd598106a7ba189cdfc01b199291ee68ee",
+    "bytes": 61097032,
+    "triangles": 1942663,
+    "meshes": 1,
+    "boundsMin": [
+      -0.4691009521484375,
+      -0.23513787984848022,
+      0.0
+    ],
+    "boundsMax": [
+      0.4691009521484375,
+      0.23513787984848022,
+      0.98101806640625
+    ],
+    "dimensions": [
+      0.938201904296875,
+      0.47027575969696045,
+      0.98101806640625
+    ],
+    "images": [
+      {
+        "name": "Conduit+training+rack_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Conduit+training+rack_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Conduit+training+rack_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/SchoolBuilding_Conduit_training_rack_raw.png"
+  },
+  {
+    "assetId": "SchoolBuilding_Public-school_student_desk",
+    "source": "Assets/_CircuiTrain/Art/Environment/SchoolBuilding/Public-school student desk.glb",
+    "sourceSha256": "56537715e26b45ca6ce4da920c80944a578de4ad4b05c1e0bfb205cfc4765d7a",
+    "bytes": 61091300,
+    "triangles": 1970202,
+    "meshes": 1,
+    "boundsMin": [
+      -0.368133544921875,
+      -0.3068084716796875,
+      0.0
+    ],
+    "boundsMax": [
+      0.368133544921875,
+      0.3068084716796875,
+      0.979736328125
+    ],
+    "dimensions": [
+      0.73626708984375,
+      0.613616943359375,
+      0.979736328125
+    ],
+    "images": [
+      {
+        "name": "Public-school+student+desk_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Public-school+student+desk_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Public-school+student+desk_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/SchoolBuilding_Public-school_student_desk_raw.png"
+  },
+  {
+    "assetId": "SchoolBuilding_School_practice_distribution_panel",
+    "source": "Assets/_CircuiTrain/Art/Environment/SchoolBuilding/School practice distribution panel.glb",
+    "sourceSha256": "201eee9bce84a8cdf9c69d4f1528fd4ff291ddd79d320c2b19f83db640020369",
+    "bytes": 58907300,
+    "triangles": 1950042,
+    "meshes": 1,
+    "boundsMin": [
+      -0.4129639267921448,
+      -0.341156005859375,
+      0.0
+    ],
+    "boundsMax": [
+      0.4129639267921448,
+      0.341156005859375,
+      0.97882080078125
+    ],
+    "dimensions": [
+      0.8259278535842896,
+      0.68231201171875,
+      0.97882080078125
+    ],
+    "images": [
+      {
+        "name": "School+practice+distribution+panel_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "School+practice+distribution+panel_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "School+practice+distribution+panel_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/SchoolBuilding_School_practice_distribution_panel_raw.png"
+  },
+  {
+    "assetId": "SchoolBuilding_Teacher_table",
+    "source": "Assets/_CircuiTrain/Art/Environment/SchoolBuilding/Teacher table.glb",
+    "sourceSha256": "fb52aa96853ad5cccb5134841ecf0551125e7756b0b6f749b10a8c954115365a",
+    "bytes": 61625492,
+    "triangles": 1955456,
+    "meshes": 1,
+    "boundsMin": [
+      -0.489501953125,
+      -0.2904205322265625,
+      0.0
+    ],
+    "boundsMax": [
+      0.489501953125,
+      0.2904205322265625,
+      0.66461181640625
+    ],
+    "dimensions": [
+      0.97900390625,
+      0.580841064453125,
+      0.66461181640625
+    ],
+    "images": [
+      {
+        "name": "Teacher+table_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Teacher+table_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "Teacher+table_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "generationDate": null,
+    "generationDateStatus": "Owner confirmation required; not inferred from modification time",
+    "promptReference": "Docs/Tripo_Studio_Pro_Prop_Prompts.md (verify exact item correspondence)",
+    "optimizationStatus": "Raw - not mobile approved",
+    "approvalState": "Owner supplied source; derivative review pending",
+    "blenderReviewImage": "Docs/AssetReports/Environment/SchoolBuilding_Teacher_table_raw.png"
+  }
+]

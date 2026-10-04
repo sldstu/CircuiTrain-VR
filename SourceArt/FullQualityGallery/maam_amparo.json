@@ -1,0 +1,39 @@
+{
+  "id": "maam_amparo",
+  "label": "Ma'am Amparo",
+  "source": "Assets\\_CircuiTrain\\Art\\Characters\\maam_amparo\\maam_amparo.glb",
+  "sourceSha256": "900544375ba13fdde6e5e5acd54e86d5be1552f36a7bc3b8bde7aaf72c4cdd6e",
+  "triangles": 1940044,
+  "textures": [
+    {
+      "name": "maam_amparo_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "maam_amparo_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "maam_amparo_normal.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "render": "SourceArt\\FullQualityGallery\\maam_amparo.png",
+  "renderSize": [
+    960,
+    1152
+  ],
+  "samples": 48,
+  "renderVersion": 2,
+  "geometry": "Original unreduced source",
+  "group": "Characters"
+}

@@ -1,0 +1,21 @@
+using CircuiTrain.Training;
+
+namespace CircuiTrain.UI.Data
+{
+    public interface ITrainingWorkflowProvider
+    {
+        string StartupError { get; }
+        IHubTrainingSession Training { get; }
+        LocalAccount Account { get; } bool HasAccounts { get; } bool AccountExists(string identity);
+        LocalAccount RegisterAccount(string first,string last,string username,string email,string password);
+        bool LoginAccount(string identity,string password);
+        LocalProfile[] Profiles(); LocalProfile CreateLearner(string alias); AttemptRecord[] History();
+        string Export(); void LogReview(string attemptId,string ruleId,string level);
+        bool InstructorConfigured { get; } bool InstructorUnlocked { get; }
+        void SetupInstructor(string code,string pin); bool LoginInstructor(string pin); void LogoutInstructor();
+        RosterStudent[] Roster(); RosterStudent AddStudent(string alias,bool consent); AttemptRecord[] StudentHistory(string id);
+        ReviewRecord[] StudentReviews(string id);
+        LearningRecord[] LearningHistory(); LearningRecord[] StudentLearning(string id);
+        ImportPreview Preview(string json); ImportPreview Import(string json,string studentId);
+    }
+}

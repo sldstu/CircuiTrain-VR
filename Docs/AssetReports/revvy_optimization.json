@@ -1,0 +1,58 @@
+{
+  "id": "revvy",
+  "source": "Assets\\_CircuiTrain\\Art\\Bosses\\revvy\\revvy.glb",
+  "source_sha256": "bc9a4b57978f37aeb1418beb7c0659e93bc259c3ec1732831164ee1eadde73d6",
+  "source_triangles": 1909728,
+  "lod_triangles": [
+    2792,
+    1592,
+    992
+  ],
+  "height_m": 1.15,
+  "textures": {
+    "BaseColor": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\revvy\\Mobile\\revvy_BaseColor.png"
+    },
+    "ORM": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\revvy\\Mobile\\revvy_ORM.png"
+    },
+    "Mask": {
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\revvy\\Mobile\\revvy_Mask.png"
+    },
+    "Normal": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\revvy\\Mobile\\revvy_Normal.png"
+    }
+  },
+  "cache": "SourceArt\\CharactersAndBosses\\revvy\\optimized.blend",
+  "seconds": 76.8,
+  "method": "Voxel surface reconstruction, UV unwrap, selected-to-active color/normal/ORM bake, decimation",
+  "rebake_seconds": 28.8
+}

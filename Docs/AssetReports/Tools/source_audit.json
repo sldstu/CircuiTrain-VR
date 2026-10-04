@@ -1,0 +1,191 @@
+[
+  {
+    "assetId": "FlatHeadScrewdriver",
+    "source": "Assets/_CircuiTrain/Prefabs/Tools/FlatHeadScrewdriver/10287_Flat_Head_Screwdriver_v2_iterations-2.obj",
+    "sha256": "d1d52404c1ddb771a536f1c63a091e7d39b48fcf3ec8cad26b959ef0c430db34",
+    "triangles": 15184,
+    "dimensions": [
+      2.1447999477386475,
+      1.9794015884399414,
+      20.996200561523438
+    ],
+    "images": [
+      {
+        "name": "10287_Flat Head Screwdriver_v1_Diffuse.jpg",
+        "size": [
+          1024,
+          1024
+        ]
+      }
+    ],
+    "licenseStatus": "Source present in owner repository; license not supplied"
+  },
+  {
+    "assetId": "PhillipsScrewdriver",
+    "source": "Assets/_CircuiTrain/Prefabs/Tools/PhillipsScrewdriver/10304_Phillips_Head_ Screwdriver_v1_iterations-2.obj",
+    "sha256": "35e3b56d4c005074f5f4e2a9b03a382ad8d8549dbc8d25180065c86ca5bc2342",
+    "triangles": 18608,
+    "dimensions": [
+      20.897701263427734,
+      2.8393001556396484,
+      2.839200258255005
+    ],
+    "images": [
+      {
+        "name": "10304_Phillips_Head_ Screwdriver_v1_Diffuse.jpg",
+        "size": [
+          1024,
+          1024
+        ]
+      }
+    ],
+    "licenseStatus": "Source present in owner repository; license not supplied"
+  },
+  {
+    "assetId": "Pliers",
+    "source": "Assets/_CircuiTrain/Prefabs/Tools/Pliers/10307_Pilers_v2_Max2011_it2.obj",
+    "sha256": "bd7c1d3b24597c32244e96c1e7585584b31fcaecd7daba3e305419a239e2a505",
+    "triangles": 38048,
+    "dimensions": [
+      21.114398956298828,
+      1.1210005283355713,
+      5.996799945831299
+    ],
+    "images": [
+      {
+        "name": "10307_Pilers_v1_Max2011_diffuse.jpg",
+        "size": [
+          1024,
+          1024
+        ]
+      }
+    ],
+    "licenseStatus": "Source present in owner repository; license not supplied"
+  },
+  {
+    "assetId": "Multimeter",
+    "source": "Assets/_CircuiTrain/Prefabs/Tools/Multimeter.glb",
+    "sha256": "e610eeff5d76de1081efb4eabf83c4dd54bb328e13630cd13b76b7a081069e14",
+    "triangles": 2066,
+    "dimensions": [
+      7.855559825897217,
+      16.491151809692383,
+      3.1504967212677
+    ],
+    "images": [
+      {
+        "name": "Image_0",
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "name": "Image_1",
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "name": "Image_2",
+        "size": [
+          1024,
+          1024
+        ]
+      }
+    ],
+    "licenseStatus": "Source present in owner repository; license not supplied"
+  },
+  {
+    "assetId": "WireCutter",
+    "source": "Assets/_CircuiTrain/Prefabs/Tools/WireCutter.glb",
+    "sha256": "1ee712dc2524f6a6f6b2c3767da1104ce1d403d23adbf1a93c9d28df99584f67",
+    "triangles": 2648,
+    "dimensions": [
+      0.20387771725654602,
+      0.0362001396715641,
+      0.07783971726894379
+    ],
+    "images": [
+      {
+        "name": "Image_0",
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "name": "Image_2",
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "name": "Image_1",
+        "size": [
+          1024,
+          1024
+        ]
+      }
+    ],
+    "licenseStatus": "Source present in owner repository; license not supplied"
+  },
+  {
+    "assetId": "WireCutter_Simple",
+    "source": "Assets/_CircuiTrain/Prefabs/Tools/WireCutter_Simple.glb",
+    "sha256": "a769239088f153ef26496c48b0c2d9c659fc789ecb27ec2eb58c3788ddc4c0a1",
+    "triangles": 700,
+    "dimensions": [
+      0.8442720174789429,
+      2.000000476837158,
+      0.2811080515384674
+    ],
+    "images": [
+      {
+        "name": "Image_3",
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "name": "Image_0",
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "name": "Image_2",
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "name": "Image_5",
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "name": "Image_4",
+        "size": [
+          1024,
+          1024
+        ]
+      },
+      {
+        "name": "Image_1",
+        "size": [
+          1024,
+          1024
+        ]
+      }
+    ],
+    "licenseStatus": "Source present in owner repository; license not supplied"
+  }
+]

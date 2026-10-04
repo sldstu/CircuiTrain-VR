@@ -46,6 +46,9 @@ namespace CircuiTrain.UI
         /// <summary>The day's practice drills, read only by the Hub screen. Null if the assigned source does not implement the interface.</summary>
         public IDailyDrillProvider Drills { get; private set; }
 
+        /// <summary>Optional durable training workflow; legacy preview shells do not provide it.</summary>
+        public ITrainingWorkflowProvider Training => sessionStateProviderSource as ITrainingWorkflowProvider;
+
         private void Awake()
         {
             Missions = Resolve<IMissionDataProvider>(missionDataProviderSource, nameof(missionDataProviderSource));

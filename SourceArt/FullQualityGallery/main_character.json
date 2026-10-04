@@ -1,0 +1,39 @@
+{
+  "id": "main_character",
+  "label": "Main Character",
+  "source": "Assets\\_CircuiTrain\\Art\\Characters\\player_characters\\main_character.glb",
+  "sourceSha256": "26d7099f8a4387623acd4b4fe680e7292974513dacff55a58478d329cdb87c35",
+  "triangles": 1988117,
+  "textures": [
+    {
+      "name": "main_character_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "main_character_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "main_character_normal.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "render": "SourceArt\\FullQualityGallery\\main_character.png",
+  "renderSize": [
+    960,
+    1152
+  ],
+  "samples": 48,
+  "renderVersion": 2,
+  "geometry": "Original unreduced source",
+  "group": "Characters"
+}

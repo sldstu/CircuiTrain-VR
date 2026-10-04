@@ -1,0 +1,39 @@
+{
+  "id": "archibald_the_arc",
+  "label": "Archibald the Arc",
+  "source": "Assets\\_CircuiTrain\\Art\\Bosses\\archibald_the_arc\\archibald_the_arc.glb",
+  "sourceSha256": "089e6d3b48843ff15d88375884f27061919b303cd45534e8a8b19f3e59af7987",
+  "triangles": 1955120,
+  "textures": [
+    {
+      "name": "archibald_the_arc_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "archibald_the_arc_normal.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "archibald_the_arc_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "render": "SourceArt\\FullQualityGallery\\archibald_the_arc.png",
+  "renderSize": [
+    960,
+    1152
+  ],
+  "samples": 48,
+  "renderVersion": 2,
+  "geometry": "Original unreduced source",
+  "group": "Bosses"
+}

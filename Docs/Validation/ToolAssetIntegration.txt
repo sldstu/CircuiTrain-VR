@@ -1,0 +1,5 @@
+Published 2026-09-20T13:27:57.2068733Z
+Multimeter triangles: 472
+Main, HubToolsWorkshop and HubToolsSlice use serialized visual set.
+Only tester role mapped; three correct tool models still required.
+Play Mode and visual review required.

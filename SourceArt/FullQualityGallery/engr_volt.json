@@ -1,0 +1,39 @@
+{
+  "id": "engr_volt",
+  "label": "Engr Volt",
+  "source": "Assets\\_CircuiTrain\\Art\\Characters\\engr_volt\\engr_volt.glb",
+  "sourceSha256": "c93f61cc7bfc86a90fa7ca4507bc08c64cad0454fa8c85c1d3acb6925e9d9a0f",
+  "triangles": 1891385,
+  "textures": [
+    {
+      "name": "engr_volt_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "engr_volt_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "engr_volt_normal.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "render": "SourceArt\\FullQualityGallery\\engr_volt.png",
+  "renderSize": [
+    960,
+    1152
+  ],
+  "samples": 48,
+  "renderVersion": 2,
+  "geometry": "Original unreduced source",
+  "group": "Characters"
+}

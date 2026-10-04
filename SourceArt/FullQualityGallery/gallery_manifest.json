@@ -1,0 +1,470 @@
+[
+  {
+    "id": "manong_ohmar",
+    "label": "Manong Ohmar",
+    "source": "Assets\\_CircuiTrain\\Art\\Characters\\manong_ohmar\\manong_ohmar.glb",
+    "sourceSha256": "32548013ddab2a84cb9f49280e2eaec87a996aacbd2a4dd457ef44b71454c96c",
+    "triangles": 1965366,
+    "textures": [
+      {
+        "name": "manong_ohmar_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "manong_ohmar_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "manong_ohmar_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "render": "SourceArt\\FullQualityGallery\\manong_ohmar.png",
+    "renderSize": [
+      960,
+      1152
+    ],
+    "samples": 48,
+    "renderVersion": 2,
+    "geometry": "Original unreduced source",
+    "group": "Characters"
+  },
+  {
+    "id": "aling_kuryenta",
+    "label": "Aling Kuryenta",
+    "source": "Assets\\_CircuiTrain\\Art\\Characters\\aling_kuryenta\\aling_kuryenta.glb",
+    "sourceSha256": "eb80b6f9199d219137a5dd76c0898aa82160929314569754f992912e8a2e1123",
+    "triangles": 1978513,
+    "textures": [
+      {
+        "name": "aling_kuryenta_basecolor",
+        "size": [
+          512,
+          512
+        ]
+      },
+      {
+        "name": "aling_kuryenta_normal",
+        "size": [
+          512,
+          512
+        ]
+      },
+      {
+        "name": "aling_kuryenta_rm",
+        "size": [
+          512,
+          512
+        ]
+      }
+    ],
+    "render": "SourceArt\\FullQualityGallery\\aling_kuryenta.png",
+    "renderSize": [
+      960,
+      1152
+    ],
+    "samples": 48,
+    "renderVersion": 2,
+    "geometry": "Original unreduced source",
+    "group": "Characters"
+  },
+  {
+    "id": "engr_volt",
+    "label": "Engr Volt",
+    "source": "Assets\\_CircuiTrain\\Art\\Characters\\engr_volt\\engr_volt.glb",
+    "sourceSha256": "c93f61cc7bfc86a90fa7ca4507bc08c64cad0454fa8c85c1d3acb6925e9d9a0f",
+    "triangles": 1891385,
+    "textures": [
+      {
+        "name": "engr_volt_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "engr_volt_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "engr_volt_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "render": "SourceArt\\FullQualityGallery\\engr_volt.png",
+    "renderSize": [
+      960,
+      1152
+    ],
+    "samples": 48,
+    "renderVersion": 2,
+    "geometry": "Original unreduced source",
+    "group": "Characters"
+  },
+  {
+    "id": "kuya_jouel",
+    "label": "Kuya Jouel",
+    "source": "Assets\\_CircuiTrain\\Art\\Characters\\kuya_jouel\\kuya_jouel.glb",
+    "sourceSha256": "0ae7b6a054f7717ba01c3890897d2174a722b9e69fd1eb7768d002e6aa3aa2d4",
+    "triangles": 1963958,
+    "textures": [
+      {
+        "name": "kuya_jouel_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "kuya_jouel_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "kuya_jouel_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "render": "SourceArt\\FullQualityGallery\\kuya_jouel.png",
+    "renderSize": [
+      960,
+      1152
+    ],
+    "samples": 48,
+    "renderVersion": 2,
+    "geometry": "Original unreduced source",
+    "group": "Characters"
+  },
+  {
+    "id": "maam_amparo",
+    "label": "Ma'am Amparo",
+    "source": "Assets\\_CircuiTrain\\Art\\Characters\\maam_amparo\\maam_amparo.glb",
+    "sourceSha256": "900544375ba13fdde6e5e5acd54e86d5be1552f36a7bc3b8bde7aaf72c4cdd6e",
+    "triangles": 1940044,
+    "textures": [
+      {
+        "name": "maam_amparo_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "maam_amparo_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "maam_amparo_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "render": "SourceArt\\FullQualityGallery\\maam_amparo.png",
+    "renderSize": [
+      960,
+      1152
+    ],
+    "samples": 48,
+    "renderVersion": 2,
+    "geometry": "Original unreduced source",
+    "group": "Characters"
+  },
+  {
+    "id": "main_character",
+    "label": "Main Character",
+    "source": "Assets\\_CircuiTrain\\Art\\Characters\\player_characters\\main_character.glb",
+    "sourceSha256": "26d7099f8a4387623acd4b4fe680e7292974513dacff55a58478d329cdb87c35",
+    "triangles": 1988117,
+    "textures": [
+      {
+        "name": "main_character_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "main_character_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "main_character_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "render": "SourceArt\\FullQualityGallery\\main_character.png",
+    "renderSize": [
+      960,
+      1152
+    ],
+    "samples": 48,
+    "renderVersion": 2,
+    "geometry": "Original unreduced source",
+    "group": "Characters"
+  },
+  {
+    "id": "madame_short",
+    "label": "Madame Short",
+    "source": "Assets\\_CircuiTrain\\Art\\Bosses\\madame_short\\madame_short.glb",
+    "sourceSha256": "1a8a0a1f66098bb06aad18d608bacb79822af9141d724758790f29d4e035b3d6",
+    "triangles": 1914123,
+    "textures": [
+      {
+        "name": "madame_short_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "madame_short_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "madame_short_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "render": "SourceArt\\FullQualityGallery\\madame_short.png",
+    "renderSize": [
+      960,
+      1152
+    ],
+    "samples": 48,
+    "renderVersion": 2,
+    "geometry": "Original unreduced source",
+    "group": "Bosses"
+  },
+  {
+    "id": "lord_overload",
+    "label": "Lord Overload",
+    "source": "Assets\\_CircuiTrain\\Art\\Bosses\\lord_overload\\lord_overload.glb",
+    "sourceSha256": "eecf2e49ccd9b7fc8fe0ed795381d63e2c4d8b12fb7bd2ab47fa800235dec80f",
+    "triangles": 1875311,
+    "textures": [
+      {
+        "name": "lord_overload_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "lord_overload_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "lord_overload_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "render": "SourceArt\\FullQualityGallery\\lord_overload.png",
+    "renderSize": [
+      960,
+      1152
+    ],
+    "samples": 48,
+    "renderVersion": 2,
+    "geometry": "Original unreduced source",
+    "group": "Bosses"
+  },
+  {
+    "id": "revvy",
+    "label": "Revvy",
+    "source": "Assets\\_CircuiTrain\\Art\\Bosses\\revvy\\revvy.glb",
+    "sourceSha256": "bc9a4b57978f37aeb1418beb7c0659e93bc259c3ec1732831164ee1eadde73d6",
+    "triangles": 1909728,
+    "textures": [
+      {
+        "name": "revvy_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "revvy_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "revvy_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "render": "SourceArt\\FullQualityGallery\\revvy.png",
+    "renderSize": [
+      960,
+      1152
+    ],
+    "samples": 48,
+    "renderVersion": 2,
+    "geometry": "Original unreduced source",
+    "group": "Bosses"
+  },
+  {
+    "id": "the_floater",
+    "label": "The Floater",
+    "source": "Assets\\_CircuiTrain\\Art\\Bosses\\the_floater\\the_floater.glb",
+    "sourceSha256": "4eeb84241ad95933b5ec77d841f84ed84108818f64af814cf1755c9ea3c75a10",
+    "triangles": 1951297,
+    "textures": [
+      {
+        "name": "the_floater_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "the_floater_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "the_floater_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "render": "SourceArt\\FullQualityGallery\\the_floater.png",
+    "renderSize": [
+      960,
+      1152
+    ],
+    "samples": 48,
+    "renderVersion": 2,
+    "geometry": "Original unreduced source",
+    "group": "Bosses"
+  },
+  {
+    "id": "the_phantom_phase",
+    "label": "The Phantom Phase",
+    "source": "Assets\\_CircuiTrain\\Art\\Bosses\\the_phantom_phase\\the_phantom_phase.glb",
+    "sourceSha256": "840ab7b4b52e1e5a19592f4ea1b41a544259c4f9492bc51d51b21092d7ebd8f1",
+    "triangles": 1965422,
+    "textures": [
+      {
+        "name": "the_phantom_phase_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "the_phantom_phase_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "the_phantom_phase_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "render": "SourceArt\\FullQualityGallery\\the_phantom_phase.png",
+    "renderSize": [
+      960,
+      1152
+    ],
+    "samples": 48,
+    "renderVersion": 2,
+    "geometry": "Original unreduced source",
+    "group": "Bosses"
+  },
+  {
+    "id": "archibald_the_arc",
+    "label": "Archibald the Arc",
+    "source": "Assets\\_CircuiTrain\\Art\\Bosses\\archibald_the_arc\\archibald_the_arc.glb",
+    "sourceSha256": "089e6d3b48843ff15d88375884f27061919b303cd45534e8a8b19f3e59af7987",
+    "triangles": 1955120,
+    "textures": [
+      {
+        "name": "archibald_the_arc_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "archibald_the_arc_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      },
+      {
+        "name": "archibald_the_arc_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ]
+      }
+    ],
+    "render": "SourceArt\\FullQualityGallery\\archibald_the_arc.png",
+    "renderSize": [
+      960,
+      1152
+    ],
+    "samples": 48,
+    "renderVersion": 2,
+    "geometry": "Original unreduced source",
+    "group": "Bosses"
+  }
+]

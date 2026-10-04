@@ -1,0 +1,107 @@
+{
+  "scene": "SourceArt\\RigReview\\Ohmar_Player_Volt_RigReview.blend",
+  "rigs": [
+    {
+      "asset": "manong_ohmar",
+      "sourceBlend": "SourceArt\\CharactersAndBosses\\manong_ohmar\\rigged.blend",
+      "sourceSha256": "4e16e073626b8897d0cf5712724c893e574badc73b9204b869d6d6e0e3fe21df",
+      "bones": 20,
+      "meshes": [
+        {
+          "mesh": "manong_ohmar_LOD2",
+          "vertices": 451,
+          "invalidWeights": 0,
+          "armatureBound": true
+        },
+        {
+          "mesh": "manong_ohmar_LOD1",
+          "vertices": 751,
+          "invalidWeights": 0,
+          "armatureBound": true
+        },
+        {
+          "mesh": "manong_ohmar_LOD0",
+          "vertices": 1351,
+          "invalidWeights": 0,
+          "armatureBound": true
+        }
+      ],
+      "preservedActions": [
+        "manong_ohmar_Talk",
+        "manong_ohmar_Idle",
+        "manong_ohmar_Acknowledge"
+      ],
+      "maxVertexDisplacementMeters": 0.1639309347432433,
+      "movedVertices": 174,
+      "status": "Basic body rig verified; detailed finger and facial rigs not included"
+    },
+    {
+      "asset": "main_character",
+      "sourceBlend": "SourceArt\\CharactersAndBosses\\main_character\\rigged.blend",
+      "sourceSha256": "2ce9a2c1c72c07ab5706375cc4c208a85974c76ef2c2dac7a75de89f94d82243",
+      "bones": 20,
+      "meshes": [
+        {
+          "mesh": "main_character_LOD2",
+          "vertices": 488,
+          "invalidWeights": 0,
+          "armatureBound": true
+        },
+        {
+          "mesh": "main_character_LOD1",
+          "vertices": 788,
+          "invalidWeights": 0,
+          "armatureBound": true
+        },
+        {
+          "mesh": "main_character_LOD0",
+          "vertices": 1388,
+          "invalidWeights": 0,
+          "armatureBound": true
+        }
+      ],
+      "preservedActions": [
+        "main_character_Talk",
+        "main_character_Idle",
+        "main_character_Acknowledge"
+      ],
+      "maxVertexDisplacementMeters": 0.18865247431652407,
+      "movedVertices": 166,
+      "status": "Basic body rig verified; detailed finger and facial rigs not included"
+    },
+    {
+      "asset": "engr_volt",
+      "sourceBlend": "SourceArt\\CharactersAndBosses\\engr_volt\\rigged.blend",
+      "sourceSha256": "036e53b4c9f16145545753c57d16d3d0a2fb0e98631a55575add0f50e02f4619",
+      "bones": 20,
+      "meshes": [
+        {
+          "mesh": "engr_volt_LOD2",
+          "vertices": 381,
+          "invalidWeights": 0,
+          "armatureBound": true
+        },
+        {
+          "mesh": "engr_volt_LOD1",
+          "vertices": 681,
+          "invalidWeights": 0,
+          "armatureBound": true
+        },
+        {
+          "mesh": "engr_volt_LOD0",
+          "vertices": 1281,
+          "invalidWeights": 0,
+          "armatureBound": true
+        }
+      ],
+      "preservedActions": [
+        "engr_volt_Talk",
+        "engr_volt_Idle",
+        "engr_volt_Acknowledge"
+      ],
+      "maxVertexDisplacementMeters": 0.16524262542958754,
+      "movedVertices": 231,
+      "status": "Basic body rig verified; detailed finger and facial rigs not included"
+    }
+  ]
+}

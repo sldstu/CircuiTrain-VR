@@ -1,0 +1,217 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b76107df915b88e47979caac229411e2, type: 3}
+  m_Name: TrainingCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::CircuiTrain.Training.TrainingCatalog
+  designVersion: GDD-0.8
+  missions:
+  - id: HUB-TOOLS-01
+    title: Tool identification and selection
+    briefing: 'Choose a tool for each job. Select it on the bench, then confirm.'
+    moduleId: HUB-TOOLS
+    moduleTitle: Basic Tools
+    competency: ELC311205
+    nextMission: HUB-TOOLS-02
+    implemented: 1
+  - id: HUB-TOOLS-02
+    title: Light the bulb
+    briefing: 'Connect one battery-powered bulb using the tools you just learned. Prepare both wires, tighten the terminals, check the contacts and switch it on.'
+    moduleId: HUB-TOOLS
+    moduleTitle: Basic Tools
+    competency: ELC311205
+    nextMission: HUB-TOOLS-03
+    implemented: 1
+  - id: HUB-TOOLS-03
+    title: Tool use and maintenance
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: HUB-TOOLS
+    moduleTitle: Basic Tools
+    competency: ELC311205
+    nextMission: HUB-TOOLS-B01
+    implemented: 0
+  - id: HUB-TOOLS-B01
+    title: Madame Short
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: HUB-TOOLS
+    moduleTitle: Basic Tools
+    competency: ELC311205
+    nextMission: HUB-DRAW-01
+    implemented: 0
+  - id: HUB-DRAW-01
+    title: Symbol identification
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: HUB-DRAW
+    moduleTitle: Electrical Symbols
+    competency: ELC311202
+    nextMission: HUB-DRAW-02
+    implemented: 0
+  - id: HUB-DRAW-02
+    title: Diagram interpretation
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: HUB-DRAW
+    moduleTitle: Electrical Symbols
+    competency: ELC311202
+    nextMission: HUB-DRAW-03
+    implemented: 0
+  - id: HUB-DRAW-03
+    title: Schematic sketch
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: HUB-DRAW
+    moduleTitle: Electrical Symbols
+    competency: ELC311202
+    nextMission: HUB-DRAW-B01
+    implemented: 0
+  - id: HUB-DRAW-B01
+    title: The Phantom Phase
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: HUB-DRAW
+    moduleTitle: Electrical Symbols
+    competency: ELC311202
+    nextMission: RES-TERM-01
+    implemented: 0
+  - id: RES-TERM-01
+    title: Sari-sari store outlet and tap wiring
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: RES-TERM
+    moduleTitle: Wire Termination
+    competency: ELC311206
+    nextMission: RES-TERM-02
+    implemented: 0
+  - id: RES-TERM-02
+    title: Bedroom switch-loop wiring
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: RES-TERM
+    moduleTitle: Wire Termination
+    competency: ELC311206
+    nextMission: RES-TERM-03
+    implemented: 0
+  - id: RES-TERM-03
+    title: Garage junction-box wiring
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: RES-TERM
+    moduleTitle: Wire Termination
+    competency: ELC311206
+    nextMission: RES-TERM-B01
+    implemented: 0
+  - id: RES-TERM-B01
+    title: Revvy
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: RES-TERM
+    moduleTitle: Wire Termination
+    competency: ELC311206
+    nextMission: SCH-ROUGH-01
+    implemented: 0
+  - id: SCH-ROUGH-01
+    title: Hallway EMT conduit run
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: SCH-ROUGH
+    moduleTitle: Conduit Installation
+    competency: ELC741301
+    nextMission: SCH-ROUGH-02
+    implemented: 0
+  - id: SCH-ROUGH-02
+    title: Classroom PVC conduit run
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: SCH-ROUGH
+    moduleTitle: Conduit Installation
+    competency: ELC741301
+    nextMission: SCH-ROUGH-03
+    implemented: 0
+  - id: SCH-ROUGH-03
+    title: Laboratory conduit installation and grounding bond
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: SCH-ROUGH
+    moduleTitle: Conduit Installation
+    competency: ELC741301
+    nextMission: SCH-ROUGH-B01
+    implemented: 0
+  - id: SCH-ROUGH-B01
+    title: The Floater
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: SCH-ROUGH
+    moduleTitle: Conduit Installation
+    competency: ELC741301
+    nextMission: FAC-LIGHT-01
+    implemented: 0
+  - id: FAC-LIGHT-01
+    title: Control-room track lighting installation
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: FAC-LIGHT
+    moduleTitle: Lighting Circuit
+    competency: ELC741303
+    nextMission: FAC-LIGHT-02
+    implemented: 0
+  - id: FAC-LIGHT-02
+    title: Warehouse perimeter or floodlighting installation
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: FAC-LIGHT
+    moduleTitle: Lighting Circuit
+    competency: ELC741303
+    nextMission: FAC-LIGHT-03
+    implemented: 0
+  - id: FAC-LIGHT-03
+    title: Machine-floor task lighting installation
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: FAC-LIGHT
+    moduleTitle: Lighting Circuit
+    competency: ELC741303
+    nextMission: FAC-LIGHT-B01
+    implemented: 0
+  - id: FAC-LIGHT-B01
+    title: Lord Overload
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: FAC-LIGHT
+    moduleTitle: Lighting Circuit
+    competency: ELC741303
+    nextMission: PWR-PROT-01
+    implemented: 0
+  - id: PWR-PROT-01
+    title: Main-panel-room breaker installation
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: PWR-PROT
+    moduleTitle: Protective Devices
+    competency: ELC741302
+    nextMission: PWR-PROT-02
+    implemented: 0
+  - id: PWR-PROT-02
+    title: Wet-utility-room GFCI installation
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: PWR-PROT
+    moduleTitle: Protective Devices
+    competency: ELC741302
+    nextMission: PWR-PROT-03
+    implemented: 0
+  - id: PWR-PROT-03
+    title: Substation-yard grounding and lightning-protection inspection
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: PWR-PROT
+    moduleTitle: Protective Devices
+    competency: ELC741302
+    nextMission: PWR-REF-01
+    implemented: 0
+  - id: PWR-REF-01
+    title: Qualification Refresher
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: PWR-PROT
+    moduleTitle: Protective Devices
+    competency: ELC741302
+    nextMission: PWR-PROT-B01
+    implemented: 0
+  - id: PWR-PROT-B01
+    title: Archibald the Arc
+    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleId: PWR-PROT
+    moduleTitle: Protective Devices
+    competency: ELC741302
+    nextMission: 
+    implemented: 0
+  instructorSetupCodeHash: ca8b60bade419a8d2f844f252459f189f0c1b2b39ee205f9da28e15bd0e016db

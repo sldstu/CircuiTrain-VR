@@ -1,0 +1,14 @@
+{
+  "triangles": [
+    2792,
+    1591,
+    991
+  ],
+  "bones": 20,
+  "fallback_vertices": [
+    0,
+    0,
+    0
+  ],
+  "selection": "Forearms and hands only; source mesh cropped before reduction"
+}

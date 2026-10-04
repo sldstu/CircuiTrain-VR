@@ -1,0 +1,88 @@
+{
+  "id": "madame_short",
+  "source": "Assets\\_CircuiTrain\\Art\\Bosses\\madame_short\\madame_short.glb",
+  "source_sha256": "1a8a0a1f66098bb06aad18d608bacb79822af9141d724758790f29d4e035b3d6",
+  "source_triangles": 1914123,
+  "lod_triangles": [
+    2792,
+    1592,
+    992
+  ],
+  "height_m": 1.35,
+  "textures": {
+    "BaseColor": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\madame_short\\Mobile\\madame_short_BaseColor.png"
+    },
+    "ORM": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\madame_short\\Mobile\\madame_short_ORM.png"
+    },
+    "Mask": {
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\madame_short\\Mobile\\madame_short_Mask.png"
+    },
+    "Normal": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\madame_short\\Mobile\\madame_short_Normal.png"
+    }
+  },
+  "cache": "SourceArt\\CharactersAndBosses\\madame_short\\optimized.blend",
+  "seconds": 40.5,
+  "method": "Voxel surface reconstruction, UV unwrap, selected-to-active color/normal/ORM bake, decimation",
+  "rebake_seconds": 28.0,
+  "rig": "Generic body rig",
+  "bones": 20,
+  "clips": [
+    "Idle",
+    "React",
+    "Resolved"
+  ],
+  "weight_fallback_vertices": [
+    15,
+    15,
+    15
+  ],
+  "weight_checks": [
+    {
+      "mesh": "madame_short_LOD0",
+      "vertices": 1388,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "madame_short_LOD1",
+      "vertices": 788,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "madame_short_LOD2",
+      "vertices": 488,
+      "invalid_weights": 0
+    }
+  ],
+  "fbx": "Assets\\_CircuiTrain\\Art\\Bosses\\madame_short\\Mobile\\madame_short_Mobile.fbx"
+}

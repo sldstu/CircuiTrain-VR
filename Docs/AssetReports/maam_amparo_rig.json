@@ -1,0 +1,86 @@
+{
+  "id": "maam_amparo",
+  "source": "Assets\\_CircuiTrain\\Art\\Characters\\maam_amparo\\maam_amparo.glb",
+  "source_sha256": "900544375ba13fdde6e5e5acd54e86d5be1552f36a7bc3b8bde7aaf72c4cdd6e",
+  "source_triangles": 1940044,
+  "lod_triangles": [
+    2792,
+    1592,
+    992
+  ],
+  "height_m": 1.62,
+  "textures": {
+    "BaseColor": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\maam_amparo\\Mobile\\maam_amparo_BaseColor.png"
+    },
+    "ORM": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\maam_amparo\\Mobile\\maam_amparo_ORM.png"
+    },
+    "Mask": {
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\maam_amparo\\Mobile\\maam_amparo_Mask.png"
+    },
+    "Normal": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\maam_amparo\\Mobile\\maam_amparo_Normal.png"
+    }
+  },
+  "cache": "SourceArt\\CharactersAndBosses\\maam_amparo\\optimized.blend",
+  "seconds": 35.9,
+  "rig": "Generic body rig",
+  "bones": 20,
+  "clips": [
+    "Idle",
+    "Talk",
+    "Acknowledge"
+  ],
+  "weight_fallback_vertices": [
+    0,
+    0,
+    0
+  ],
+  "weight_checks": [
+    {
+      "mesh": "maam_amparo_LOD0",
+      "vertices": 1398,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "maam_amparo_LOD1",
+      "vertices": 798,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "maam_amparo_LOD2",
+      "vertices": 498,
+      "invalid_weights": 0
+    }
+  ],
+  "fbx": "Assets\\_CircuiTrain\\Art\\Characters\\maam_amparo\\Mobile\\maam_amparo_Mobile.fbx"
+}

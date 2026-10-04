@@ -1,0 +1,88 @@
+{
+  "id": "the_phantom_phase",
+  "source": "Assets\\_CircuiTrain\\Art\\Bosses\\the_phantom_phase\\the_phantom_phase.glb",
+  "source_sha256": "840ab7b4b52e1e5a19592f4ea1b41a544259c4f9492bc51d51b21092d7ebd8f1",
+  "source_triangles": 1965422,
+  "lod_triangles": [
+    2792,
+    1592,
+    992
+  ],
+  "height_m": 1.55,
+  "textures": {
+    "BaseColor": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\the_phantom_phase\\Mobile\\the_phantom_phase_BaseColor.png"
+    },
+    "ORM": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\the_phantom_phase\\Mobile\\the_phantom_phase_ORM.png"
+    },
+    "Mask": {
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\the_phantom_phase\\Mobile\\the_phantom_phase_Mask.png"
+    },
+    "Normal": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\the_phantom_phase\\Mobile\\the_phantom_phase_Normal.png"
+    }
+  },
+  "cache": "SourceArt\\CharactersAndBosses\\the_phantom_phase\\optimized.blend",
+  "seconds": 80.6,
+  "method": "Voxel surface reconstruction, UV unwrap, selected-to-active color/normal/ORM bake, decimation",
+  "rebake_seconds": 28.4,
+  "rig": "Generic body rig",
+  "bones": 15,
+  "clips": [
+    "Idle",
+    "React",
+    "Resolved"
+  ],
+  "weight_fallback_vertices": [
+    3,
+    3,
+    3
+  ],
+  "weight_checks": [
+    {
+      "mesh": "the_phantom_phase_LOD0",
+      "vertices": 1396,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "the_phantom_phase_LOD1",
+      "vertices": 796,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "the_phantom_phase_LOD2",
+      "vertices": 496,
+      "invalid_weights": 0
+    }
+  ],
+  "fbx": "Assets\\_CircuiTrain\\Art\\Bosses\\the_phantom_phase\\Mobile\\the_phantom_phase_Mobile.fbx"
+}

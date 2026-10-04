@@ -1,0 +1,30 @@
+Started 2026-09-20T06:39:58.7542394Z
+PASS Workshop provider started
+PASS Interactive scene wiring exists
+PASS Fresh profile begins orientation
+PASS Ohmar reviewed prefab present
+PASS Ohmar talks during teaching
+PASS Pointer wrong practice retries without assessment
+PASS Pointer correct practice advances
+PASS Controller owns workstation focus
+PASS D-pad moves between targets
+PASS Controller practice advances once
+PASS Controller owns workstation focus
+PASS D-pad moves between targets
+PASS Controller practice advances once
+PASS Controller owns workstation focus
+PASS D-pad moves between targets
+PASS Controller practice advances once
+PASS All teaching remains unscored
+PASS Controller confirms placement 0
+PASS Controller confirms placement 1
+PASS Controller confirms placement 2
+PASS Controller confirms placement 3
+PASS Start pauses and restores task controls
+PASS Paused trigger cannot change evidence
+PASS UI submits saved 100-point pass
+PASS Ohmar is idle during assessment/result
+PASS Instructor duplicate import retains identical saved evidence
+Retained internal learner: WORKSHOP-SMOKE-20260920-064006
+Saved attempt: fd0e87dc953945229279f19ed5740894
+PASSED 2026-09-20T06:40:09.8725328Z

@@ -1,0 +1,39 @@
+{
+  "id": "revvy",
+  "label": "Revvy",
+  "source": "Assets\\_CircuiTrain\\Art\\Bosses\\revvy\\revvy.glb",
+  "sourceSha256": "bc9a4b57978f37aeb1418beb7c0659e93bc259c3ec1732831164ee1eadde73d6",
+  "triangles": 1909728,
+  "textures": [
+    {
+      "name": "revvy_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "revvy_normal.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "revvy_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "render": "SourceArt\\FullQualityGallery\\revvy.png",
+  "renderSize": [
+    960,
+    1152
+  ],
+  "samples": 48,
+  "renderVersion": 2,
+  "geometry": "Original unreduced source",
+  "group": "Bosses"
+}

@@ -27,6 +27,11 @@ namespace CircuiTrain.Tutorial
         public bool IsLocked => state == RigState.Locked;
         public FocusTarget Current { get; private set; }
 
+        private bool framingSuspended;
+
+        /// <summary>Yield framing to a desktop operation view without changing its target.</summary>
+        public void SuspendFraming(bool suspended) { framingSuspended = suspended; }
+
         private RigState state = RigState.Idle;
         private Vector3 fromPos, toPos, homePos;
         private Quaternion fromRot, toRot, homeRot;
@@ -48,9 +53,16 @@ namespace CircuiTrain.Tutorial
         /// <summary>Find + lock onto a target.</summary>
         public void FocusOn(FocusTarget target)
         {
+            FocusOn(target, Vector3.zero);
+        }
+
+        /// <summary>Track a scene target moved from its authored framing position.</summary>
+        public void FocusOn(FocusTarget target, Vector3 worldOffset)
+        {
             if (target == null || cam == null) return;
             Current = target;
             target.GetFraming(out toPos, out toRot);
+            toPos += worldOffset;
             fromPos = cam.transform.position;
             fromRot = cam.transform.rotation;
             t = 0f;
@@ -73,6 +85,12 @@ namespace CircuiTrain.Tutorial
 
         private void LateUpdate()
         {
+            if (framingSuspended)
+            {
+                if (overlayGroup != null) overlayGroup.alpha = 0f;
+                if (callout != null) callout.enabled = false;
+                return;
+            }
             if (state == RigState.MovingTo || state == RigState.Releasing)
             {
                 t += Time.deltaTime / Mathf.Max(0.01f, moveSeconds);
@@ -88,7 +106,7 @@ namespace CircuiTrain.Tutorial
 
             if (callout != null)
             {
-                bool show = Current != null && (state == RigState.Locked || state == RigState.MovingTo);
+                bool show = Current != null && Current.ShowCallout && (state == RigState.Locked || state == RigState.MovingTo);
                 if (show)
                 {
                     Vector3 sp = cam.WorldToScreenPoint(Current.LookPoint);

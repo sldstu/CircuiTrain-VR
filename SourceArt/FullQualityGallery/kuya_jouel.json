@@ -1,0 +1,39 @@
+{
+  "id": "kuya_jouel",
+  "label": "Kuya Jouel",
+  "source": "Assets\\_CircuiTrain\\Art\\Characters\\kuya_jouel\\kuya_jouel.glb",
+  "sourceSha256": "0ae7b6a054f7717ba01c3890897d2174a722b9e69fd1eb7768d002e6aa3aa2d4",
+  "triangles": 1963958,
+  "textures": [
+    {
+      "name": "kuya_jouel_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "kuya_jouel_normal.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "kuya_jouel_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "render": "SourceArt\\FullQualityGallery\\kuya_jouel.png",
+  "renderSize": [
+    960,
+    1152
+  ],
+  "samples": 48,
+  "renderVersion": 2,
+  "geometry": "Original unreduced source",
+  "group": "Characters"
+}

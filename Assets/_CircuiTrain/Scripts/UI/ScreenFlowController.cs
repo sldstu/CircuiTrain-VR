@@ -39,7 +39,10 @@ namespace CircuiTrain.UI
         // MainMenu does rather than sitting next to it, but the two exist side by side until the
         // new one has been compared against the old, so this is a new id and not a reuse of
         // MainMenu's.
-        Dashboard
+        Dashboard,
+
+        // Append to preserve all existing serialized screen identifiers.
+        Training
     }
 
     /// <summary>
@@ -118,6 +121,7 @@ namespace CircuiTrain.UI
 
         /// <summary>Id of the screen currently shown.</summary>
         public ScreenId CurrentScreenId => CurrentScreen != null ? CurrentScreen.Id : initialScreen;
+        public bool IsTransitioning => activeTransition != null;
 
         private readonly Dictionary<ScreenId, UiScreen> screensById = new Dictionary<ScreenId, UiScreen>();
         private ISessionStateProvider session;
@@ -326,6 +330,10 @@ namespace CircuiTrain.UI
         /// </summary>
         private void HandleSessionEnded(MissionResultInfo result)
         {
+            // The durable workflow owns pending saves and reflective result disclosure.
+            // Legacy result screens must not replace that saved-evidence view.
+            if (services != null && services.Training != null)
+                return;
             if (result == null)
             {
                 Debug.LogWarning("[ScreenFlowController] Session ended with a null result. Returning to Mission Select.");

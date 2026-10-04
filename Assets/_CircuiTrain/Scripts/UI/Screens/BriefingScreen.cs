@@ -137,6 +137,16 @@ namespace CircuiTrain.UI.Screens
                 return;
             }
 
+            if (Services.Training != null)
+            {
+                if (Progress.GetLockState(activeMissionId) == MissionLockState.Locked) return;
+                try { Services.Training.Training.SelectMission(activeMissionId); }
+                catch(InvalidOperationException ex) { if(briefingBodyText!=null) briefingBodyText.text=ex.Message; return; }
+                // Enter preparation first. Only the workflow's Ready action starts scoring.
+                Flow.GoTo(ScreenId.Training, ScreenContext.ForMission(activeMissionId, activeLocationId));
+                return;
+            }
+
             Debug.Log($"[BriefingScreen] Starting mission '{activeMissionId}'.");
             Session.BeginSession(activeMissionId);
             if (CircuiTrain.Flow.GameFlow.HasSceneFor(activeMissionId))
@@ -167,7 +177,7 @@ namespace CircuiTrain.UI.Screens
                 return;
             }
 
-            SetInteractable(true);
+            SetInteractable(Progress == null || Progress.GetLockState(missionId) != MissionLockState.Locked);
 
             SetText(titleText, mission.Title);
             SetText(competencyText, mission.CompetencyUnit);
@@ -185,6 +195,8 @@ namespace CircuiTrain.UI.Screens
             SetText(hazardAllowanceText, mission.MaxAllowedHazardIncidents == 0
                 ? "Safety: zero live-hazard incidents permitted"
                 : $"Safety: up to {mission.MaxAllowedHazardIncidents} live-hazard incident(s) permitted");
+            if (Services.Training != null)
+                SetText(hazardAllowanceText, "Disconnected selection trainer. Quiz errors affect rubric items; no quiz safety auto-fail.");
 
             TintStars(difficultyStars, mission.DifficultyStars);
 

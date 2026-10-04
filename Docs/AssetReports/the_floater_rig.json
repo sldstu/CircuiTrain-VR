@@ -1,0 +1,86 @@
+{
+  "id": "the_floater",
+  "source": "Assets\\_CircuiTrain\\Art\\Bosses\\the_floater\\the_floater.glb",
+  "source_sha256": "4eeb84241ad95933b5ec77d841f84ed84108818f64af814cf1755c9ea3c75a10",
+  "source_triangles": 1951297,
+  "lod_triangles": [
+    2792,
+    1592,
+    992
+  ],
+  "height_m": 1.35,
+  "textures": {
+    "BaseColor": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\the_floater\\Mobile\\the_floater_BaseColor.png"
+    },
+    "ORM": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\the_floater\\Mobile\\the_floater_ORM.png"
+    },
+    "Mask": {
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\the_floater\\Mobile\\the_floater_Mask.png"
+    },
+    "Normal": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Bosses\\the_floater\\Mobile\\the_floater_Normal.png"
+    }
+  },
+  "cache": "SourceArt\\CharactersAndBosses\\the_floater\\optimized.blend",
+  "seconds": 78.8,
+  "rig": "Generic body rig",
+  "bones": 15,
+  "clips": [
+    "Idle",
+    "React",
+    "Resolved"
+  ],
+  "weight_fallback_vertices": [
+    0,
+    0,
+    0
+  ],
+  "weight_checks": [
+    {
+      "mesh": "the_floater_LOD0",
+      "vertices": 1398,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "the_floater_LOD1",
+      "vertices": 798,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "the_floater_LOD2",
+      "vertices": 498,
+      "invalid_weights": 0
+    }
+  ],
+  "fbx": "Assets\\_CircuiTrain\\Art\\Bosses\\the_floater\\Mobile\\the_floater_Mobile.fbx"
+}

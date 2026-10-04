@@ -1,0 +1,86 @@
+{
+  "id": "kuya_jouel",
+  "source": "Assets\\_CircuiTrain\\Art\\Characters\\kuya_jouel\\kuya_jouel.glb",
+  "source_sha256": "0ae7b6a054f7717ba01c3890897d2174a722b9e69fd1eb7768d002e6aa3aa2d4",
+  "source_triangles": 1963958,
+  "lod_triangles": [
+    2792,
+    1592,
+    992
+  ],
+  "height_m": 1.8,
+  "textures": {
+    "BaseColor": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\kuya_jouel\\Mobile\\kuya_jouel_BaseColor.png"
+    },
+    "ORM": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\kuya_jouel\\Mobile\\kuya_jouel_ORM.png"
+    },
+    "Mask": {
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\kuya_jouel\\Mobile\\kuya_jouel_Mask.png"
+    },
+    "Normal": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\kuya_jouel\\Mobile\\kuya_jouel_Normal.png"
+    }
+  },
+  "cache": "SourceArt\\CharactersAndBosses\\kuya_jouel\\optimized.blend",
+  "seconds": 35.5,
+  "rig": "Generic body rig",
+  "bones": 20,
+  "clips": [
+    "Idle",
+    "Talk",
+    "Acknowledge"
+  ],
+  "weight_fallback_vertices": [
+    0,
+    0,
+    0
+  ],
+  "weight_checks": [
+    {
+      "mesh": "kuya_jouel_LOD0",
+      "vertices": 1396,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "kuya_jouel_LOD1",
+      "vertices": 796,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "kuya_jouel_LOD2",
+      "vertices": 496,
+      "invalid_weights": 0
+    }
+  ],
+  "fbx": "Assets\\_CircuiTrain\\Art\\Characters\\kuya_jouel\\Mobile\\kuya_jouel_Mobile.fbx"
+}

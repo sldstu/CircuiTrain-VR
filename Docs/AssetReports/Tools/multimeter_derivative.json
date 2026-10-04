@@ -1,0 +1,16 @@
+{
+  "source": "Assets/_CircuiTrain/Prefabs/Tools/Multimeter.glb",
+  "sourceSha256": "e610eeff5d76de1081efb4eabf83c4dd54bb328e13630cd13b76b7a081069e14",
+  "output": "Assets/_CircuiTrain/Art/Tools/Multimeter/Multimeter_Identification.fbx",
+  "originalTriangles": 2066,
+  "triangles": 472,
+  "textureSize": [
+    1024,
+    1024
+  ],
+  "lengthMetres": 0.2,
+  "use": "Purpose identification only; not operational measurement",
+  "display": "Opaque geometry covers source baked digits",
+  "licenseStatus": "Unresolved source license; owner repository asset",
+  "acceptance": "Internal derivative; target-scene review and device validation required"
+}

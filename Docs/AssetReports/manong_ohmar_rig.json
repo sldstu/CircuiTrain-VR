@@ -1,0 +1,86 @@
+{
+  "id": "manong_ohmar",
+  "source": "Assets\\_CircuiTrain\\Art\\Characters\\manong_ohmar\\manong_ohmar.glb",
+  "source_sha256": "32548013ddab2a84cb9f49280e2eaec87a996aacbd2a4dd457ef44b71454c96c",
+  "source_triangles": 1965366,
+  "lod_triangles": [
+    2792,
+    1592,
+    992
+  ],
+  "height_m": 1.7,
+  "textures": {
+    "BaseColor": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\manong_ohmar\\Mobile\\manong_ohmar_BaseColor.png"
+    },
+    "ORM": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\manong_ohmar\\Mobile\\manong_ohmar_ORM.png"
+    },
+    "Mask": {
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\manong_ohmar\\Mobile\\manong_ohmar_Mask.png"
+    },
+    "Normal": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\manong_ohmar\\Mobile\\manong_ohmar_Normal.png"
+    }
+  },
+  "cache": "SourceArt\\CharactersAndBosses\\manong_ohmar\\optimized.blend",
+  "seconds": 35.8,
+  "rig": "Generic body rig",
+  "bones": 20,
+  "clips": [
+    "Idle",
+    "Talk",
+    "Acknowledge"
+  ],
+  "weight_fallback_vertices": [
+    0,
+    0,
+    0
+  ],
+  "weight_checks": [
+    {
+      "mesh": "manong_ohmar_LOD0",
+      "vertices": 1351,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "manong_ohmar_LOD1",
+      "vertices": 751,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "manong_ohmar_LOD2",
+      "vertices": 451,
+      "invalid_weights": 0
+    }
+  ],
+  "fbx": "Assets\\_CircuiTrain\\Art\\Characters\\manong_ohmar\\Mobile\\manong_ohmar_Mobile.fbx"
+}

@@ -46,6 +46,13 @@ Assets/Screenshots/
 Assets/Screenshots.meta
 *.bak
 
+# Python generated cache and Blender autosave backups
+__pycache__/
+*.pyc
+*.blend1
+*.blend2
+Docs/Validation/TrainingValidationError.txt
+
 # Files staged for manual deletion (device cannot rm)
 _to_delete/
 

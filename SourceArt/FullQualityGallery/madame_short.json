@@ -1,0 +1,39 @@
+{
+  "id": "madame_short",
+  "label": "Madame Short",
+  "source": "Assets\\_CircuiTrain\\Art\\Bosses\\madame_short\\madame_short.glb",
+  "sourceSha256": "1a8a0a1f66098bb06aad18d608bacb79822af9141d724758790f29d4e035b3d6",
+  "triangles": 1914123,
+  "textures": [
+    {
+      "name": "madame_short_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "madame_short_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "madame_short_normal.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "render": "SourceArt\\FullQualityGallery\\madame_short.png",
+  "renderSize": [
+    960,
+    1152
+  ],
+  "samples": 48,
+  "renderVersion": 2,
+  "geometry": "Original unreduced source",
+  "group": "Bosses"
+}

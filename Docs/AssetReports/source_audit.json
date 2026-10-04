@@ -1,0 +1,674 @@
+[
+  {
+    "id": "aling_kuryenta",
+    "source": "Assets\\_CircuiTrain\\Art\\Characters\\aling_kuryenta\\aling_kuryenta.glb",
+    "bytes": 61493820,
+    "bounds": [
+      [
+        -0.2201690971851349,
+        -0.1429596096277237,
+        0.0
+      ],
+      [
+        0.2201385796070099,
+        0.1431427150964737,
+        0.979705810546875
+      ]
+    ],
+    "meshes": [
+      {
+        "name": "tripo_node_c5551b6a-f534-4fc5-9710-21194d45ded3",
+        "vertices": 1170457,
+        "triangles": 1978513,
+        "materials": [
+          "tripo_mat_c5551b6a-f534-4fc5-9710-21194d45ded3"
+        ],
+        "groups": 0,
+        "uv_layers": 1
+      }
+    ],
+    "armatures": [],
+    "images": [
+      {
+        "name": "aling_kuryenta_basecolor",
+        "size": [
+          512,
+          512
+        ],
+        "channels": 4
+      },
+      {
+        "name": "aling_kuryenta_rm",
+        "size": [
+          512,
+          512
+        ],
+        "channels": 4
+      },
+      {
+        "name": "aling_kuryenta_normal",
+        "size": [
+          512,
+          512
+        ],
+        "channels": 4
+      }
+    ]
+  },
+  {
+    "id": "engr_volt",
+    "source": "Assets\\_CircuiTrain\\Art\\Characters\\engr_volt\\engr_volt.glb",
+    "bytes": 55873292,
+    "bounds": [
+      [
+        -0.2942352294921875,
+        -0.0983734130859375,
+        0.0
+      ],
+      [
+        0.2942352294921875,
+        0.0983734130859375,
+        0.9794921875
+      ]
+    ],
+    "meshes": [
+      {
+        "name": "tripo_node_9633aada-a463-4493-9131-0cb648ab7dd9",
+        "vertices": 978505,
+        "triangles": 1891385,
+        "materials": [
+          "tripo_material_9633aada-a463-4493-9131-0cb648ab7dd9"
+        ],
+        "groups": 0,
+        "uv_layers": 1
+      }
+    ],
+    "armatures": [],
+    "images": [
+      {
+        "name": "engr_volt_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "engr_volt_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "engr_volt_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      }
+    ]
+  },
+  {
+    "id": "kuya_jouel",
+    "source": "Assets\\_CircuiTrain\\Art\\Characters\\kuya_jouel\\kuya_jouel.glb",
+    "bytes": 57663376,
+    "bounds": [
+      [
+        -0.2544708251953125,
+        -0.12735748291015625,
+        0.0
+      ],
+      [
+        0.2544708251953125,
+        0.12735748291015625,
+        0.979095458984375
+      ]
+    ],
+    "meshes": [
+      {
+        "name": "tripo_node_88351de5-c88b-46d3-87d1-8c5a2a8b9b83",
+        "vertices": 1010521,
+        "triangles": 1963958,
+        "materials": [
+          "tripo_material_88351de5-c88b-46d3-87d1-8c5a2a8b9b83"
+        ],
+        "groups": 0,
+        "uv_layers": 1
+      }
+    ],
+    "armatures": [],
+    "images": [
+      {
+        "name": "kuya_jouel_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "kuya_jouel_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "kuya_jouel_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      }
+    ]
+  },
+  {
+    "id": "maam_amparo",
+    "source": "Assets\\_CircuiTrain\\Art\\Characters\\maam_amparo\\maam_amparo.glb",
+    "bytes": 56758328,
+    "bounds": [
+      [
+        -0.22446441650390625,
+        -0.12055587768554688,
+        0.0
+      ],
+      [
+        0.22446441650390625,
+        0.12055587768554688,
+        0.978485107421875
+      ]
+    ],
+    "meshes": [
+      {
+        "name": "tripo_node_396fa07a-3ef8-473b-8ae3-ffa143aad832",
+        "vertices": 992417,
+        "triangles": 1940044,
+        "materials": [
+          "tripo_material_396fa07a-3ef8-473b-8ae3-ffa143aad832"
+        ],
+        "groups": 0,
+        "uv_layers": 1
+      }
+    ],
+    "armatures": [],
+    "images": [
+      {
+        "name": "maam_amparo_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "maam_amparo_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "maam_amparo_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      }
+    ]
+  },
+  {
+    "id": "manong_ohmar",
+    "source": "Assets\\_CircuiTrain\\Art\\Characters\\manong_ohmar\\manong_ohmar.glb",
+    "bytes": 58188384,
+    "bounds": [
+      [
+        -0.2415313720703125,
+        -0.1314392238855362,
+        0.0
+      ],
+      [
+        0.2415313720703125,
+        0.1314392238855362,
+        0.97900390625
+      ]
+    ],
+    "meshes": [
+      {
+        "name": "tripo_node_03f673d5-8d50-4563-8be9-17a4411ee021",
+        "vertices": 1014566,
+        "triangles": 1965366,
+        "materials": [
+          "tripo_material_03f673d5-8d50-4563-8be9-17a4411ee021"
+        ],
+        "groups": 0,
+        "uv_layers": 1
+      }
+    ],
+    "armatures": [],
+    "images": [
+      {
+        "name": "manong_ohmar_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "manong_ohmar_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "manong_ohmar_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      }
+    ]
+  },
+  {
+    "id": "main_character",
+    "source": "Assets\\_CircuiTrain\\Art\\Characters\\player_characters\\main_character.glb",
+    "bytes": 58677720,
+    "bounds": [
+      [
+        -0.1552581787109375,
+        -0.103759765625,
+        0.0
+      ],
+      [
+        0.1552581787109375,
+        0.103759765625,
+        0.981353759765625
+      ]
+    ],
+    "meshes": [
+      {
+        "name": "tripo_node_1798245f-fcbf-43c4-9ffe-56077cd4084d",
+        "vertices": 1031661,
+        "triangles": 1988117,
+        "materials": [
+          "tripo_material_1798245f-fcbf-43c4-9ffe-56077cd4084d"
+        ],
+        "groups": 0,
+        "uv_layers": 1
+      }
+    ],
+    "armatures": [],
+    "images": [
+      {
+        "name": "main_character_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "main_character_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "main_character_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      }
+    ]
+  },
+  {
+    "id": "archibald_the_arc",
+    "source": "Assets\\_CircuiTrain\\Art\\Bosses\\archibald_the_arc\\archibald_the_arc.glb",
+    "bytes": 57778784,
+    "bounds": [
+      [
+        -0.2630615234375,
+        -0.21889495849609375,
+        0.0
+      ],
+      [
+        0.2630615234375,
+        0.21889495849609375,
+        0.979949951171875
+      ]
+    ],
+    "meshes": [
+      {
+        "name": "tripo_node_04e8aa41-417a-411c-b613-4e310fd15b74",
+        "vertices": 1006446,
+        "triangles": 1955120,
+        "materials": [
+          "tripo_material_04e8aa41-417a-411c-b613-4e310fd15b74"
+        ],
+        "groups": 0,
+        "uv_layers": 1
+      }
+    ],
+    "armatures": [],
+    "images": [
+      {
+        "name": "archibald_the_arc_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "archibald_the_arc_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "archibald_the_arc_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      }
+    ]
+  },
+  {
+    "id": "lord_overload",
+    "source": "Assets\\_CircuiTrain\\Art\\Bosses\\lord_overload\\lord_overload.glb",
+    "bytes": 56248684,
+    "bounds": [
+      [
+        -0.4570770263671875,
+        -0.3928070068359375,
+        0.0
+      ],
+      [
+        0.4570770263671875,
+        0.3928070068359375,
+        0.979156494140625
+      ]
+    ],
+    "meshes": [
+      {
+        "name": "tripo_node_f827dc3f-5461-44a6-bf88-990e567eba97",
+        "vertices": 987656,
+        "triangles": 1875311,
+        "materials": [
+          "tripo_material_f827dc3f-5461-44a6-bf88-990e567eba97"
+        ],
+        "groups": 0,
+        "uv_layers": 1
+      }
+    ],
+    "armatures": [],
+    "images": [
+      {
+        "name": "lord_overload_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "lord_overload_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "lord_overload_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      }
+    ]
+  },
+  {
+    "id": "madame_short",
+    "source": "Assets\\_CircuiTrain\\Art\\Bosses\\madame_short\\madame_short.glb",
+    "bytes": 58096720,
+    "bounds": [
+      [
+        -0.268798828125,
+        -0.172882080078125,
+        0.0
+      ],
+      [
+        0.268798828125,
+        0.172882080078125,
+        0.9808349609375
+      ]
+    ],
+    "meshes": [
+      {
+        "name": "tripo_node_333f6573-49d7-4334-8f19-c2407b83a9d0",
+        "vertices": 1006883,
+        "triangles": 1914123,
+        "materials": [
+          "tripo_material_333f6573-49d7-4334-8f19-c2407b83a9d0"
+        ],
+        "groups": 0,
+        "uv_layers": 1
+      }
+    ],
+    "armatures": [],
+    "images": [
+      {
+        "name": "madame_short_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "madame_short_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "madame_short_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      }
+    ]
+  },
+  {
+    "id": "revvy",
+    "source": "Assets\\_CircuiTrain\\Art\\Bosses\\revvy\\revvy.glb",
+    "bytes": 57834660,
+    "bounds": [
+      [
+        -0.4106597900390625,
+        -0.1860198825597763,
+        0.0
+      ],
+      [
+        0.4106597900390625,
+        0.1860198825597763,
+        0.979705810546875
+      ]
+    ],
+    "meshes": [
+      {
+        "name": "tripo_node_465f3d83-7c0f-408e-9a36-95be0988ec6e",
+        "vertices": 1013019,
+        "triangles": 1909728,
+        "materials": [
+          "tripo_material_465f3d83-7c0f-408e-9a36-95be0988ec6e"
+        ],
+        "groups": 0,
+        "uv_layers": 1
+      }
+    ],
+    "armatures": [],
+    "images": [
+      {
+        "name": "revvy_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "revvy_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "revvy_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      }
+    ]
+  },
+  {
+    "id": "the_floater",
+    "source": "Assets\\_CircuiTrain\\Art\\Bosses\\the_floater\\the_floater.glb",
+    "bytes": 56222116,
+    "bounds": [
+      [
+        -0.2338104248046875,
+        -0.262359619140625,
+        0.0
+      ],
+      [
+        0.2338104248046875,
+        0.262359619140625,
+        0.979583740234375
+      ]
+    ],
+    "meshes": [
+      {
+        "name": "tripo_node_4d1f9769-11b1-4b08-85f2-143331123b74",
+        "vertices": 988923,
+        "triangles": 1951297,
+        "materials": [
+          "tripo_material_4d1f9769-11b1-4b08-85f2-143331123b74"
+        ],
+        "groups": 0,
+        "uv_layers": 1
+      }
+    ],
+    "armatures": [],
+    "images": [
+      {
+        "name": "the_floater_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "the_floater_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "the_floater_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      }
+    ]
+  },
+  {
+    "id": "the_phantom_phase",
+    "source": "Assets\\_CircuiTrain\\Art\\Bosses\\the_phantom_phase\\the_phantom_phase.glb",
+    "bytes": 58478884,
+    "bounds": [
+      [
+        -0.330902099609375,
+        -0.2089996337890625,
+        0.0
+      ],
+      [
+        0.330902099609375,
+        0.2089996337890625,
+        0.982177734375
+      ]
+    ],
+    "meshes": [
+      {
+        "name": "tripo_node_fd220123-8703-4a02-b98f-cb899dd585a5",
+        "vertices": 1016139,
+        "triangles": 1965422,
+        "materials": [
+          "tripo_material_fd220123-8703-4a02-b98f-cb899dd585a5"
+        ],
+        "groups": 0,
+        "uv_layers": 1
+      }
+    ],
+    "armatures": [],
+    "images": [
+      {
+        "name": "the_phantom_phase_basecolor.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "the_phantom_phase_normal.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      },
+      {
+        "name": "the_phantom_phase_rm.jpg",
+        "size": [
+          4096,
+          4096
+        ],
+        "channels": 4
+      }
+    ]
+  }
+]

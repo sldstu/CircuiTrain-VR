@@ -1,0 +1,39 @@
+{
+  "id": "the_phantom_phase",
+  "label": "The Phantom Phase",
+  "source": "Assets\\_CircuiTrain\\Art\\Bosses\\the_phantom_phase\\the_phantom_phase.glb",
+  "sourceSha256": "840ab7b4b52e1e5a19592f4ea1b41a544259c4f9492bc51d51b21092d7ebd8f1",
+  "triangles": 1965422,
+  "textures": [
+    {
+      "name": "the_phantom_phase_basecolor.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "the_phantom_phase_rm.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    },
+    {
+      "name": "the_phantom_phase_normal.jpg",
+      "size": [
+        4096,
+        4096
+      ]
+    }
+  ],
+  "render": "SourceArt\\FullQualityGallery\\the_phantom_phase.png",
+  "renderSize": [
+    960,
+    1152
+  ],
+  "samples": 48,
+  "renderVersion": 2,
+  "geometry": "Original unreduced source",
+  "group": "Bosses"
+}

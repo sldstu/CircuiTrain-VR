@@ -1,0 +1,86 @@
+{
+  "id": "aling_kuryenta",
+  "source": "Assets\\_CircuiTrain\\Art\\Characters\\aling_kuryenta\\aling_kuryenta.glb",
+  "source_sha256": "eb80b6f9199d219137a5dd76c0898aa82160929314569754f992912e8a2e1123",
+  "source_triangles": 1978513,
+  "lod_triangles": [
+    2791,
+    1391,
+    691
+  ],
+  "height_m": 1.58,
+  "textures": {
+    "BaseColor": {
+      "source_size": [
+        512,
+        512
+      ],
+      "size": [
+        512,
+        512
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\aling_kuryenta\\Mobile\\aling_kuryenta_BaseColor.png"
+    },
+    "ORM": {
+      "source_size": [
+        512,
+        512
+      ],
+      "size": [
+        512,
+        512
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\aling_kuryenta\\Mobile\\aling_kuryenta_ORM.png"
+    },
+    "Mask": {
+      "size": [
+        512,
+        512
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\aling_kuryenta\\Mobile\\aling_kuryenta_Mask.png"
+    },
+    "Normal": {
+      "source_size": [
+        512,
+        512
+      ],
+      "size": [
+        512,
+        512
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\aling_kuryenta\\Mobile\\aling_kuryenta_Normal.png"
+    }
+  },
+  "cache": "SourceArt\\CharactersAndBosses\\aling_kuryenta\\optimized.blend",
+  "seconds": 48.0,
+  "rig": "Generic body rig",
+  "bones": 20,
+  "clips": [
+    "Idle",
+    "Talk",
+    "Acknowledge"
+  ],
+  "weight_fallback_vertices": [
+    0,
+    0,
+    0
+  ],
+  "weight_checks": [
+    {
+      "mesh": "aling_kuryenta_LOD0",
+      "vertices": 1380,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "aling_kuryenta_LOD1",
+      "vertices": 680,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "aling_kuryenta_LOD2",
+      "vertices": 330,
+      "invalid_weights": 0
+    }
+  ],
+  "fbx": "Assets\\_CircuiTrain\\Art\\Characters\\aling_kuryenta\\Mobile\\aling_kuryenta_Mobile.fbx"
+}

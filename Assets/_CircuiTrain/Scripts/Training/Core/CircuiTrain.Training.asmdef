@@ -1,0 +1,5 @@
+{
+  "name": "CircuiTrain.Training",
+  "references": ["Gilzoide.SqliteNet"],
+  "autoReferenced": true
+}

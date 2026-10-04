@@ -1,0 +1,56 @@
+{
+  "id": "main_character",
+  "source": "Assets\\_CircuiTrain\\Art\\Characters\\player_characters\\main_character.glb",
+  "source_sha256": "26d7099f8a4387623acd4b4fe680e7292974513dacff55a58478d329cdb87c35",
+  "source_triangles": 1988117,
+  "lod_triangles": [
+    2791,
+    1591,
+    991
+  ],
+  "height_m": 1.75,
+  "textures": {
+    "BaseColor": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\player_characters\\Mobile\\main_character_BaseColor.png"
+    },
+    "ORM": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\player_characters\\Mobile\\main_character_ORM.png"
+    },
+    "Mask": {
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\player_characters\\Mobile\\main_character_Mask.png"
+    },
+    "Normal": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\player_characters\\Mobile\\main_character_Normal.png"
+    }
+  },
+  "cache": "SourceArt\\CharactersAndBosses\\main_character\\optimized.blend",
+  "seconds": 36.5
+}

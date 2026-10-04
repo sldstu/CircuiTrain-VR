@@ -55,6 +55,10 @@ namespace CircuiTrain.UI.Audio
         private AudioSource source;
         private ISessionStateProvider session;
         private bool isSubscribed;
+        private float lastPlay=-100f;
+        public int PlaybackCount { get; private set; }
+        public UiSoundKit.Cue LastCue { get; private set; }
+        public AudioClip LastClip { get; private set; }
 
         /// <summary>Silences or unsilences every UI cue.</summary>
         public bool Muted
@@ -119,6 +123,9 @@ namespace CircuiTrain.UI.Audio
                 return;
             }
 
+            // A world action and the provider can announce the same completion in one frame.
+            if(cue==LastCue && Time.unscaledTime-lastPlay<.07f) return;
+
             // Jitter is applied to the shared source, so it colours this one-shot and any that
             // overlap it. That is acceptable for short UI blips and avoids pooling a source per cue.
             source.pitch = kit.PitchJitter > 0f
@@ -126,6 +133,7 @@ namespace CircuiTrain.UI.Audio
                 : 1f;
 
             source.PlayOneShot(clip, Mathf.Clamp01(kit.VolumeFor(cue) * masterVolume));
+            LastCue=cue; LastClip=clip; lastPlay=Time.unscaledTime; PlaybackCount++;
         }
 
         /// <summary>Plays <paramref name="cue"/> through the active director, if there is one.</summary>

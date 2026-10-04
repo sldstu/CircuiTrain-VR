@@ -22,9 +22,11 @@ namespace CircuiTrain.Tutorial
         private Quaternion restRot;
         private bool captured;
         private bool playing;
+        private bool worldUpPresentation;
         private float phase;
 
         public void SetMotion(MotionType m) { motion = m; }
+        public void UseWorldUpPresentation() { worldUpPresentation = true; }
         public bool Playing { get { return playing; } }
 
         private void Awake() { Capture(); }
@@ -64,6 +66,16 @@ namespace CircuiTrain.Tutorial
             phase += Time.deltaTime * speed;
             float s = Mathf.Sin(phase);          // -1..1
             float fwd = Mathf.Max(0f, s);         // 0..1 (one-directional)
+
+            if (worldUpPresentation)
+            {
+                // Bench models can be rotated/scaled differently from the original upright board.
+                // Lift in world metres so the demonstration stays above the physical tabletop.
+                Vector3 liftWorld = Vector3.up * (0.055f + 0.012f * s);
+                transform.localPosition = restPos + (transform.parent != null ? transform.parent.InverseTransformVector(liftWorld) : liftWorld);
+                transform.localRotation = restRot;
+                return;
+            }
 
             // "present": lift off the board toward the viewer (local +Z faces the camera here)
             Vector3 lift = Vector3.forward * (amplitude * 1.6f);

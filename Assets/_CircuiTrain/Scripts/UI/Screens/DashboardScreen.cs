@@ -201,6 +201,11 @@ namespace CircuiTrain.UI.Screens
         public void OnResumeMissionPressed()
         {
             Debug.Log("[DashboardScreen] Resume Mission pressed.");
+            if (Services.Training != null)
+            {
+                Flow.GoTo(ScreenId.Training, ScreenContext.ForMission(Session.ActiveMissionId));
+                return;
+            }
             Flow.GoTo(ScreenId.MissionSelect);
         }
 
@@ -233,6 +238,16 @@ namespace CircuiTrain.UI.Screens
         /// </summary>
         private void RefreshSidebarProfile()
         {
+            if (Services.Training != null)
+            {
+                var account = Services.Training.Account;
+                if (sidebarFullNameValue != null) sidebarFullNameValue.text = account?.FullName ?? "Guest";
+                if (sidebarUsernameValue != null) {
+                    sidebarUsernameValue.text = account==null ? "" : "@"+account.username;
+                    sidebarUsernameValue.gameObject.SetActive(account != null);
+                }
+                return;
+            }
             PlayerProfile profile = PlayerProfileStore.Load();
 
             if (sidebarFullNameValue != null)
@@ -298,7 +313,10 @@ namespace CircuiTrain.UI.Screens
 
             if (missionsDoneValue != null)
             {
-                missionsDoneValue.text = $"{missionsDone} / {missionCount}";
+                // The 25-entry route includes one unscored qualification refresher.
+                missionsDoneValue.text = Services.Training != null
+                    ? $"{CircuiTrain.Training.HistorySummary.From(Services.Training.History()).missionsPassed} / 24"
+                    : $"{missionsDone} / {missionCount}";
             }
 
             if (totalStarsValue != null)

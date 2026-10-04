@@ -13,10 +13,9 @@ namespace CircuiTrain.UI.Screens
     /// <c>[data-view].active</c> rule does it.
     ///
     /// <para>
-    /// <b>Local only.</b> First name, last name, username, email and password go into
-    /// <see cref="PlayerProfileStore"/> and no further. There is no account server, no network
-    /// call, and the password is a string compared against another string — it is a prototype
-    /// gate, not security, and the note under the panel says so on screen.
+    /// <b>Local only.</b> Main binds these authored forms to the durable training account
+    /// provider, which stores salted password hashes and a linked learner record. The
+    /// original <see cref="PlayerProfileStore"/> path remains for older scenes and migration.
     /// </para>
     ///
     /// <para>
@@ -26,7 +25,7 @@ namespace CircuiTrain.UI.Screens
     /// guess why a greyed-out button will not move.
     /// </para>
     /// </summary>
-    public class LoginScreen : UiScreen
+    public partial class LoginScreen : UiScreen
     {
         /// <inheritdoc />
         public override ScreenId Id => ScreenId.Login;
@@ -114,6 +113,7 @@ namespace CircuiTrain.UI.Screens
         /// <inheritdoc />
         protected override void OnShow(ScreenContext context)
         {
+            if (Services.Training != null) { ShowProductionAccess(); return; }
             profile = PlayerProfileStore.Load();
 
             ClearForm(loginIdField, loginPasswordField);
@@ -196,7 +196,10 @@ namespace CircuiTrain.UI.Screens
                 return;
             }
 
-            profile = PlayerProfileStore.Create(first, last, username, email, password);
+            try {
+                if(Services.Training!=null) Services.Training.RegisterAccount(first,last,username,email,password);
+                else profile = PlayerProfileStore.Create(first, last, username, email, password);
+            } catch(System.Exception ex) { Report(registerStatus,false,ex.Message); return; }
             Report(registerStatus, true, $"Profile created for {first} {last}.");
 
             ResetForm(firstNameField, lastNameField, usernameField, emailField, passwordField, confirmPasswordField);
@@ -206,7 +209,7 @@ namespace CircuiTrain.UI.Screens
             {
                 if (loginIdField != null)
                 {
-                    loginIdField.SetValue(profile.username);
+                    loginIdField.SetValue(username);
                 }
 
                 ShowView(register: false);
@@ -218,6 +221,7 @@ namespace CircuiTrain.UI.Screens
         /// <summary>Checks the typed identity and password against the stored profile.</summary>
         public void OnLoginSubmit()
         {
+            if (Services.Training != null) { LoginProduction(); return; }
             ClearErrors(loginIdField, loginPasswordField);
 
             profile = PlayerProfileStore.Load();

@@ -1,0 +1,86 @@
+{
+  "id": "engr_volt",
+  "source": "Assets\\_CircuiTrain\\Art\\Characters\\engr_volt\\engr_volt.glb",
+  "source_sha256": "c93f61cc7bfc86a90fa7ca4507bc08c64cad0454fa8c85c1d3acb6925e9d9a0f",
+  "source_triangles": 1891385,
+  "lod_triangles": [
+    2791,
+    1591,
+    991
+  ],
+  "height_m": 1.78,
+  "textures": {
+    "BaseColor": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\engr_volt\\Mobile\\engr_volt_BaseColor.png"
+    },
+    "ORM": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\engr_volt\\Mobile\\engr_volt_ORM.png"
+    },
+    "Mask": {
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\engr_volt\\Mobile\\engr_volt_Mask.png"
+    },
+    "Normal": {
+      "source_size": [
+        4096,
+        4096
+      ],
+      "size": [
+        1024,
+        1024
+      ],
+      "file": "Assets\\_CircuiTrain\\Art\\Characters\\engr_volt\\Mobile\\engr_volt_Normal.png"
+    }
+  },
+  "cache": "SourceArt\\CharactersAndBosses\\engr_volt\\optimized.blend",
+  "seconds": 39.9,
+  "rig": "Generic body rig",
+  "bones": 20,
+  "clips": [
+    "Idle",
+    "Talk",
+    "Acknowledge"
+  ],
+  "weight_fallback_vertices": [
+    0,
+    0,
+    0
+  ],
+  "weight_checks": [
+    {
+      "mesh": "engr_volt_LOD0",
+      "vertices": 1281,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "engr_volt_LOD1",
+      "vertices": 681,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "engr_volt_LOD2",
+      "vertices": 381,
+      "invalid_weights": 0
+    }
+  ],
+  "fbx": "Assets\\_CircuiTrain\\Art\\Characters\\engr_volt\\Mobile\\engr_volt_Mobile.fbx"
+}
