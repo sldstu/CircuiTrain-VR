@@ -7,11 +7,14 @@ namespace CircuiTrain.Training
         LampAssemblyState lampRefresher;
         LampAssemblyState lampCache;
         object lampSource;
-        public bool IsLampMission => MissionId==LampAssemblyAssessment.MissionId
+        public bool IsLampMission => IsLocationOne
+            ? LocationState.BridgeComplete && (Stage==TrainingStage.GuidedLamp || Stage==TrainingStage.Assessment || Stage==TrainingStage.Refresher || Stage==TrainingStage.Result || Stage==TrainingStage.IntroductionComplete || Stage==TrainingStage.ShortCircuitPractice)
+            : MissionId==LampAssemblyAssessment.MissionId
             && (run!=null ? run.contentVersion==LampAssemblyAssessment.Version
                 : Stage!=TrainingStage.Result || result?.contentVersion==LampAssemblyAssessment.Version);
         public LampAssemblyState LampState {
             get {
+                if(IsLocationOne) return LocationState.Lamp.Copy();
                 if(Stage==TrainingStage.Refresher && IsLampMission) return lampRefresher?.Copy() ?? new LampAssemblyState();
                 object source=run?.contentVersion==LampAssemblyAssessment.Version ? run
                     : Stage==TrainingStage.Result && result?.contentVersion==LampAssemblyAssessment.Version ? (object)result:null;
@@ -23,10 +26,10 @@ namespace CircuiTrain.Training
                 return lampCache.Copy();
             }
         }
-        public bool LampSelectTool(int tool) => tool>=0 && tool<4 && LampAct(TrainingAction.LampSelectTool,HubToolsAssessment.ToolIds[tool],"");
-        public bool LampInput(ToolPracticeAction action,float amount=0) => LampAct(TrainingAction.LampInput,action.ToString(),amount.ToString("R",CultureInfo.InvariantCulture));
-        public bool LampPower(bool enabled) => LampAct(TrainingAction.LampPower,"switch",enabled ? "on":"off");
-        public bool LampCancel() => LampAct(TrainingAction.LampCancel,"","");
+        public bool LampSelectTool(int tool) => tool>=0 && tool<4 && (IsLocationOne ? LocationAct(TrainingAction.LampSelectTool,HubToolsAssessment.ToolIds[tool],""):LampAct(TrainingAction.LampSelectTool,HubToolsAssessment.ToolIds[tool],""));
+        public bool LampInput(ToolPracticeAction action,float amount=0) => IsLocationOne ? LocationAct(TrainingAction.LampInput,action.ToString(),amount.ToString("R",CultureInfo.InvariantCulture)):LampAct(TrainingAction.LampInput,action.ToString(),amount.ToString("R",CultureInfo.InvariantCulture));
+        public bool LampPower(bool enabled) => IsLocationOne ? LocationAct(TrainingAction.LampPower,"switch",enabled ? "on":"off"):LampAct(TrainingAction.LampPower,"switch",enabled ? "on":"off");
+        public bool LampCancel() => IsLocationOne ? LocationAct(IsBridgePractice ? TrainingAction.LocationBridgeCancel:TrainingAction.LampCancel,"",""):LampAct(TrainingAction.LampCancel,"","");
         bool LampAct(TrainingAction action,string target,string value)
         {
             if(!IsLampMission || Paused || SavePending || !LampAssemblyAssessment.Valid(action,target,value)) return false;

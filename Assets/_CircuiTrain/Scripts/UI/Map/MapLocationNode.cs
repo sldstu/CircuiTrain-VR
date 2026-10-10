@@ -150,7 +150,19 @@ namespace CircuiTrain.UI.Map
         private float hoverBlend;
 
         private bool isHovered;
+        private bool padFocused;
         private Coroutine shake;
+        private Coroutine unlock;
+        private MapNodeMarker marker;
+        private int number;
+        private string status;
+        private bool comingSoon;
+
+        /// <summary>The name plate, pin and halo drawn for this location.</summary>
+        public MapNodeMarker Marker => marker;
+
+        /// <summary>True while an unlock reveal is playing on this location.</summary>
+        public bool Unlocking => unlock != null;
 
         // Shake offsets are applied to the children, never to this node's own RectTransform: the
         // node's position is authored in the scene by dragging, and must not be written by code.
@@ -192,6 +204,11 @@ namespace CircuiTrain.UI.Map
             artBase = art != null ? art.rectTransform.anchoredPosition : Vector2.zero;
             glowBase = glow != null ? glow.rectTransform.anchoredPosition : Vector2.zero;
             lockIconBase = lockIcon != null ? lockIcon.rectTransform.anchoredPosition : Vector2.zero;
+
+            if (art != null && transform.parent != null)
+            {
+                marker = MapNodeMarker.Create(this, art);
+            }
 
             ApplyState();
         }
@@ -238,6 +255,17 @@ namespace CircuiTrain.UI.Map
                 shake = null;
             }
 
+            if (unlock != null)
+            {
+                StopCoroutine(unlock);
+                unlock = null;
+                if (lockIcon != null) lockIcon.rectTransform.localScale = Vector3.one;
+                ApplyState();
+            }
+
+            padFocused = false;
+            if (marker != null) marker.SetFocused(false);
+
             ApplyShakeOffset(0f);
             SetHovered(false);
             hoverBlend = 0f;
@@ -268,6 +296,83 @@ namespace CircuiTrain.UI.Map
             IsRecommended = recommended && state != NodeState.Locked;
 
             ApplyState();
+        }
+
+        /// <summary>Sets what the location's name plate says: its number and progress.</summary>
+        public void SetPlate(int locationNumber, string progress, bool soon)
+        {
+            number = locationNumber;
+            status = progress;
+            comingSoon = soon;
+            ApplyState();
+        }
+
+        /// <summary>The controller's highlight: the hover look plus a lit name plate.</summary>
+        public void SetPadFocused(bool focused)
+        {
+            padFocused = focused;
+            if (marker != null) marker.SetFocused(focused);
+        }
+
+        /// <summary>
+        /// The reveal when a location opens: the padlock shakes and bursts, the silhouette fills
+        /// with colour and the plate lights up. The node shows <paramref name="opened"/> after.
+        /// </summary>
+        public void PlayUnlock(NodeState opened, bool recommended, string progress, System.Action done)
+        {
+            if (!isActiveAndEnabled)
+            {
+                State = opened;
+                IsRecommended = recommended;
+                status = progress;
+                ApplyState();
+                done?.Invoke();
+                return;
+            }
+
+            if (unlock != null) StopCoroutine(unlock);
+            unlock = StartCoroutine(UnlockRoutine(opened, recommended, progress, done));
+        }
+
+        private IEnumerator UnlockRoutine(NodeState opened, bool recommended, string progress, System.Action done)
+        {
+            // Hold, then the lock rattles.
+            yield return new WaitForSecondsRealtime(.35f);
+            PlayLockedFeedback();
+            yield return new WaitForSecondsRealtime(.45f);
+            PlayLockedFeedback();
+            yield return new WaitForSecondsRealtime(.4f);
+
+            // The lock bursts and the location fills with colour.
+            if (marker != null) marker.Flare();
+            float start = Time.unscaledTime;
+            State = opened;
+            IsRecommended = recommended;
+            status = progress;
+            if (lockIcon != null) lockIcon.gameObject.SetActive(true);
+            while (Time.unscaledTime - start < 1.1f)
+            {
+                float t = (Time.unscaledTime - start) / 1.1f;
+                if (art != null) art.color = Color.Lerp(LockedTint, ActiveTint, Mathf.SmoothStep(0, 1, t * 1.4f));
+                if (lockIcon != null)
+                {
+                    lockIcon.rectTransform.localScale = Vector3.one * (1f + t * 1.6f);
+                    lockIcon.color = new Color(1, 1, 1, 1f - Mathf.Clamp01(t * 2.2f));
+                }
+
+                if (rect != null) rect.localScale = baseScale * (1f + .18f * Mathf.Sin(Mathf.Clamp01(t * 1.6f) * Mathf.PI));
+                yield return null;
+            }
+
+            if (lockIcon != null)
+            {
+                lockIcon.rectTransform.localScale = Vector3.one;
+                lockIcon.color = Color.white;
+            }
+
+            unlock = null;
+            ApplyState();
+            done?.Invoke();
         }
 
         /// <summary>
@@ -312,6 +417,9 @@ namespace CircuiTrain.UI.Map
             PointerExited?.Invoke(this);
         }
 
+        /// <summary>True while the pointer or the controller's highlight is on this location.</summary>
+        public bool Highlighted => isHovered || padFocused;
+
         /// <inheritdoc />
         public void OnPointerClick(PointerEventData eventData)
         {
@@ -329,6 +437,11 @@ namespace CircuiTrain.UI.Map
         /// <summary>Applies everything that changes only when the state changes.</summary>
         private void ApplyState()
         {
+            if (unlock != null)
+            {
+                return;
+            }
+
             if (art != null)
             {
                 art.color = StateColor();
@@ -339,6 +452,11 @@ namespace CircuiTrain.UI.Map
                 lockIcon.gameObject.SetActive(State == NodeState.Locked);
             }
 
+            if (marker != null)
+            {
+                marker.Apply(State, IsRecommended, number > 0 ? number : transform.GetSiblingIndex() + 1, DisplayName, status, comingSoon);
+            }
+
             // Glow colour and alpha are re-evaluated every frame, but push one update now so a node
             // bound while the screen is hidden is already correct on the first frame it is shown.
             ApplyHoverVisuals();
@@ -346,15 +464,16 @@ namespace CircuiTrain.UI.Map
 
         private void AdvanceHoverBlend()
         {
-            float duration = isHovered ? hoverInSeconds : hoverOutSeconds;
+            bool lit = isHovered || padFocused;
+            float duration = lit ? hoverInSeconds : hoverOutSeconds;
 
             if (duration <= 0f)
             {
-                hoverBlend = isHovered ? 1f : 0f;
+                hoverBlend = lit ? 1f : 0f;
                 return;
             }
 
-            float direction = isHovered ? 1f : -1f;
+            float direction = lit ? 1f : -1f;
             hoverBlend = Mathf.Clamp01(hoverBlend + (direction * Time.unscaledDeltaTime / duration));
         }
 
@@ -367,9 +486,11 @@ namespace CircuiTrain.UI.Map
                 glow.color = colour;
             }
 
-            if (rect != null)
+            if (rect != null && unlock == null)
             {
-                rect.localScale = baseScale * Mathf.Lerp(1f, hoverScale, hoverBlend);
+                // The location to play next sits a little larger, so it reads first.
+                float emphasis = IsRecommended && !comingSoon ? 1.12f : 1f;
+                rect.localScale = baseScale * emphasis * Mathf.Lerp(1f, hoverScale, hoverBlend);
             }
         }
 
@@ -403,8 +524,9 @@ namespace CircuiTrain.UI.Map
                         return currentPulseMax;
                     }
 
+                    // Open locations breathe strongly enough to be seen across the map.
                     float phase = (Mathf.Sin(Time.unscaledTime * Mathf.PI * 2f / currentPulseSeconds) + 1f) * 0.5f;
-                    return Mathf.Lerp(currentPulseMin, currentPulseMax, phase);
+                    return comingSoon ? .3f : Mathf.Lerp(Mathf.Max(currentPulseMin, .55f), Mathf.Max(currentPulseMax, .95f), phase);
 
                 case NodeState.Completed:
                     return completedIdleAlpha;

@@ -19,6 +19,13 @@ namespace CircuiTrain.Training
             return progress.Copy();
         }
         public bool HasCurrentToolTeaching(string learnerId) => CurrentToolTeaching(learnerId).Complete;
+        void RequireManualLocationTools(string learnerId)
+        {
+            var progress=CurrentToolTeaching(learnerId);
+            if(!progress.Complete || progress.ManualPrepared) return;
+            db.RunInTransaction(()=>AppendLearning(RequiredProfile(learnerId),"hands-on-reset"));
+            toolTeaching[learnerId]=new ToolTeachingProgress();
+        }
         public void LogHandsOnDemonstration(string learnerId)
         {
             var progress=CurrentToolTeaching(learnerId);
@@ -60,6 +67,7 @@ namespace CircuiTrain.Training
                 }
                 SaveProfile(p);
             });
+            progress.ManualLessons[progress.Lesson]=progress.Practice.Controlled;
             progress.Lesson++; progress.Demonstrated=false;
             progress.Practice=progress.Complete ? null : new ToolUsePractice(progress.Lesson,true);
             toolTeaching[learnerId]=progress; return true;
@@ -70,6 +78,11 @@ namespace CircuiTrain.Training
             var progress=new ToolTeachingProgress(); bool completionSeen=false;
             foreach(var r in records.Where(IsHandsOn).OrderBy(r=>r.sequence)) {
                 if(!ToolUsePractice.SupportedVersion(r.contentVersion)) throw new InvalidDataException("Unsupported hands-on lesson version.");
+                if(r.kind=="hands-on-reset") {
+                    if(!progress.Complete || !completionSeen || progress.ManualPrepared || r.contentVersion!=ToolUsePractice.Version)
+                        throw new InvalidDataException("Manual tool upgrade requires a completed older course.");
+                    progress=new ToolTeachingProgress(); completionSeen=false; continue;
+                }
                 if(r.kind=="hands-on-completed") {
                     if(!progress.Complete || completionSeen) throw new InvalidDataException("Hands-on completion lacks four completed tools.");
                     completionSeen=true; continue;
@@ -79,6 +92,7 @@ namespace CircuiTrain.Training
                 if(!progress.Demonstrated) throw new InvalidDataException("Hands-on practice lacks its demonstration.");
                 if(r.kind=="hands-on-next") {
                     if(!progress.Practice.Completed) throw new InvalidDataException("Hands-on lesson advanced before tool use and release.");
+                    progress.ManualLessons[progress.Lesson]=r.contentVersion==ToolUsePractice.Version && progress.Practice.Controlled;
                     progress.Lesson++; progress.Demonstrated=false; progress.Practice=progress.Complete ? null:new ToolUsePractice(progress.Lesson,true); continue;
                 }
                 bool accepted;
@@ -97,8 +111,8 @@ namespace CircuiTrain.Training
         static void ValidateHandsOnRecord(LearningRecord r)
         {
             if(!ToolUsePractice.SupportedVersion(r.contentVersion) || !string.IsNullOrEmpty(r.attemptId) || r.action!=default) throw new InvalidDataException("Invalid hands-on version or assessment reference.");
-            bool milestone=r.kind=="hands-on-demonstration" || r.kind=="hands-on-next" || r.kind=="hands-on-completed";
-            if(r.kind=="hands-on-completed" ? !string.IsNullOrEmpty(r.target) : !HubToolsAssessment.ToolIds.Contains(r.target)) throw new InvalidDataException("Invalid hands-on tool.");
+            bool milestone=r.kind=="hands-on-demonstration" || r.kind=="hands-on-next" || r.kind=="hands-on-completed" || r.kind=="hands-on-reset";
+            if(r.kind=="hands-on-completed" || r.kind=="hands-on-reset" ? !string.IsNullOrEmpty(r.target) : !HubToolsAssessment.ToolIds.Contains(r.target)) throw new InvalidDataException("Invalid hands-on tool.");
             if(milestone) {
                 if(!string.IsNullOrEmpty(r.outcome) || !string.IsNullOrEmpty(r.actionTarget) || !string.IsNullOrEmpty(r.actionValue)) throw new InvalidDataException("Invalid hands-on milestone.");
             } else {

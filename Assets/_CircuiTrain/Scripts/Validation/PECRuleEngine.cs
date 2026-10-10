@@ -12,55 +12,8 @@ using UnityEngine;
 
 namespace CircuiTrain.Validation
 {
-    /// <summary>Category of a <see cref="PECViolation"/>, one per rule implemented below.</summary>
-    public enum PecViolationType
-    {
-        OverloadedConductor,
-        ReversePolarity,
-        MissingGround,
-        UnprotectedCircuit,
-        OversizedBreaker,
-        OpenNeutral
-    }
-
-    /// <summary>How serious a <see cref="PECViolation"/> is. Only Critical blocks compliance (see <see cref="PECRuleEngine.IsCompliant"/>).</summary>
-    public enum ViolationSeverity
-    {
-        Warning,
-        Major,
-        Critical
-    }
-
-    /// <summary>A single PEC rule violation found by <see cref="PECRuleEngine"/>.</summary>
-    [System.Serializable]
-    public class PECViolation
-    {
-        public int RuleNumber;
-        public string RuleDescription;
-        public PecViolationType ViolationType;
-        public CircuitNode FaultyNode;
-        public ViolationSeverity Severity;
-
-        /// <summary>Instance-specific details (exact values involved), for HUD/log display.</summary>
-        public string Details;
-
-        public PECViolation(int ruleNumber, string ruleDescription, PecViolationType violationType, CircuitNode faultyNode, ViolationSeverity severity, string details = null)
-        {
-            RuleNumber = ruleNumber;
-            RuleDescription = ruleDescription;
-            ViolationType = violationType;
-            FaultyNode = faultyNode;
-            Severity = severity;
-            Details = details;
-        }
-
-        public override string ToString()
-        {
-            string nodePart = FaultyNode != null ? $" [node: {FaultyNode.Id}]" : string.Empty;
-            string detailsPart = string.IsNullOrEmpty(Details) ? string.Empty : $" — {Details}";
-            return $"PEC-{RuleNumber:00} ({Severity}): {RuleDescription}{nodePart}{detailsPart}";
-        }
-    }
+    // PECViolation, PecViolationType and ViolationSeverity live in CircuiTrain.Circuits
+    // (PecRules.cs) with the pure rule implementations this component logs and caches.
 
     /// <summary>
     /// Checks a learner's wiring against six Philippine Electrical Code rules and reports
@@ -69,21 +22,6 @@ namespace CircuiTrain.Validation
     /// </summary>
     public class PECRuleEngine : MonoBehaviour, IPecComplianceChecker
     {
-        /// <summary>
-        /// Max continuous ampacity per AWG conductor size (PEC Art. 2.20 branch-circuit conductor
-        /// ampacity). For Awg14/Awg12/Awg10 this is also the max standard overcurrent-protective-
-        /// device rating for that conductor under the PEC/NEC "small conductor rule" (Art. 2.30),
-        /// so Rule 1 and Rule 5 both read from this same table.
-        /// </summary>
-        private static readonly Dictionary<WireGauge, float> WireAmpacityTable = new Dictionary<WireGauge, float>
-        {
-            { WireGauge.Awg14, 15f },
-            { WireGauge.Awg12, 20f },
-            { WireGauge.Awg10, 30f },
-            { WireGauge.Awg8, 40f },
-            { WireGauge.Awg6, 55f },
-        };
-
         private readonly List<PECViolation> lastViolations = new List<PECViolation>();
 
         /// <summary>
@@ -126,44 +64,13 @@ namespace CircuiTrain.Validation
         /// </summary>
         public PECViolation CheckRule1_WireGaugeVsLoad(CircuitGraph graph)
         {
-            if (graph == null)
+            var violation = PecRules.Rule1_WireGaugeVsLoad(graph);
+            if (violation != null)
             {
-                return null;
+                Debug.LogWarning($"[PECRuleEngine] {violation}");
             }
 
-            foreach (var node in graph.Nodes)
-            {
-                if (node.Type != NodeType.Device || node.LoadAmps <= 0f)
-                {
-                    continue;
-                }
-
-                foreach (var edge in graph.Edges)
-                {
-                    if (edge.Conductor != ConductorType.Phase || !EdgeTouches(edge, node.Id))
-                    {
-                        continue;
-                    }
-
-                    if (!WireAmpacityTable.TryGetValue(edge.Gauge, out float maxAmps) || node.LoadAmps <= maxAmps)
-                    {
-                        continue;
-                    }
-
-                    var violation = new PECViolation(
-                        1,
-                        "Wire Gauge vs Load (PEC Art. 2.20 — branch-circuit conductor ampacity)",
-                        PecViolationType.OverloadedConductor,
-                        node,
-                        ViolationSeverity.Critical,
-                        $"Device '{node.Id}' draws {node.LoadAmps}A over a {edge.Gauge} conductor rated for {maxAmps}A.");
-
-                    Debug.LogWarning($"[PECRuleEngine] {violation}");
-                    return violation;
-                }
-            }
-
-            return null;
+            return violation;
         }
 
         /// <summary>
@@ -174,47 +81,13 @@ namespace CircuiTrain.Validation
         /// </summary>
         public PECViolation CheckRule2_ReversePolarity(CircuitGraph graph)
         {
-            if (graph == null)
+            var violation = PecRules.Rule2_ReversePolarity(graph);
+            if (violation != null)
             {
-                return null;
-            }
-
-            foreach (var edge in graph.Edges)
-            {
-                var mismatch = FindPolarityMismatch(FindNode(graph, edge.NodeAId), edge)
-                               ?? FindPolarityMismatch(FindNode(graph, edge.NodeBId), edge);
-
-                if (mismatch == null)
-                {
-                    continue;
-                }
-
-                var violation = new PECViolation(
-                    2,
-                    "Reverse Polarity (PEC Art. 2.00 — polarity of connections)",
-                    PecViolationType.ReversePolarity,
-                    mismatch,
-                    ViolationSeverity.Critical,
-                    $"Terminal '{mismatch.Id}' expects {mismatch.ExpectedPolarity} but is wired with a {edge.Conductor} conductor.");
-
                 Debug.LogWarning($"[PECRuleEngine] {violation}");
-                return violation;
             }
 
-            return null;
-        }
-
-        private static CircuitNode FindPolarityMismatch(CircuitNode node, CircuitEdge edge)
-        {
-            if (node == null || node.ExpectedPolarity == TerminalPolarity.Unspecified)
-            {
-                return null;
-            }
-
-            bool phaseMismatch = node.ExpectedPolarity == TerminalPolarity.Phase && edge.Conductor != ConductorType.Phase;
-            bool neutralMismatch = node.ExpectedPolarity == TerminalPolarity.Neutral && edge.Conductor != ConductorType.Neutral;
-
-            return (phaseMismatch || neutralMismatch) ? node : null;
+            return violation;
         }
 
         /// <summary>
@@ -224,28 +97,12 @@ namespace CircuiTrain.Validation
         /// </summary>
         public PECViolation CheckRule3_MissingGround(CircuitGraph graph)
         {
-            if (graph == null)
+            var violation = PecRules.Rule3_MissingGround(graph);
+            if (violation != null)
             {
-                return null;
+                Debug.LogWarning($"[PECRuleEngine] {violation}");
             }
 
-            foreach (var edge in graph.Edges)
-            {
-                if (edge.Conductor == ConductorType.Ground)
-                {
-                    return null;
-                }
-            }
-
-            var violation = new PECViolation(
-                3,
-                "Missing Ground (PEC Art. 2.50 — equipment grounding conductor required)",
-                PecViolationType.MissingGround,
-                FindPowerSource(graph),
-                ViolationSeverity.Critical,
-                "No equipment grounding conductor (Ground edge) found anywhere in the circuit.");
-
-            Debug.LogWarning($"[PECRuleEngine] {violation}");
             return violation;
         }
 
@@ -256,28 +113,12 @@ namespace CircuiTrain.Validation
         /// </summary>
         public PECViolation CheckRule4_UnprotectedBranchCircuit(CircuitGraph graph)
         {
-            if (graph == null)
+            var violation = PecRules.Rule4_UnprotectedBranchCircuit(graph);
+            if (violation != null)
             {
-                return null;
+                Debug.LogWarning($"[PECRuleEngine] {violation}");
             }
 
-            foreach (var node in graph.Nodes)
-            {
-                if (node.Type == NodeType.Protection)
-                {
-                    return null;
-                }
-            }
-
-            var violation = new PECViolation(
-                4,
-                "Unprotected Branch Circuit (PEC Art. 2.30 — overcurrent protection required)",
-                PecViolationType.UnprotectedCircuit,
-                FindPowerSource(graph),
-                ViolationSeverity.Critical,
-                "No circuit breaker or fuse (Protection node) found in the circuit.");
-
-            Debug.LogWarning($"[PECRuleEngine] {violation}");
             return violation;
         }
 
@@ -289,44 +130,13 @@ namespace CircuiTrain.Validation
         /// </summary>
         public PECViolation CheckRule5_ImproperBreakerSizing(CircuitGraph graph)
         {
-            if (graph == null)
+            var violation = PecRules.Rule5_ImproperBreakerSizing(graph);
+            if (violation != null)
             {
-                return null;
+                Debug.LogWarning($"[PECRuleEngine] {violation}");
             }
 
-            foreach (var node in graph.Nodes)
-            {
-                if (node.Type != NodeType.Protection || node.BreakerRatingAmps <= 0f)
-                {
-                    continue;
-                }
-
-                foreach (var edge in graph.Edges)
-                {
-                    if (!EdgeTouches(edge, node.Id))
-                    {
-                        continue;
-                    }
-
-                    if (!WireAmpacityTable.TryGetValue(edge.Gauge, out float maxAmps) || node.BreakerRatingAmps <= maxAmps)
-                    {
-                        continue;
-                    }
-
-                    var violation = new PECViolation(
-                        5,
-                        "Improper Breaker Sizing (PEC Art. 2.30 — OCPD rating vs conductor ampacity)",
-                        PecViolationType.OversizedBreaker,
-                        node,
-                        ViolationSeverity.Critical,
-                        $"Breaker '{node.Id}' is rated {node.BreakerRatingAmps}A, exceeding the {maxAmps}A ampacity of the {edge.Gauge} conductor it protects.");
-
-                    Debug.LogWarning($"[PECRuleEngine] {violation}");
-                    return violation;
-                }
-            }
-
-            return null;
+            return violation;
         }
 
         /// <summary>
@@ -339,79 +149,13 @@ namespace CircuiTrain.Validation
         /// </summary>
         public PECViolation CheckRule6_OpenNeutral(CircuitGraph graph)
         {
-            if (graph == null)
+            var violation = PecRules.Rule6_OpenNeutral(graph);
+            if (violation != null)
             {
-                return null;
-            }
-
-            bool hasNeutralBusbar = false;
-            foreach (var node in graph.Nodes)
-            {
-                if (node.Type == NodeType.PanelBusbar && node.ExpectedPolarity == TerminalPolarity.Neutral)
-                {
-                    hasNeutralBusbar = true;
-                    break;
-                }
-            }
-
-            if (!hasNeutralBusbar)
-            {
-                return null;
-            }
-
-            foreach (var node in graph.Nodes)
-            {
-                if (node.Type != NodeType.Device || HasNeutralReturnPath(graph, node.Id))
-                {
-                    continue;
-                }
-
-                var violation = new PECViolation(
-                    6,
-                    "Open Neutral (PEC Art. 3.0 — continuity of the grounded conductor)",
-                    PecViolationType.OpenNeutral,
-                    node,
-                    ViolationSeverity.Major,
-                    $"Device '{node.Id}' has no continuous Neutral-conductor path back to the neutral busbar.");
-
                 Debug.LogWarning($"[PECRuleEngine] {violation}");
-                return violation;
             }
 
-            return null;
-        }
-
-        private static bool HasNeutralReturnPath(CircuitGraph graph, string startNodeId)
-        {
-            var visited = new HashSet<string> { startNodeId };
-            var queue = new Queue<string>();
-            queue.Enqueue(startNodeId);
-
-            while (queue.Count > 0)
-            {
-                string currentId = queue.Dequeue();
-                var currentNode = FindNode(graph, currentId);
-                if (currentNode != null && currentNode.Type == NodeType.PanelBusbar && currentNode.ExpectedPolarity == TerminalPolarity.Neutral)
-                {
-                    return true;
-                }
-
-                foreach (var edge in graph.Edges)
-                {
-                    if (edge.Conductor != ConductorType.Neutral || !EdgeTouches(edge, currentId))
-                    {
-                        continue;
-                    }
-
-                    string neighborId = edge.NodeAId == currentId ? edge.NodeBId : edge.NodeAId;
-                    if (visited.Add(neighborId))
-                    {
-                        queue.Enqueue(neighborId);
-                    }
-                }
-            }
-
-            return false;
+            return violation;
         }
 
         /// <summary>
@@ -464,37 +208,6 @@ namespace CircuiTrain.Validation
             }
 
             return summary.ToString();
-        }
-
-        private static bool EdgeTouches(CircuitEdge edge, string nodeId)
-        {
-            return edge.NodeAId == nodeId || edge.NodeBId == nodeId;
-        }
-
-        private static CircuitNode FindNode(CircuitGraph graph, string nodeId)
-        {
-            foreach (var node in graph.Nodes)
-            {
-                if (node.Id == nodeId)
-                {
-                    return node;
-                }
-            }
-
-            return null;
-        }
-
-        private static CircuitNode FindPowerSource(CircuitGraph graph)
-        {
-            foreach (var node in graph.Nodes)
-            {
-                if (node.IsPowerSource)
-                {
-                    return node;
-                }
-            }
-
-            return null;
         }
     }
 }

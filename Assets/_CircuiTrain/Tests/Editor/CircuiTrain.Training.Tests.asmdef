@@ -1,6 +1,6 @@
 {
   "name": "CircuiTrain.Training.Tests",
-  "references": ["CircuiTrain.Training", "Gilzoide.SqliteNet"],
+  "references": ["CircuiTrain.Training", "CircuiTrain.Circuits", "Gilzoide.SqliteNet"],
   "includePlatforms": ["Editor"],
   "optionalUnityReferences": ["TestAssemblies"],
   "autoReferenced": false

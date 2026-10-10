@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4591f68e8747a4748a395d9975b26df1, type: 3}
+  m_Name: WorkshopSoundBank
+  m_EditorClassIdentifier: Assembly-CSharp::CircuiTrain.Training.WorkshopSoundBank
+  clips:
+  - {fileID: 8300000, guid: d7834a9b04de47e46b978a6ca90320db, type: 3}
+  - {fileID: 8300000, guid: d081936ed6fef9047b4a01d7d6d379fc, type: 3}
+  - {fileID: 8300000, guid: 9eec853d0cfc95b4b91fe62c9bc1c53a, type: 3}
+  - {fileID: 8300000, guid: 2ba8770cb904c1d4299666616c89550b, type: 3}
+  - {fileID: 8300000, guid: 643a303ee3283cc44af99b6041186c2e, type: 3}
+  - {fileID: 8300000, guid: 11b071d9ebf4ff64eb76376d2e849266, type: 3}
+  - {fileID: 8300000, guid: d7ecec3971e651641905ddcf20e94899, type: 3}
+  - {fileID: 8300000, guid: 42c760bc4b12f2249b89eb429224b2ba, type: 3}
+  - {fileID: 8300000, guid: 8132b5876a8ae69449baec0e5da32cc9, type: 3}
+  - {fileID: 8300000, guid: 772ada32103c6404ca94c8cce3a0c18d, type: 3}
+  - {fileID: 8300000, guid: b1d384f9dc13d2a40adadb4cb34f7688, type: 3}
+  - {fileID: 8300000, guid: 32212e0738d078349a30482b89bc57bd, type: 3}
+  - {fileID: 8300000, guid: 2a0adfdcd76e58448a7c123c2e23e813, type: 3}
+  - {fileID: 8300000, guid: 9e63191cf967627499874f22708220c1, type: 3}
+  effectsBus: {fileID: 2982873068266078822, guid: d5ee2e1c69e671f41a513c4fd97de3c0, type: 2}
+  volume: 0.8

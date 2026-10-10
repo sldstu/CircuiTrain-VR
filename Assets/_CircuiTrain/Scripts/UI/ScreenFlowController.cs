@@ -3,7 +3,9 @@ using System.Collections.Generic;
 using CircuiTrain.Missions;
 using CircuiTrain.UI.Data;
 using CircuiTrain.UI.Screens;
+using CircuiTrain.UI.Style;
 using UnityEngine;
+using UnityEngine.EventSystems;
 
 namespace CircuiTrain.UI
 {
@@ -157,6 +159,9 @@ namespace CircuiTrain.UI
 
         private void Start()
         {
+            // The pause menu's settings, now that the sound director exists.
+            CircuiTrain.Training.GameSettings.Apply();
+
             // Retry here as well as in OnEnable: UiServices resolves its providers in Awake, and
             // Unity does not guarantee that ran before this component's OnEnable. SubscribeToSession
             // is idempotent, so the second call is a no-op when the first succeeded.
@@ -223,6 +228,49 @@ namespace CircuiTrain.UI
         public void GoTo(ScreenId target)
         {
             GoTo(target, ScreenContext.None);
+        }
+
+        /// <summary>
+        /// Controller play in the menus: as soon as the stick or a button is used, the screen's
+        /// main button is selected so the stick and A work, and B goes back. The map and the
+        /// workshop steer themselves; the login is typed on the phone's keyboard.
+        /// </summary>
+        private void Update()
+        {
+            PadInput.Poll();
+            if (CurrentScreen == null || activeTransition != null || EventSystem.current == null)
+            {
+                return;
+            }
+
+            var id = CurrentScreen.Id;
+            if (id == ScreenId.MissionSelect || id == ScreenId.Training || id == ScreenId.Login)
+            {
+                return;
+            }
+
+            if (PadInput.Back())
+            {
+                CurrentScreen.OnPadBack();
+                return;
+            }
+
+            if (!PadInput.Active)
+            {
+                return;
+            }
+
+            var selected = EventSystem.current.currentSelectedGameObject;
+            if (selected != null && selected.activeInHierarchy && selected.transform.IsChildOf(CurrentScreen.transform))
+            {
+                return;
+            }
+
+            var target = CurrentScreen.DefaultSelection;
+            if (target != null)
+            {
+                EventSystem.current.SetSelectedGameObject(target.gameObject);
+            }
         }
 
         private void GoToImmediate(ScreenId target, ScreenContext context)

@@ -205,9 +205,13 @@ namespace CircuiTrain.Training
         static void ValidateLearning(LearningRecord r,TransferPayload p)
         {
             if(r==null || !Id(r.id) || r.learnerId!=p.learnerId || r.transferId!=p.transferId || r.installationId!=p.sourceInstallationId
-                || (r.missionId!=HubToolsAssessment.MissionId && r.missionId!=ToolSafetyAssessment.MissionId) || r.sequence<1 || r.kind==null
+                || (r.missionId!=HubToolsAssessment.MissionId && r.missionId!=ToolSafetyAssessment.MissionId && r.missionId!=LocationOneAssessment.IntroMissionId && r.missionId!=LocationOneAssessment.BossMissionId && r.missionId!=ShortCircuitAssessment.MissionId && r.missionId!=BoardAssessment.ConnectMissionId && r.missionId!=BoardAssessment.BasicsMissionId) || r.sequence<1 || r.kind==null
                 || !DateTimeOffset.TryParseExact(r.utc,"O",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out _))
                 throw new InvalidDataException("Invalid learning identity, order or time.");
+            if(r.missionId==BoardAssessment.ConnectMissionId) { ValidateBoardLearning(r); return; }
+            if(r.missionId==BoardAssessment.BasicsMissionId) { if(BasicsBoardRecord(r)) ValidateBasicsBoardLearning(r); else ValidateToolBasicsLearning(r); return; }
+            if(r.missionId==ShortCircuitAssessment.MissionId || r.missionId==LocationOneAssessment.IntroMissionId && r.contentVersion==LocationOneAssessment.CurrentIntroVersion) { ValidateCurrentLocationLearning(r); return; }
+            if(r.missionId==LocationOneAssessment.IntroMissionId || r.missionId==LocationOneAssessment.BossMissionId) { ValidateLocationLearning(r); return; }
             if(r.missionId==ToolSafetyAssessment.MissionId) {
                 if(r.contentVersion==LampAssemblyAssessment.Version) { ValidateLampLearning(r); return; }
                 if(r.contentVersion!=ToolSafetyAssessment.Version) throw new InvalidDataException("Unsupported safety lesson version.");
@@ -269,7 +273,9 @@ namespace CircuiTrain.Training
                 ValidateLearning(r,preview.payload);
                 if(!ids.Add(r.id) || !seqs.Add(r.sequence)) throw new InvalidDataException("Duplicate learning ID or sequence.");
                 if(!string.IsNullOrEmpty(r.attemptId) && (!preview.attempts.TryGetValue(r.attemptId,out var a) || !a.IsValid || a.missionId!=r.missionId
-                    || r.contentVersion==LampAssemblyAssessment.Version && a.contentVersion!=LampAssemblyAssessment.Version))
+                    || r.contentVersion==LampAssemblyAssessment.Version && a.contentVersion!=LampAssemblyAssessment.Version
+                    || r.contentVersion==LocationOneAssessment.Version && a.contentVersion!=LocationOneAssessment.Version
+                    || r.contentVersion==ShortCircuitAssessment.Version && a.contentVersion!=ShortCircuitAssessment.Version))
                     throw new InvalidDataException("Learning evidence refers to a missing or incompatible attempt.");
                 switch(LearningImportState(r,row,preview)) {
                     case 0: preview.learningAdded++; break;
@@ -281,6 +287,29 @@ namespace CircuiTrain.Training
             ReplayToolTeaching(learning);
             ReplayPracticalRefresher(learning);
             ReplayLampRefresher(learning);
+            var locationIntroduction=ReplayLocationLearning(learning,false);
+            ReplayLocationLearning(learning,true);
+            var currentIntroduction=ReplayCurrentLocationLearning(learning);
+            ReplayShortRefresher(learning);
+            PreviewBoardLearning(preview,learning);
+            var firstLocationAction=learning.Where(r=>r.kind=="location-intro-action").OrderBy(r=>r.sequence).FirstOrDefault();
+            if(firstLocationAction!=null && !ReplayToolTeaching(learning.Where(r=>r.sequence<firstLocationAction.sequence)).ManualPrepared)
+                throw new InvalidDataException("Location symbols and trainer practice require completed hands-on tool lessons.");
+            if(preview.attempts.Values.Any(a=>a.missionId==LocationOneAssessment.BossMissionId)
+                && (!locationIntroduction.Complete || !ReplayToolTeaching(learning).ManualPrepared))
+                throw new InvalidDataException("Madame Short evidence requires the observed tools and location introduction.");
+            var currentStart=learning.SingleOrDefault(r=>r.kind=="current-location-started");
+            if(currentStart!=null && !preview.attempts.Values.Any(a=>CompletedFirstLamp(a) && DateTimeOffset.Parse(a.endedUtc)<=DateTimeOffset.Parse(currentStart.utc)))
+                throw new InvalidDataException("Tools and circuit basics require the earlier completed workshop lamp.");
+            var currentFirstAction=learning.Where(r=>r.kind=="current-location-action").OrderBy(r=>r.sequence).FirstOrDefault();
+            if(currentFirstAction!=null && !ReplayToolTeaching(learning.Where(r=>r.sequence<currentFirstAction.sequence)).ManualPrepared)
+                throw new InvalidDataException("Circuit symbols and guided assembly require observed manual tool lessons.");
+            if(preview.attempts.Values.Any(a=>a.missionId==ShortCircuitAssessment.MissionId)
+                && (!currentIntroduction.Complete || !ReplayToolTeaching(learning).ManualPrepared))
+                throw new InvalidDataException("The final Madame Short challenge requires the revised observed lessons and fault practice.");
+            var currentCompletion=learning.SingleOrDefault(r=>r.kind=="current-location-completed");
+            if(currentCompletion!=null && preview.attempts.Values.Any(a=>a.missionId==ShortCircuitAssessment.MissionId && DateTimeOffset.Parse(a.startedUtc)<DateTimeOffset.Parse(currentCompletion.utc)))
+                throw new InvalidDataException("Madame Short cannot start before the observed circuit lessons are completed.");
         }
         void ImportLearning(ImportPreview preview)
         {

@@ -53,6 +53,13 @@ namespace CircuiTrain.Training
             Array.Copy(operationErrors,copy.operationErrors,operationErrors.Length);
             Array.Copy(controlledOperations,copy.controlledOperations,controlledOperations.Length); return copy;
         }
+        internal LampAssemblyState Recheck()
+        {
+            var copy=Copy(); copy.Step=Math.Min(copy.Step,6); copy.Lit=false;
+            copy.Practice=new ToolUsePractice(LampAssemblyAssessment.Tools[copy.Step]); return copy;
+        }
+        // The lesson fixture is already assembled; only new meter input is observed, never scored as assembly work.
+        internal static LampAssemblyState PreassembledMeterPractice() => new LampAssemblyState { Step=6,Practice=new ToolUsePractice(1) };
     }
 
     public static class LampAssemblyAssessment

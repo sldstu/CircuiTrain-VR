@@ -22,6 +22,7 @@ namespace CircuiTrain.Training
         bool initialized;
 
         public bool Active { get; private set; }
+        public bool CinematicOwned { get; set; }
         public bool DetailView { get; private set; }
         public bool IsSettled => Active && Vector3.Distance(view.transform.position,desiredPosition)<.003f
             && Quaternion.Angle(view.transform.rotation,desiredRotation)<.15f
@@ -38,11 +39,10 @@ namespace CircuiTrain.Training
 
         void LateUpdate()
         {
-            if(!initialized) return;
-            bool lesson=session.MissionId==HubToolsAssessment.MissionId &&
+            if(!initialized || CinematicOwned) return;
+            bool lesson=(session.MissionId==HubToolsAssessment.MissionId || session.IsLocationOne || session.IsBasicsMission) &&
                 (session.Stage==TrainingStage.Teaching || session.Stage==TrainingStage.Demonstration || session.Stage==TrainingStage.Practice);
-            bool lamp=practice.LampVisible && (session.Stage==TrainingStage.Ready || session.Stage==TrainingStage.Assessment
-                || session.Stage==TrainingStage.Refresher || session.Stage==TrainingStage.Result);
+            bool lamp=practice.LampVisible && !(session.IsLocationOne && (session.MissionId==LocationOneAssessment.BossMissionId || session.IsShortCircuitMission || session.IsFirstLampMission) && session.Stage==TrainingStage.Ready);
             // No XR pose is written here. Cardboard/phone looking can be integrated
             // independently of this desktop presentation aid.
             bool owns=Application.platform!=RuntimePlatform.Android && (lesson || lamp);
@@ -59,9 +59,10 @@ namespace CircuiTrain.Training
         void FrameWork(bool lamp)
         {
             var state=practice.State;
-            bool selected=state?.Selected==true && !state.Completed;
+            bool selected=session.Stage!=TrainingStage.Teaching && state?.Selected==true && !state.Completed;
             int tool=state?.Tool ?? session.Lesson;
-            DetailView=selected && (tool==0 ? state.Locked : tool>=2 && (state.Grip>.8f || state.PlacedLocked));
+            // Stripping is enlarged in a live foreground presentation. Gripping does not zoom this camera.
+            DetailView=selected && (tool==0 ? state.Locked : tool==2 && (state.Grip>.8f || state.PlacedLocked));
             bool meter=selected && tool==1;
             Vector3 origin=practice.OperationPoint(0,0);
             float distance,field;

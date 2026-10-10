@@ -34,12 +34,14 @@ namespace CircuiTrain.EditorTools
         const string StopRequest="Temp/circuitrain-workshop-stop.request";
         static string Report => SessionState.GetBool(ShellMode,false) ? "Docs/Validation/TrainingShellPlayMode.txt" : "Docs/Validation/WorkshopPlayMode.txt";
         static IEnumerator routine;
+        static bool ticking, exerciseCompleted;
         static int nextFrame;
         static double deadline;
         static Gamepad gamepad;
         static Mouse mouse;
         static Keyboard selectionKeyboard;
         static InputSettings originalInputSettings, smokeInputSettings;
+        static InputDevice[] nativeInputDevices=Array.Empty<InputDevice>();
         static WorkshopPlayModeValidation()
         {
             EditorApplication.update+=Update;
@@ -86,6 +88,10 @@ namespace CircuiTrain.EditorTools
                 SessionState.SetBool(Running,true);
                 Application.runInBackground=true;
                 if(SessionState.GetBool(ShellMode,false)) {
+                    // Physical mouse motion must not overwrite the opt-in walkthrough's
+                    // queued pointer samples. Restore every previously enabled device on exit.
+                    nativeInputDevices=InputSystem.devices.Where(d=>d.enabled && (d is Mouse || d is Keyboard || d is Gamepad)).ToArray();
+                    foreach(var device in nativeInputDevices) InputSystem.DisableDevice(device);
                     // Synthetic devices drive the actual Main actions without editing
                     // the project's input asset or requiring exclusive Editor focus.
                     // Main's MonoBehaviour focus/pause cancellation remains active.
@@ -96,9 +102,11 @@ namespace CircuiTrain.EditorTools
                     smokeInputSettings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
                     InputSystem.settings=smokeInputSettings;
                     File.AppendAllText(Report,"INPUT: temporary cloned settings route synthetic devices to Main; production settings are preserved.\n");
+                    File.AppendAllText(Report,"INPUT: native pointer/controller devices are temporarily suspended for repeatable samples and restored on exit.\n");
                 }
                 Application.focusChanged+=RecordFocusChange;
-                routine=Exercise(); nextFrame=Time.frameCount+3; deadline=EditorApplication.timeSinceStartup+600;
+                exerciseCompleted=false;
+                routine=Exercise(); nextFrame=Time.frameCount+3; deadline=EditorApplication.timeSinceStartup+1200;
                 if(SessionState.GetBool(ShellMode,false)) {
                     // One focus request for this explicitly requested smoke, after the Play Mode reload.
                     try {
@@ -117,6 +125,16 @@ namespace CircuiTrain.EditorTools
         }
         static void Update()
         {
+            // CaptureScreenshot and other synchronous Editor work can pump another update while
+            // the iterator's MoveNext is still executing. A reentrant compiler-generated iterator
+            // can report false in that state, which must never be mistaken for test completion.
+            if(ticking) return;
+            ticking=true;
+            try { Tick(); }
+            finally { ticking=false; }
+        }
+        static void Tick()
+        {
             if(File.Exists(StopRequest)) {
                 File.Delete(StopRequest);
                 if(SessionState.GetBool(Pending,false) && EditorApplication.isPlaying) {
@@ -133,15 +151,28 @@ namespace CircuiTrain.EditorTools
             if(routine==null || !EditorApplication.isPlaying) return;
             EditorApplication.QueuePlayerLoopUpdate();
             try {
-                if(EditorApplication.timeSinceStartup>deadline) throw new TimeoutException("Workshop smoke exceeded 600 seconds.");
+                if(EditorApplication.timeSinceStartup>deadline) throw new TimeoutException("Workshop smoke exceeded 1200 seconds.");
                 if(Time.frameCount<nextFrame) return;
                 // Main's pointer controller must observe each frame, particularly
                 // when replay/storage lowers the frame rate during retry practice.
                 // Holding a stale steering sample for three frames can overshoot.
                 if(routine.MoveNext()) { nextFrame=Time.frameCount+(SessionState.GetBool(ShellMode,false) ? 1:3); return; }
+                AssertFullRouteCompleted();
                 File.AppendAllText(Report,"PASSED " + DateTime.UtcNow.ToString("O") + "\n");
             } catch(Exception ex) { RecordFailure(ex); }
             Cleanup(); EditorApplication.ExitPlaymode();
+        }
+        static void AssertFullRouteCompleted()
+        {
+            Check(exerciseCompleted,"The entire requested walkthrough reached its final completion sentinel");
+            if(!SessionState.GetBool(ShellMode,false)) return;
+            var provider=UnityEngine.Object.FindAnyObjectByType<ProductionTrainingProvider>();
+            var session=provider?.Training;
+            // The shell smoke covers access, dashboard, map and briefing; the four board missions
+            // are played by MainBoardPlayMode (CircuiTrain/Training/Run Location 1 Board Walkthrough).
+            Check(session!=null && session.IsBoardCampaign && session.IsBasicsMission && session.Stage==TrainingStage.Orientation
+                && session.Snapshot==null && provider.History().Length==0,
+                "Main shell route reached Tool basics' welcome without creating assessment evidence");
         }
         static void RecordFailure(Exception exception)
         {
@@ -170,6 +201,15 @@ namespace CircuiTrain.EditorTools
                     .Append("; x=").Append(state.X).Append("; y=").Append(state.Y)
                     .Append("; progress=").Append(state.Progress).Append("; grip=").Append(state.Grip).AppendLine();
                 else diagnostic.AppendLine("Practice state: unavailable");
+                var destination=practice.OperationPoint(.65f,0);
+                diagnostic.Append("Carry destination: screen=").Append(practice.WorkScreenPoint(destination))
+                    .Append("; viewport=").Append(room.ViewCamera.WorldToViewportPoint(destination))
+                    .Append("; camera active=").Append(room.OperationCamera.Active)
+                    .Append("; detail=").Append(room.OperationCamera.DetailView).Append("; settled=").Append(room.OperationCamera.IsSettled)
+                    .Append("; pointerActive=").Append(DiagnosticPrivateFlag(practice,"pointerActive"))
+                    .Append("; pending=").Append(DiagnosticPrivateFlag(practice,"pointerAimPending"))
+                    .Append("; nextInput=").Append(DiagnosticPrivateFlag(practice,"nextInput"))
+                    .Append("; now=").Append(Time.unscaledTime).AppendLine();
             } else diagnostic.AppendLine("Practice controller: unavailable");
             var workbench=room?.WorkbenchController;
             diagnostic.Append("Workbench focusedWindow=").Append(DiagnosticPrivateFlag(workbench,"focusedWindow")).AppendLine();
@@ -180,7 +220,8 @@ namespace CircuiTrain.EditorTools
                     .Append("; overUI=").Append(EventSystem.current?.IsPointerOverGameObject()).Append("; cue=").Append(workbench.Cue).AppendLine();
                 diagnostic.Append("Session selection: tool=").Append(session?.SelectedTool).Append("; job=").Append(session?.SelectedJob)
                     .Append("; mouse=").Append(mouse?.position.ReadValue()).Append("; pressed=").Append(mouse?.leftButton.isPressed).AppendLine();
-                for(int i=0;i<4;i++) diagnostic.Append("Tool ").Append(i).Append(" screen=").Append(room.ViewCamera.WorldToScreenPoint(workbench.TargetPosition(i))).AppendLine();
+                for(int i=0;i<4;i++) diagnostic.Append("Tool ").Append(i).Append(" screen=").Append(room.ViewCamera.WorldToScreenPoint(
+                    session?.IsLocationOne==true ? room.ToolTargets[i].transform.position:workbench.TargetPosition(i))).AppendLine();
                 if(session?.Snapshot!=null) diagnostic.Append("Recent actions: ").Append(string.Join(", ",session.Snapshot.events.TakeLast(8).Select(e=>e.action+":"+e.target+":"+e.value))).AppendLine();
             }
             File.AppendAllText(Report,diagnostic.ToString());
@@ -216,6 +257,8 @@ namespace CircuiTrain.EditorTools
             if(gamepad!=null && gamepad.added) InputSystem.RemoveDevice(gamepad);
             if(mouse!=null && mouse.added) InputSystem.RemoveDevice(mouse);
             if(selectionKeyboard!=null && selectionKeyboard.added) InputSystem.RemoveDevice(selectionKeyboard);
+            foreach(var device in nativeInputDevices) if(device.added && !device.enabled) InputSystem.EnableDevice(device);
+            nativeInputDevices=Array.Empty<InputDevice>();
             gamepad=null; mouse=null;
         }
         static void Check(bool condition,string message)
@@ -286,33 +329,82 @@ namespace CircuiTrain.EditorTools
             if(shell) {
                 while(flow.IsTransitioning) yield return null;
                 Check(flow.CurrentScreenId==ScreenId.Dashboard,"Local learner enters original dashboard");
-                Check(provider.GetLockState(HubToolsAssessment.MissionId)==CircuiTrain.UI.Data.MissionLockState.Unlocked && provider.GetLockState("HUB-TOOLS-02")==CircuiTrain.UI.Data.MissionLockState.Locked,"Preparation is reachable and later content remains locked");
-                UnityEngine.Object.FindAnyObjectByType<DashboardScreen>().OnMissionsPressed(); yield return null;
+                Check(provider.GetAllMissions().Count==16 && provider.GetLockState(BoardAssessment.BasicsMissionId)==CircuiTrain.UI.Data.MissionLockState.Unlocked &&
+                    provider.GetLockState(BoardAssessment.ConnectMissionId)==CircuiTrain.UI.Data.MissionLockState.Locked && provider.GetLockState(BoardAssessment.MadameMissionId)==CircuiTrain.UI.Data.MissionLockState.Locked,
+                    "The sixteen-part campaign opens Tool basics while later missions wait for their prerequisites");
+                // A controller: the first push of the stick selects the dashboard's main button.
+                gamepad=InputSystem.AddDevice<Gamepad>();
+                for(int i=0;i<20;i++) yield return null;
+                ScreenCapture.CaptureScreenshot("Docs/Validation/MainDesignedDashboard.png"); yield return null;
+                var dashboard=UnityEngine.Object.FindAnyObjectByType<DashboardScreen>();
+                InputSystem.QueueStateEvent(gamepad,new GamepadState {leftStick=Vector2.down}); yield return null; yield return null;
+                InputSystem.QueueStateEvent(gamepad,new GamepadState()); yield return null; yield return null;
+                var dashboardSelection=EventSystem.current.currentSelectedGameObject;
+                Check(dashboardSelection!=null && dashboardSelection.transform.IsChildOf(dashboard.transform),"A controller selects a dashboard button as soon as it is used: "+(dashboardSelection!=null ? dashboardSelection.name:"none"));
+                dashboard.OnMissionsPressed(); yield return null;
                 while(flow.IsTransitioning) yield return null;
                 Check(flow.CurrentScreenId==ScreenId.MissionSelect,"Dashboard Missions opens the original map");
+                for(int i=0;i<45;i++) yield return null;
+                var world=UnityEngine.Object.FindAnyObjectByType<CircuiTrain.UI.Map.MapWorldController>();
+                var firstNode=world.NodeFor("loc-training-academy");
+                Check(firstNode!=null && firstNode.State==CircuiTrain.UI.Map.MapLocationNode.NodeState.Available && firstNode.IsRecommended && firstNode.Marker!=null && firstNode.Marker.Plate.gameObject.activeInHierarchy,
+                    "Location 1 is open, marked as the place to start, and has its name plate");
+                Check(world.NodeFor("loc-residential-house").State==CircuiTrain.UI.Map.MapLocationNode.NodeState.Locked,"Location 2 stays locked for a new learner");
+                ScreenCapture.CaptureScreenshot("Docs/Validation/MainDesignedMap.png"); yield return null;
+                // The stick highlights locations; A opens one; B closes its mission list.
+                Check(world.PadFocused==firstNode,"With a controller in use, the map opens with Location 1 highlighted, the next place to play");
+                InputSystem.QueueStateEvent(gamepad,new GamepadState {leftStick=Vector2.right}); yield return null; yield return null;
+                InputSystem.QueueStateEvent(gamepad,new GamepadState()); yield return null; yield return null;
+                Check(world.PadFocused!=null && world.PadFocused!=firstNode,"Pushing the stick again moves the highlight to another location: "+world.PadFocused?.LocationId);
+                ScreenCapture.CaptureScreenshot("Docs/Validation/MainMapControllerLocked.png"); yield return null;
+                InputSystem.QueueStateEvent(gamepad,new GamepadState {leftStick=Vector2.left}); yield return null; yield return null;
+                InputSystem.QueueStateEvent(gamepad,new GamepadState()); yield return null; yield return null;
+                Check(world.PadFocused==firstNode,"Pushing it back returns to Location 1");
+                Press(GamepadButton.South); yield return null; Release(); yield return null;
+                for(float until=Time.unscaledTime+4;Time.unscaledTime<until && UnityEngine.Object.FindAnyObjectByType<MissionMapScreen>().GetComponentsInChildren<ModuleListItemView>().Length==0;) yield return null;
+                var popupRows=UnityEngine.Object.FindAnyObjectByType<MissionMapScreen>().GetComponentsInChildren<ModuleListItemView>();
+                Check(popupRows.Length==4,"A opens Location 1's four missions");
+                for(int i=0;i<4;i++) yield return null;
+                var chosen=EventSystem.current.currentSelectedGameObject;
+                Check(chosen!=null && chosen.GetComponentInParent<ModuleListItemView>()?.MissionId==BoardAssessment.BasicsMissionId,"The controller lands on Tool basics, the next mission");
+                Check(popupRows.All(r=>r.GetComponentsInChildren<StarRatingView>(true).All(v=>!v.gameObject.activeInHierarchy)),"Mission cards show no stars");
+                ScreenCapture.CaptureScreenshot("Docs/Validation/MainMissionCardsController.png"); yield return null;
+                Press(GamepadButton.East); yield return null; Release(); yield return null; yield return null;
+                Check(UnityEngine.Object.FindAnyObjectByType<MissionMapScreen>().GetComponentsInChildren<ModuleListItemView>().Length==0,"B closes the mission list");
+                for(float until=Time.unscaledTime+1;Time.unscaledTime<until;) yield return null;
                 flow.GoTo(ScreenId.MissionSelect,ScreenContext.ForLocation("loc-training-academy")); yield return null;
                 while(flow.IsTransitioning) yield return null;
                 var map=UnityEngine.Object.FindAnyObjectByType<MissionMapScreen>();
-                var module=map.GetComponentsInChildren<ModuleListItemView>().Single(r=>r.name=="PopupModuleRow_HUB-TOOLS");
-                module.GetComponentInChildren<Button>().onClick.Invoke(); yield return null;
                 var rows=map.GetComponentsInChildren<ModuleListItemView>();
-                Check(rows.Count(r=>r.name.StartsWith("PopupMissionRow_",StringComparison.Ordinal))==4,"Original Basic Tools list contains the three missions and boss");
-                var mission=rows.Single(r=>r.name=="PopupMissionRow_HUB-TOOLS-01");
-                Check(mission.GetComponentInChildren<Button>().interactable,"First mission can be selected from its real mission row");
-                Check(!rows.Single(r=>r.name=="PopupMissionRow_HUB-TOOLS-02").GetComponentInChildren<Button>().interactable,"Second mission stays locked before its prerequisite pass");
+                Check(rows.Count(r=>r.name.StartsWith("PopupMissionRow_",StringComparison.Ordinal))==4,"Location one shows exactly its four missions");
+                Check(!rows.Any(r=>r.name.StartsWith("PopupModuleRow_",StringComparison.Ordinal)),"One location group opens directly without another module menu");
+                var mission=rows.Single(r=>r.name=="PopupMissionRow_"+BoardAssessment.BasicsMissionId);
+                Check(mission.GetComponentInChildren<Button>().interactable,"Tool basics can be selected from its real mission row");
+                Check(!rows.Single(r=>r.name=="PopupMissionRow_"+BoardAssessment.ConnectMissionId).GetComponentInChildren<Button>().interactable,
+                    "First connection stays locked before Tool basics");
+                Check(!rows.Single(r=>r.name=="PopupMissionRow_"+BoardAssessment.MadameMissionId).GetComponentInChildren<Button>().interactable,
+                    "Madame Short stays locked before First connection");
                 ScreenCapture.CaptureScreenshot("Docs/Validation/MainDesignedMissionList.png"); yield return null;
                 mission.GetComponentInChildren<Button>().onClick.Invoke(); yield return null;
                 while(flow.IsTransitioning) yield return null;
                 Check(flow.CurrentScreenId==ScreenId.Briefing,"Mission row opens original briefing");
+                for(int i=0;i<10;i++) yield return null;
+                var briefing=UnityEngine.Object.FindAnyObjectByType<BriefingScreen>();
+                Check(briefing.GetComponentsInChildren<ObjectiveRowView>().Length==4,"The briefing lists Tool basics' four steps");
+                Check(!briefing.GetComponentsInChildren<Mask>().Any(m=>m.enabled && m.GetComponentInChildren<ObjectiveRowView>()!=null),"The objective rows are clipped by a rectangle mask, so they show");
+                Check(!briefing.GetComponentsInChildren<Text>().Any(t=>t.name=="DifficultyLabel" && t.gameObject.activeInHierarchy),"The briefing shows no difficulty rating");
                 ScreenCapture.CaptureScreenshot("Docs/Validation/MainDesignedBriefing.png"); yield return null;
                 UnityEngine.Object.FindAnyObjectByType<BriefingScreen>().OnStartMissionPressed(); yield return null;
                 while(flow.IsTransitioning) yield return null;
-                Check(flow.CurrentScreenId==ScreenId.Training && session.Snapshot==null,"Original briefing enters tutorial before scoring");
+                Check(flow.CurrentScreenId==ScreenId.Training && session.IsBasicsMission && session.Stage==TrainingStage.Orientation && session.Snapshot==null,
+                    "Original briefing enters Tool basics' Ohmar welcome without assessment evidence");
             }
             if(shell) {
-                Check(UnityEngine.Object.FindAnyObjectByType<MainWorkshopExperience>()!=null,"Main must contain its real playable workshop");
-                var realRoom=ExerciseMainRoom(provider);
-                while(realRoom.MoveNext()) yield return null;
+                var room=UnityEngine.Object.FindAnyObjectByType<MainWorkshopExperience>();
+                Check(room!=null && room.isActiveAndEnabled,"Main must contain its real playable workshop");
+                for(int i=0;i<90;i++) yield return null;
+                ScreenCapture.CaptureScreenshot("Docs/Validation/MainShellToolBasics.png"); yield return null;
+                exerciseCompleted=true;
                 yield break;
             }
             var station=UnityEngine.Object.FindAnyObjectByType<HubWorkshopInteraction>();
@@ -503,6 +595,7 @@ namespace CircuiTrain.EditorTools
                 var dashboardData=new SerializedObject(UnityEngine.Object.FindAnyObjectByType<DashboardScreen>());
                 Check(((Text)dashboardData.FindProperty("sidebarFullNameValue").objectReferenceValue).text=="Internal Smoke" && ((Text)dashboardData.FindProperty("sidebarUsernameValue").objectReferenceValue).text=="@"+testCode,"Dashboard displays the account name and username");
             }
+            exerciseCompleted=true;
         }
         static IEnumerator SafetyUiSteps()
         {

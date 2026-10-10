@@ -39,23 +39,55 @@ namespace CircuiTrain.EditorTools
         static IEnumerator ExerciseMainRoom(ProductionTrainingProvider provider)
         {
             var room=UnityEngine.Object.FindAnyObjectByType<MainWorkshopExperience>(); var session=provider.Training;
+            if(session.IsLocationOne) {
+                var location=session.IsFirstLampMission ? ExerciseShortCircuitLocation(room,provider):ExerciseLocationOne(room,provider);
+                while(location.MoveNext()) yield return null;
+                yield break;
+            }
             Check(room.gameObject.scene.path==TrainingShellMigration.MainPath,"Real workshop is serialized in Main");
             Check(room.transform.Find("Repair workbench")!=null && room.transform.Find("Manong Ohmar")!=null,"Main contains the supplied repair workbench and Ohmar");
             var benchBounds=room.transform.Find("Repair workbench").GetComponentsInChildren<Renderer>().Select(r=>r.bounds).Aggregate((a,b)=> { a.Encapsulate(b); return a; });
             var rearWall=room.transform.Find("Env_Greybox_ToolWorkshop/Wall_Back").GetComponent<Renderer>().bounds;
             Check(Mathf.Abs(benchBounds.max.z-rearWall.min.z)<.002f,"Saved Main workbench is flush against the rear wall");
+            var plaster=room.transform.Find("Env_Greybox_ToolWorkshop/Wall_Back").GetComponent<Renderer>().sharedMaterial;
+            Check(plaster.GetTexture("_BaseMap")!=null && plaster.GetTexture("_BumpMap")!=null,"Main walls have actual plaster color and normal textures");
+            var ohmar=room.transform.Find("Manong Ohmar");
+            var detailed=ohmar.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(r=>r.name=="manong_ohmar_LOD0");
+            Check(detailed.sharedMesh.GetIndexCount(0)/3>17000 && detailed.bones.Length==20,"Main retains Ohmar's appearance with a more detailed animated mentor mesh");
+            Check(UnityEditor.AssetDatabase.GetAssetPath(detailed.sharedMesh).Contains("/Detailed/"),"Main uses the reviewed Ohmar derivative rather than the raw two-million-triangle source");
             Check(room.GetComponentsInChildren<Renderer>().All(r=>r.sharedMaterials.All(m=>m!=null && m.shader!=null && m.shader.name!="Hidden/InternalErrorShader")),"Visible Main geometry has assigned working materials");
             Check(room.ToolTargets.Take(2).All(t=>t.GetComponentsInChildren<MeshFilter>().Any(m=>m.sharedMesh!=null && UnityEditor.AssetDatabase.GetAssetPath(m.sharedMesh).StartsWith("Assets/_CircuiTrain/Prefabs/Tools/",StringComparison.Ordinal))),"Driver and meter retain their supplied imported 3D assets");
             Check(room.ToolTargets.Skip(2).All(t=>t.GetComponentInChildren<PracticeToolArticulation>()!=null && t.GetComponentsInChildren<MeshFilter>().All(m=>UnityEditor.AssetDatabase.GetAssetPath(m.sharedMesh).StartsWith("Assets/_CircuiTrain/Art/Tools/Practice/",StringComparison.Ordinal))),"Pliers and stripper use articulated derivatives with recorded source geometry");
             Check(UnityEngine.Object.FindAnyObjectByType<HubToolPresentation>()==null,"Main mission does not instantiate the detached testing viewport");
             for(float until=Time.realtimeSinceStartup+1.2f;Time.realtimeSinceStartup<until;) yield return null;
+            var beforePose=new Mesh(); var afterPose=new Mesh(); detailed.BakeMesh(beforePose);
+            for(float until=Time.realtimeSinceStartup+.3f;Time.realtimeSinceStartup<until;) yield return null;
+            detailed.BakeMesh(afterPose);
+            var firstVertices=beforePose.vertices; var secondVertices=afterPose.vertices;
+            Check(firstVertices.Length==secondVertices.Length && firstVertices.Where((v,i)=>Vector3.Distance(v,secondVertices[i])>.00001f).Any(),
+                "Ohmar's retained live tutor animation actually deforms the detailed Main mesh");
+            var posedBounds=new Bounds(detailed.transform.TransformPoint(firstVertices[0]),Vector3.zero);
+            foreach(var vertex in firstVertices) posedBounds.Encapsulate(detailed.transform.TransformPoint(vertex));
+            Check(posedBounds.size.y>1.5f && posedBounds.size.y<2,"Detailed Ohmar retains a stable human-sized skinned pose in world space");
+            UnityEngine.Object.Destroy(beforePose); UnityEngine.Object.Destroy(afterPose);
             ScreenCapture.CaptureScreenshot("Docs/Validation/MainRoomOverview.png"); yield return null;
             gamepad=InputSystem.AddDevice<Gamepad>(); mouse=InputSystem.AddDevice<Mouse>(); selectionKeyboard=InputSystem.AddDevice<Keyboard>();
+            var audio=CheckMainAudio(); while(audio.MoveNext()) yield return null;
+            Check(room.MissionTitle=="MISSION 1 · CHOOSE YOUR TOOLS" && room.InstructionRole.Contains("GUIDANCE"),"Main identifies the mission and distinguishes Ohmar guidance before play");
             Check(EventSystem.current.currentSelectedGameObject?.name=="Start","Main has one controller-accessible Start action");
             Press(GamepadButton.South); yield return null; Release(); yield return null;
             var lessons=UseControlledLessons(room); while(lessons.MoveNext()) yield return null;
+            foreach(var cue in new[]{WorkshopCue.Select,WorkshopCue.Lock,WorkshopCue.ScrewTurn,WorkshopCue.Grip,WorkshopCue.Strip,WorkshopCue.Seat,WorkshopCue.Clip,WorkshopCue.Meter,WorkshopCue.Done,WorkshopCue.Cancel,WorkshopCue.Error})
+                Check(WorkshopSoundPlayer.Instance.Count(cue)>0,"Actual manual lesson inputs play "+cue+" feedback");
             Check(session.Stage==TrainingStage.Ready && provider.History().Length==0,"Player-controlled tool preparation remains unscored");
+            Check(RoomHasControl(room,"Review tool lessons"),"Prepared accounts can revisit the improved teaching from the actual first mission");
+            RoomClick("Review tool lessons"); yield return null;
+            Check(session.ReviewingTools && session.Stage==TrainingStage.Teaching && session.Lesson==0 && room.MissionPhase.Contains("UNSCORED REVIEW"),
+                "Review opens the named first-tool introduction and labels it unscored");
+            session.EndToolReview(); yield return null;
+            Check(session.Stage==TrainingStage.Ready && session.Lesson==4 && provider.History().Length==0,"Leaving review preserves completed preparation and score history");
             RoomClick("Begin assessment"); yield return null;
+            Check(room.MissionPhase=="MISSION ACTIVE" && room.MissionToast=="MISSION STARTED" && room.InstructionRole=="MISSION TASK","Assessment starts with an upper mission notice and task label");
             var benchAssessment=UseMainSelectionAssessment(room,true); while(benchAssessment.MoveNext()) yield return null;
             Check(session.Result.score==100 && session.Result.outcome==AttemptOutcome.Passed,"Actual Main workshop saves the full first-mission pass");
             ScreenCapture.CaptureScreenshot("Docs/Validation/MainRoomResult.png"); yield return null;
@@ -77,7 +109,7 @@ namespace CircuiTrain.EditorTools
             RoomClick("Begin assessment"); yield return null;
             benchAssessment=UseMainSelectionAssessment(room,false); while(benchAssessment.MoveNext()) yield return null;
             Check(session.Result.score==100 && session.Result.outcome==AttemptOutcome.Passed,"Physical refresher permits a new independently completed Main assessment");
-            RoomClick("Continue"); yield return null;
+            RoomClick("Next mission"); yield return null;
             var lampRun=ExerciseMainLamp(room); while(lampRun.MoveNext()) yield return null;
             var expected=provider.History();
             using(var teacher=new TrainingRepository(Path.Combine(Application.temporaryCachePath,"MainRoomSmoke",Guid.NewGuid().ToString("N"),"teacher.db"))) {
@@ -92,10 +124,39 @@ namespace CircuiTrain.EditorTools
         static void CheckCompactMainResult(MainWorkshopExperience room,bool passed)
         {
             var buttons=room.GetComponentsInChildren<Button>().Where(b=>b.isActiveAndEnabled).ToArray();
-            Check(buttons.Length==2 && RoomHasControl(room,passed ? "Continue":"Practice") && RoomHasControl(room,"Details"),
-                "Default result has one next action and optional Details");
+            Check(buttons.Length==4 && RoomHasControl(room,passed ? "Replay":"Retry") && RoomHasControl(room,"Details") && RoomHasControl(room,"Back to missions"),
+                "Default result offers next mission, replay/retry, back to missions and optional Details");
+            var next=buttons.Single(b=>b.name=="Next mission");
+            Check(next.interactable==(passed && room.Session.MissionId==HubToolsAssessment.MissionId),"Next mission is enabled only for the implemented unlocked continuation");
+            Check(room.ResultScore==room.Session.Result.score.ToString("0.#")+" / 100","Default result displays the actual saved score");
+            Check(room.MissionPhase=="SAVED RESULT" && room.InstructionRole==(passed ? "MISSION COMPLETE":"MISSION ENDED"),"Saved outcome and task text have distinct mission labels");
+            Check(EventSystem.current.currentSelectedGameObject?.GetComponent<Button>()?.interactable==true,"Controller focus skips unavailable next mission");
+            CheckMissionHudBounds(room);
             Check(!RoomHasControl(room,"Submit") && !RoomHasControl(room,"History") && !RoomHasControl(room,"Review feedback"),
                 "Result does not append a series of choices after practical work");
+        }
+        static IEnumerator CheckMainAudio()
+        {
+            var player=WorkshopSoundPlayer.Instance;
+            Check(player!=null && player.Ready,"Main loads all fourteen permanent workshop sound clips");
+            Check(!CircuiTrain.UI.Audio.UiSoundDirector.Instance.Muted && AudioListener.volume>0 && !AudioListener.pause,"Existing sound settings and listener allow audible Main output");
+            WorkshopSoundPlayer.Play(WorkshopCue.MissionStart);
+            var samples=new float[1024]; float peak=0;
+            for(float until=Time.realtimeSinceStartup+.65f;Time.realtimeSinceStartup<until;) {
+                AudioListener.GetOutputData(samples,0);
+                peak=Mathf.Max(peak,samples.Max(v=>Mathf.Abs(v)));
+                yield return null;
+            }
+            Check(peak>.001f,"Main mixer produces nonzero audible engine output (peak "+peak.ToString("0.0000")+")");
+        }
+        static void CheckMissionHudBounds(MainWorkshopExperience room)
+        {
+            Canvas.ForceUpdateCanvases();
+            foreach(var text in room.GetComponentsInChildren<Text>().Where(t=>t.name=="Mission title" || t.name=="Mission phase" || t.name=="Notice" || t.name=="Saved score" || t.name=="Speaker")) {
+                var viewport=text.GetComponentInParent<Canvas>().rootCanvas.pixelRect;
+                var corners=new Vector3[4]; text.rectTransform.GetWorldCorners(corners);
+                Check(corners.All(p=>p.x>=viewport.xMin && p.x<=viewport.xMax && p.y>=viewport.yMin && p.y<=viewport.yMax) && text.preferredHeight<=text.rectTransform.rect.height+1,"Mission feedback text stays visible: "+text.name);
+            }
         }
         static IEnumerator UseMainWorkbenchAssessment(MainWorkshopExperience room,bool verifyRejectedDrops)
         {

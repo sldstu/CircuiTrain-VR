@@ -155,6 +155,11 @@ namespace CircuiTrain.UI.Screens
         }
 
         /// <summary>Sidebar "MISSIONS" — opens Mission Select.</summary>
+        /// <inheritdoc />
+        public override Selectable DefaultSelection =>
+            resumeButton != null && resumeButton.IsInteractable() && resumeButton.gameObject.activeInHierarchy ? resumeButton
+            : missionsButton != null && missionsButton.gameObject.activeInHierarchy ? missionsButton : base.DefaultSelection;
+
         public void OnMissionsPressed()
         {
             Debug.Log("[DashboardScreen] Missions pressed.");
@@ -313,10 +318,8 @@ namespace CircuiTrain.UI.Screens
 
             if (missionsDoneValue != null)
             {
-                // The 25-entry route includes one unscored qualification refresher.
-                missionsDoneValue.text = Services.Training != null
-                    ? $"{CircuiTrain.Training.HistorySummary.From(Services.Training.History()).missionsPassed} / 24"
-                    : $"{missionsDone} / {missionCount}";
+                // Count only the current route. Historical passes remain in personal history.
+                missionsDoneValue.text = $"{missionsDone} / {missionCount}";
             }
 
             if (totalStarsValue != null)

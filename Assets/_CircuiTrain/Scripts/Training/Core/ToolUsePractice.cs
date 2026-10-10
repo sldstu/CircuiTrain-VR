@@ -200,9 +200,11 @@ namespace CircuiTrain.Training
         public bool Demonstrated { get; internal set; }
         public bool SimpleUse { get; internal set; }
         public bool ManualUse { get; internal set; }
+        internal bool[] ManualLessons = new bool[4];
+        public bool ManualPrepared => Complete && Array.TrueForAll(ManualLessons,completed=>completed);
         public bool PreparedToolUse => SimpleUse || ManualUse;
         public ToolUsePractice Practice { get; internal set; } = new ToolUsePractice(0,true);
         public bool Complete => Lesson>=4;
-        public ToolTeachingProgress Copy() => new ToolTeachingProgress { Lesson=Lesson,Demonstrated=Demonstrated,SimpleUse=SimpleUse,ManualUse=ManualUse,Practice=Practice?.Copy() };
+        public ToolTeachingProgress Copy() => new ToolTeachingProgress { Lesson=Lesson,Demonstrated=Demonstrated,SimpleUse=SimpleUse,ManualUse=ManualUse,ManualLessons=(bool[])ManualLessons.Clone(),Practice=Practice?.Copy() };
     }
 }

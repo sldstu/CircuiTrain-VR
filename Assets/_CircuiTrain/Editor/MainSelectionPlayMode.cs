@@ -83,6 +83,9 @@ namespace CircuiTrain.EditorTools
                 Check(session.Paused,"Selection assessment can pause");
                 RoomClick("Resume"); yield return null;
             }
+            action=SelectMainTarget(room,11); while(action.MoveNext()) yield return null;
+            Check(room.WorkbenchController.Cue.Contains("box") && room.WorkbenchController.Cue.Contains("safety check") && room.WorkbenchController.Cue.Contains("disconnected") && room.WorkbenchController.Cue.Contains("Ohmar"),"Unknown box explains the missing check, disconnected state and report to Ohmar");
+            ScreenCapture.CaptureScreenshot("Docs/Validation/MainUnknownBoxFeedback.png"); yield return null;
             action=ConfirmMainTarget(room,11,()=>HasMainAction(session,session.UnknownStateAction,"unknown-fixture"),"Confirming the unverified item records the decision to leave it aside");
             while(action.MoveNext()) yield return null;
             Check(!HasMainAction(session,TrainingAction.ReviewTray) && session.Stage==TrainingStage.Assessment,
@@ -121,8 +124,11 @@ namespace CircuiTrain.EditorTools
                 "M1 selection has one Confirm action and optional Pause");
         }
 
-        static IEnumerator SelectMainTarget(MainWorkshopExperience room,int target,bool controller=false)
+        static IEnumerator SelectMainTarget(MainWorkshopExperience room,int target,bool controller=false,int focusRetries=0)
         {
+            if(room.Session.Paused && room.Session.Stage==TrainingStage.Assessment) {
+                RoomClick("Resume"); yield return null;
+            }
             var bench=room.WorkbenchController;
             var wait=WaitForRoom(()=>bench.OwnsInput,3,"Selection workbench did not accept input");
             while(wait.MoveNext()) yield return null;
@@ -135,7 +141,7 @@ namespace CircuiTrain.EditorTools
             var point=bench.TargetPosition(target);
             var input=RoomInputFor(.15f,()=> { Release(); AimMouse(room,point); });
             while(input.MoveNext()) yield return null;
-            int soundBefore=UiSoundDirector.Instance.PlaybackCount;
+            int soundBefore=WorkshopSoundPlayer.Instance.PlaybackCount;
             if(target<4) {
                 for(int step=0;bench.SelectedTarget!=target && step<5;step++) {
                     input=RoomInputFor(.1f,()=> {
@@ -145,7 +151,14 @@ namespace CircuiTrain.EditorTools
                     input=RoomInputFor(.1f,()=> { Release(); InputSystem.QueueStateEvent(selectionKeyboard,new KeyboardState()); }); while(input.MoveNext()) yield return null;
                 }
             }
-            if(UiSoundDirector.Instance.PlaybackCount>soundBefore) Check(UiSoundDirector.Instance.LastClip!=null,"Selection feedback plays an assigned SFX clip");
+            if(WorkshopSoundPlayer.Instance.PlaybackCount>soundBefore) Check(WorkshopSoundPlayer.Instance.LastClip!=null,"Selection feedback plays an assigned SFX clip");
+            if(room.Session.Paused && room.Session.Stage==TrainingStage.Assessment) {
+                if(focusRetries>=2) throw new InvalidOperationException("Repeated external focus interruptions prevented Main selection.");
+                System.IO.File.AppendAllText(Report,"RECOVERY: normal Resume after external focus pause; repeating the unconfirmed selection.\n");
+                RoomClick("Resume"); yield return null;
+                var retry=SelectMainTarget(room,target,controller,focusRetries+1); while(retry.MoveNext()) yield return null;
+                yield break;
+            }
             Check(bench.SelectedTarget==target && bench.CanConfirm && !bench.IsCarrying,"World selection highlights target "+target+" before confirmation");
             Check((room.Session.Snapshot?.events.Count ?? 0)==observations,"Selecting target "+target+" alone records no scored action");
             var outline=room.GetComponentsInChildren<LineRenderer>().Single(l=>l.name=="Selected world choice");
@@ -167,7 +180,7 @@ namespace CircuiTrain.EditorTools
         static IEnumerator ConfirmMainTarget(MainWorkshopExperience room,int target,Func<bool> recorded,string message,bool controller=false)
         {
             var select=SelectMainTarget(room,target,controller); while(select.MoveNext()) yield return null;
-            int sounds=UiSoundDirector.Instance.PlaybackCount;
+            int sounds=WorkshopSoundPlayer.Instance.PlaybackCount;
             // The mouse can travel to the HUD without replacing the chosen world target.
             var move=RoomInputFor(.15f,()=>InputSystem.QueueStateEvent(mouse,new MouseState {position=new Vector2(Screen.width*.5f,Screen.height*.08f)}));
             while(move.MoveNext()) yield return null;
@@ -181,7 +194,7 @@ namespace CircuiTrain.EditorTools
             } else { RoomClick("Confirm"); yield return null; }
             var wait=WaitForRoom(recorded,3,message+" did not register"); while(wait.MoveNext()) yield return null;
             Check(recorded(),message);
-            Check(UiSoundDirector.Instance.PlaybackCount>sounds && UiSoundDirector.Instance.LastClip!=null,"Confirmed world action plays SFX");
+            Check(WorkshopSoundPlayer.Instance.PlaybackCount>sounds && WorkshopSoundPlayer.Instance.LastClip!=null,"Confirmed world action plays its mechanical SFX");
         }
 
         static IEnumerator InspectMainSelection(MainWorkshopExperience room,int tool,Func<bool> recorded)

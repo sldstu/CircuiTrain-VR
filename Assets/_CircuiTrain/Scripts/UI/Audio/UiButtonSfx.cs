@@ -8,9 +8,8 @@ namespace CircuiTrain.UI.Audio
     /// Gives one <see cref="Selectable"/> its hover and press sounds.
     ///
     /// <para>
-    /// Hover comes from <see cref="IPointerEnterHandler"/> rather than from the Button's own
-    /// transition, because a Button fires its highlighted state for keyboard/gamepad focus too and
-    /// that would sound on every navigation step. Press is taken from <c>onClick</c>, not
+    /// Pointer hover and keyboard/gamepad selection both provide navigation feedback.
+    /// Press is taken from <c>onClick</c>, not
     /// <see cref="IPointerDownHandler"/>, so a press that is dragged off the button and released
     /// elsewhere — a cancelled click — stays silent.
     /// </para>
@@ -20,7 +19,7 @@ namespace CircuiTrain.UI.Audio
     /// </para>
     /// </summary>
     [DisallowMultipleComponent]
-    public class UiButtonSfx : MonoBehaviour, IPointerEnterHandler
+    public class UiButtonSfx : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
     {
         [SerializeField]
         [Tooltip("Director the cues are played through. Falls back to the active director when empty.")]
@@ -35,6 +34,8 @@ namespace CircuiTrain.UI.Audio
         private Button button;
         private Toggle toggle;
         private bool isHooked;
+        private bool pointerInside;
+        private bool hasFocus;
 
         private void Awake()
         {
@@ -64,6 +65,7 @@ namespace CircuiTrain.UI.Audio
 
         private void OnDisable()
         {
+            pointerInside = hasFocus = false;
             if (!isHooked)
             {
                 return;
@@ -94,22 +96,41 @@ namespace CircuiTrain.UI.Audio
         /// <inheritdoc />
         public void OnPointerEnter(PointerEventData eventData)
         {
+            bool alreadyHighlighted = pointerInside || hasFocus;
+            pointerInside = true;
             if (!IsInteractable())
             {
                 return;
             }
 
-            Play(UiSoundKit.Cue.Hover);
+            if (!alreadyHighlighted) Play(UiSoundKit.Cue.Hover);
+        }
+
+        public void OnPointerExit(PointerEventData eventData)
+        {
+            pointerInside = false;
+        }
+
+        public void OnSelect(BaseEventData eventData)
+        {
+            bool alreadyHighlighted = pointerInside || hasFocus;
+            hasFocus = true;
+            if (!alreadyHighlighted && IsInteractable()) Play(UiSoundKit.Cue.Hover);
+        }
+
+        public void OnDeselect(BaseEventData eventData)
+        {
+            hasFocus = false;
         }
 
         private void PlayActivation()
         {
-            Play(useToggleCue ? UiSoundKit.Cue.Toggle : UiSoundKit.Cue.Press);
+            if (IsInteractable()) Play(useToggleCue ? UiSoundKit.Cue.Toggle : UiSoundKit.Cue.Press);
         }
 
         private void PlayToggle(bool value)
         {
-            Play(UiSoundKit.Cue.Toggle);
+            if (IsInteractable()) Play(UiSoundKit.Cue.Toggle);
         }
 
         private void Play(UiSoundKit.Cue cue)

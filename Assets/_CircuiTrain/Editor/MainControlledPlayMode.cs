@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Linq;
+using System.Reflection;
 using CircuiTrain.Training;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -22,7 +23,7 @@ namespace CircuiTrain.EditorTools
         static void ControlledInput(MainWorkshopExperience room,float x,float y,bool useMouse,bool grip=false,bool confirm=false)
         {
             if(useMouse) {
-                var state=new MouseState {position=(Vector2)room.ViewCamera.WorldToScreenPoint(room.PracticeController.OperationPoint(x,y))};
+                var state=new MouseState {position=(Vector2)room.PracticeController.WorkScreenPoint(room.PracticeController.OperationPoint(x,y))};
                 if(grip) state=state.WithButton(MouseButton.Right);
                 if(confirm) state=state.WithButton(MouseButton.Left);
                 InputSystem.QueueStateEvent(mouse,state);
@@ -63,7 +64,8 @@ namespace CircuiTrain.EditorTools
         {
             var session=room.Session;
             for(int tool=0;tool<4;tool++) {
-                var wait=WaitForRoom(()=>session.Stage==TrainingStage.Practice && session.Lesson==tool,25,"Automatic demonstration did not reach manual practice "+tool);
+                var teaching=ObserveToolLesson(room,tool); while(teaching.MoveNext()) yield return null;
+                var wait=WaitForRoom(()=>session.Stage==TrainingStage.Practice && session.Lesson==tool,3,"Demonstration did not hand control to the player "+tool);
                 while(wait.MoveNext()) yield return null;
                 Check(!session.ToolPractice.Selected && !session.ToolPractice.Completed,"Demonstration grants no player operation credit "+tool);
                 Check(!room.GetComponentsInChildren<Button>().Any(b=>b.isActiveAndEnabled),"Tutorial avoids repeated dialogue/action buttons "+tool);
@@ -95,7 +97,60 @@ namespace CircuiTrain.EditorTools
                 ScreenCapture.CaptureScreenshot("Docs/Validation/MainControlledTool"+tool+".png"); yield return null;
                 wait=WaitForRoom(()=>session.Lesson==tool+1,3,"Completed manual lesson did not advance automatically "+tool); while(wait.MoveNext()) yield return null;
             }
-            Check(session.Stage==TrainingStage.Ready,"Four controlled tool lessons finish preparation without a duplicate identification rehearsal");
+            Check(session.Stage==(session.IsLocationOne ? TrainingStage.SymbolTeaching:TrainingStage.Ready),"Four controlled tool lessons finish preparation without a duplicate identification rehearsal");
+        }
+        static IEnumerator ObserveToolLesson(MainWorkshopExperience room,int tool)
+        {
+            var session=room.Session; var p=room.PracticeController;
+            Check(session.Stage==TrainingStage.Teaching && session.Lesson==tool,"Each tool begins with its introduction before demonstrating "+tool);
+            var stageClock=typeof(MainWorkshopExperience).GetField("stageElapsed",BindingFlags.Instance|BindingFlags.NonPublic);
+            Check(stageClock!=null,"Tool introduction timing uses the actual visible teaching stage "+tool);
+            float introductionAt=Time.unscaledTime-(float)stageClock.GetValue(room);
+            var wait=RoomInputFor(1,ReleaseControlled); while(wait.MoveNext()) yield return null;
+            var line=room.GetComponentsInChildren<Text>().Single(t=>t.name=="Dialogue line");
+            var controls=room.GetComponentsInChildren<Text>().Single(t=>t.name=="Action feedback");
+            Check(room.InstructionRole.Contains(MainToolPractice.LessonNames[tool].ToUpperInvariant()) && line.text==MainToolPractice.Explanation[tool],
+                "Introduction visibly names the tool and explains its purpose "+tool);
+            Check(p.ToolWorldVisible(tool) && Enumerable.Range(0,4).Where(i=>i!=tool).All(i=>!p.ToolWorldVisible(i)),
+                "Introduction displays the actual named 3D tool with other full-size tools stowed "+tool);
+            var bounds=p.IntroducedToolBounds;
+            for(int corner=0;corner<8;corner++) {
+                var point=room.ViewCamera.WorldToViewportPoint(bounds.center+Vector3.Scale(bounds.extents,
+                    new Vector3((corner&1)==0 ? -1:1,(corner&2)==0 ? -1:1,(corner&4)==0 ? -1:1)));
+                Check(point.z>0 && point.x>.07f && point.x<.84f && point.y>.23f && point.y<.88f,
+                    "Entire introduced tool fits between the mission header, rack and cue "+tool+" corner "+corner);
+            }
+            Check(!room.GetComponentsInChildren<Button>().Any(b=>b.isActiveAndEnabled),"Introductions add no dialogue choices or Next buttons "+tool);
+            ScreenCapture.CaptureScreenshot("Docs/Validation/MainToolIntroduction"+tool+".png"); yield return null;
+            wait=WaitForRoom(()=>session.Stage==TrainingStage.Demonstration,7,"Tool introduction did not reach its demonstration "+tool);
+            while(wait.MoveNext()) yield return null;
+            // The product caps a frame's teaching clock at .15 s. Include time visible before
+            // this observer started, including the read and capture, with one capped-frame tolerance.
+            Check(Time.unscaledTime-introductionAt>=MainToolPractice.IntroductionSeconds-.15f,
+                "Purpose remains readable for five seconds before the demo "+tool);
+            float started=Time.unscaledTime;
+            bool sawMovement=false,sawConfirm=false,sawHold=false,sawRelease=false,sawTurn=false,sawBothClips=false;
+            int captured=-1;
+            while(session.Stage==TrainingStage.Demonstration) {
+                if(Time.unscaledTime-started>45) throw new InvalidOperationException("Tool demonstration stalled "+tool);
+                if(!string.IsNullOrEmpty(controls.text)) {
+                    sawMovement|=controls.text.Contains("MOVE"); sawConfirm|=controls.text.Contains("CONFIRM");
+                    sawHold|=controls.text.Contains("GRIP") && p.State.Grip>.8f;
+                    sawRelease|=controls.text.Contains("RELEASE") && p.State.Completed;
+                    sawTurn|=controls.text.Contains("TURN") && p.State.ClockwiseSteps>0;
+                    sawBothClips|=p.State.BlackAttached && p.State.RedAttached;
+                }
+                if(p.DemoStep!=captured && p.State.Selected && (p.State.Locked || p.State.Grip>.8f || p.State.BlackAttached)) {
+                    captured=p.DemoStep;
+                    ScreenCapture.CaptureScreenshot("Docs/Validation/MainToolDemonstration"+tool+".png");
+                }
+                ReleaseControlled(); yield return null;
+            }
+            Check(Time.unscaledTime-started>=12 && sawMovement && sawConfirm,"Demonstration shows movement and confirmation at a readable pace "+tool);
+            if(tool==0) Check(sawTurn && p.DemoComplete,"Screw demonstration visibly pairs ordered rotation controls with actual tightening");
+            if(tool==1) Check(sawBothClips && p.DemoComplete,"Meter demonstration independently attaches both clips before the check");
+            if(tool>=2) Check(sawHold && sawRelease && p.DemoComplete,"Jaw-tool demonstration shows held grip, separate lock and deliberate release "+tool);
+            Check(!session.ToolPractice.Selected && !session.ToolPractice.Completed,"Only the player can earn practice completion after watching "+tool);
         }
         static IEnumerator TurnDriver(MainWorkshopExperience room,bool keyboard)
         {
@@ -150,6 +205,8 @@ namespace CircuiTrain.EditorTools
                     Check(p.State.Locked && p.State.Progress==0,"Confirm locks the screwdriver into screw "+screw+" without tightening it");
                     input=WaitForRoom(()=>room.OperationCamera.IsSettled,3,"Locked screw camera did not settle",ReleaseControlled); while(input.MoveNext()) yield return null;
                     Check(room.OperationCamera.DetailView && room.OperationCamera.VerticalSpan<.30f,"Locked screw has a close macro view of its head and washer");
+                    Check(p.Guidance.Visible && p.Guidance.TargetPart=="Bevelled slotted screw head" && p.Guidance.Movement=="Clockwise",
+                        "The actual screw head glows blue with a clockwise movement arrow");
                     CheckVisibleWorkTarget(room,p.TargetPosition,"Locked screw");
                     ScreenCapture.CaptureScreenshot("Docs/Validation/MainOperationScrew"+(lamp ? "Lamp"+beforeStep:"Tutorial"+screw)+".png"); yield return null;
                     input=RoomInputFor(.25f,()=>InputSystem.QueueStateEvent(gamepad,new GamepadState {rightTrigger=1})); while(input.MoveNext()) yield return null;
@@ -242,14 +299,37 @@ namespace CircuiTrain.EditorTools
                 input=RoomInputFor(.16f,()=>ControlledInput(room,0,0,useMouse,true)); while(input.MoveNext()) yield return null;
                 Check(p.State.Grip>=.8f && !p.State.Completed,"Grip must remain held during the player's movement "+tool);
                 input=WaitForRoom(()=>room.OperationCamera.IsSettled,3,"Held wire camera did not settle",()=>ControlledInput(room,0,0,useMouse,true)); while(input.MoveNext()) yield return null;
-                Check(room.OperationCamera.DetailView && room.OperationCamera.VerticalSpan<.45f,"Held wire uses a close view of the jaws and working corridor "+tool);
+                Check(tool==3 ? p.StrippingFocus.Active && p.StrippingFocus.BackgroundBlurred && !room.OperationCamera.DetailView
+                    : room.OperationCamera.DetailView && room.OperationCamera.VerticalSpan<.45f,
+                    "Held wire uses a readable work view; stripping is magnified over a blurred room without zooming its camera "+tool);
+                Check(p.Guidance.Visible && p.Guidance.Movement=="Pull","The held wire has blue part guidance and a movement arrow "+tool);
+                float pulse=p.Guidance.Pulse;
+                input=RoomInputFor(.25f,()=>ControlledInput(room,0,0,useMouse,true)); while(input.MoveNext()) yield return null;
+                Check(Mathf.Abs(p.Guidance.Pulse-pulse)>.005f,"Blue guidance gently pulses while input remains usable "+tool);
+                if(tool==3) {
+                    var work=p.OperationPoint(.08f,.2f);
+                    Check(Vector3.Distance(p.StrippingFocus.ScreenToWorkPoint(p.WorkScreenPoint(work)),work)<.001f,
+                        "Magnified pointer coordinates map back to the actual stripping work plane");
+                    ScreenCapture.CaptureScreenshot("Docs/Validation/MainBlueStripPull"+(lamp ? "Lamp"+beforeStep:"Tutorial")+".png"); yield return null;
+                }
                 Vector3 fixedFocus=room.OperationCamera.FocusPoint;
+                Vector3 fixedCamera=room.ViewCamera.transform.position;
                 input=MoveControlled(room,tool==2 ? .65f:0,tool==3 ? .45f:0,useMouse,true); while(input.MoveNext()) yield return null;
                 Check(Vector3.Distance(fixedFocus,room.OperationCamera.FocusPoint)<.001f,"Moving a held wire does not chase or pan the operation camera "+tool);
+                if(tool==3) Check(Vector3.Distance(fixedCamera,room.ViewCamera.transform.position)<.003f,"Pulling insulation keeps the room camera stable");
                 CheckVisibleWorkTarget(room,tool==2 ? p.GuidePosition:p.OperationPoint(0,0),"Wire destination "+tool);
                 Check(p.State.Engaged && !p.State.Completed && !p.State.PlacedLocked,"Moving a held tool still requires the separate lock action "+tool);
                 input=ConfirmControlled(room,useMouse,true); while(input.MoveNext()) yield return null;
                 Check(p.State.PlacedLocked && p.State.Grip>=.8f && !p.State.Completed,"Confirm locks the operated workpiece while the grip remains held "+tool);
+                if(tool==3) {
+                    var sleeve=room.GetComponentsInChildren<MeshFilter>(true).Single(m=>m.name=="Marked insulation sleeve");
+                    var bound=sleeve.sharedMesh.bounds;
+                    for(int corner=0;corner<8;corner++) {
+                        var point=bound.center+Vector3.Scale(bound.extents,new Vector3((corner&1)==0 ? -1:1,(corner&2)==0 ? -1:1,(corner&4)==0 ? -1:1));
+                        CheckVisibleWorkTarget(room,sleeve.transform.TransformPoint(point),"Complete removed sleeve corner "+corner);
+                    }
+                    Check(!p.Guidance.ArrowRenderer.enabled,"Locking the stripped sleeve clears its movement arrow");
+                }
                 ScreenCapture.CaptureScreenshot("Docs/Validation/MainControlledLockedTool"+tool+(lamp ? "Lamp"+beforeStep:"Tutorial")+".png"); yield return null;
                 input=RoomInputFor(.15f,ReleaseControlled); while(input.MoveNext()) yield return null;
             }
@@ -291,9 +371,10 @@ namespace CircuiTrain.EditorTools
         }
         static void CheckVisibleWorkTarget(MainWorkshopExperience room,Vector3 target,string label)
         {
-            var point=room.ViewCamera.WorldToViewportPoint(target);
+            var screen=room.PracticeController.WorkScreenPoint(target);
+            var point=new Vector3(screen.x/Screen.width,screen.y/Screen.height,screen.z);
             Check(point.z>0 && point.x>.07f && point.x<.84f && point.y>.25f && point.y<.88f,
-                label+" remains visible above the cue and clear of the side tool rack");
+                label+" remains visible above the cue and clear of the side tool rack (viewport "+point.ToString("F3")+")");
         }
         static void CheckControlledMeterView(MainWorkshopExperience room)
         {

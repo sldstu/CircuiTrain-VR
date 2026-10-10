@@ -164,7 +164,7 @@ namespace CircuiTrain.UI.Screens
                     firstUnlocked = mission.MissionId;
                 }
 
-                if (Progress.GetRating(mission.MissionId) != CompetencyRating.Competent)
+                if (Progress.GetLockState(mission.MissionId) != MissionLockState.Completed)
                 {
                     return mission.MissionId;
                 }

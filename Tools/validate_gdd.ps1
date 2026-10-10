@@ -3,6 +3,21 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path $Project).Path
 $gdd = Get-Content (Join-Path $root 'Docs/CircuiTrain_GDD.md') -Raw
 $matrix = Get-Content (Join-Path $root 'Docs/Curriculum_and_Rule_Traceability.md') -Raw
+# The reduced route is authoritative; retain validation of old cards as an archive check.
+$activeRows = [regex]::Matches($gdd, '(?m)^\| ((?:HUB-(?:BASICS-01|CONNECT-01|MADAME-0[12])|(?:RES|SCH|FAC|PWR)-(?:INTRO|SOLO|BOSS)-01)) \|[^\r\n]+')
+$activeIds = @($activeRows | ForEach-Object { $_.Groups[1].Value })
+$activeExpected = @('HUB-BASICS-01','HUB-CONNECT-01','HUB-MADAME-01','HUB-MADAME-02')
+foreach ($location in @('RES','SCH','FAC','PWR')) {
+    $activeExpected += "$location-INTRO-01"
+    $activeExpected += "$location-SOLO-01"
+    $activeExpected += "$location-BOSS-01"
+}
+if (($activeIds -join ',') -ne ($activeExpected -join ',')) { throw 'Campaign must contain the four Location 1 missions followed by four ordered introduction/solo/boss sets.' }
+foreach ($row in $activeRows) {
+    $id = $row.Groups[1].Value
+    $expectedScore = if ($id.Contains('-INTRO-') -or $id -eq 'HUB-BASICS-01' -or $id -eq 'HUB-CONNECT-01') { 'No' } else { 'Yes' }
+    if ($row.Value -notmatch "\| $expectedScore \|$") { throw "Incorrect scoring mode for $($row.Groups[1].Value)." }
+}
 $pattern = '(?ms)^### 29\.\d+ ([A-Z]+-[A-Z]+-(?:B)?\d+) [^\r\n]+\r?\n(.*?)(?=^### 29\.|^## 30 )'
 $cards = [regex]::Matches($gdd, $pattern)
 if ($cards.Count -ne 25) { throw "Expected 25 mission cards, found $($cards.Count)." }
@@ -14,7 +29,7 @@ foreach ($module in @('HUB-TOOLS','HUB-DRAW','RES-TERM','SCH-ROUGH','FAC-LIGHT',
     if ($module -eq 'PWR-PROT') { $expected += 'PWR-REF-01' }
     $expected += "$module-B01"
 }
-if (($ids -join ',') -ne ($expected -join ',')) { throw 'Route order or mission inventory differs from agreed scope.' }
+if (($ids -join ',') -ne ($expected -join ',')) { throw 'Historical card order or inventory has changed unexpectedly.' }
 $knownTags = @{}
 $knownTags['SAFE.HAZARD'] = 'Orientation'
 $registeredTags = @([regex]::Matches($matrix, '(?m)^\| ([A-Z]+\.[A-Z]+) \|') | ForEach-Object { $_.Groups[1].Value })
@@ -70,4 +85,4 @@ foreach ($heading in 26..35) {
 foreach ($link in [regex]::Matches($matrix, 'CircuiTrain_GDD\.md#([A-Z]+-[A-Z]+-(?:B)?\d+)')) {
     if ($link.Groups[1].Value -notin $ids) { throw 'Broken mission link.' }
 }
-[pscustomobject]@{ Status='PASS'; MissionCards=$cards.Count; ScoredMissions=$scored; UnscoredRefreshers=1; RubricItems=$rubricItems; CategoryMaximum=25; MissionMaximum=100; PacingMinutes="$minMinutes-$maxMinutes"; Scope='Document structure and declared learning route only; not runtime or electrical validation' }
+[pscustomobject]@{ Status='PASS'; ActiveLocations=5; ActiveParts=$activeRows.Count; ActiveLessons=6; ActiveSoloJobs=4; ActiveBosses=6; ActiveScoredTasks=10; ArchivedMissionCards=$cards.Count; ArchivedScoredMissions=$scored; ArchivedRubricItems=$rubricItems; ArchivedPacingMinutes="$minMinutes-$maxMinutes"; Scope='Reduced route structure and historical card integrity only; not new boss rubric, runtime or electrical validation' }

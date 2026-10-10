@@ -34,7 +34,7 @@ namespace CircuiTrain.Interaction
     /// events below, and whatever eventually touches CircuitGraph/CircuitStateMachine/PECRuleEngine)
     /// never has to know which input source fired them.
     ///
-    /// Note: no XR Interaction Toolkit / OpenXR package is installed yet (see CLAUDE.md), so the
+    /// Note: no XR Interaction Toolkit / OpenXR package is installed yet (see Packages/manifest.json), so the
     /// "XR controller" side below binds generic Input System XR device paths
     /// (<c>&lt;XRController&gt;{LeftHand|RightHand}/...</c>). These resolve to nothing until an XR
     /// provider is added later — that's expected at this stage of the project, not a bug.

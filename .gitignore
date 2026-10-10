@@ -1,4 +1,4 @@
-# Claude Code files
+# local tool files
 .claude/
 CLAUDE.md
 *.claude-session

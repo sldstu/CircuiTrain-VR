@@ -22,12 +22,12 @@ namespace CircuiTrain.Training
         InputAction lampNext,lampPrevious,lampChoose;
         Quaternion[] lampRestRotations;
         int lampFocused=-1;
-        bool lampPointer=true;
+        bool lampPointer=true,lampSelectionArmed;
         string lampFeedback="";
         Vector2 lampLastPointer;
         public FocusTarget LampFocus { get; private set; }
-        public bool LampVisible => session?.IsLampMission==true;
-        public bool LampActive => LampVisible && (session.Stage==TrainingStage.Assessment || session.Stage==TrainingStage.Refresher);
+        public bool LampVisible => session?.IsLampMission==true || LocationFixtureVisible;
+        public bool LampActive => session?.IsLampMission==true && (session.Stage==TrainingStage.Assessment || session.Stage==TrainingStage.Refresher || session.Stage==TrainingStage.GuidedLamp || session.Stage==TrainingStage.ShortCircuitPractice);
         public Vector3 LampSwitchPosition => lampSwitch.position;
         public bool LampIsLit => lampLight!=null && lampLight.enabled;
         public int LampFocusedTarget => lampFocused;
@@ -206,8 +206,10 @@ namespace CircuiTrain.Training
             sample.position=sampleHome; sleeve.position=sampleHome;
             sleeve.GetComponent<Renderer>().sharedMaterial=step<3 ? red:black;
             wireJacket.GetComponent<Renderer>().sharedMaterial=step<3 ? red:black;
-            bool operating=LampActive && step<7 && !session.Paused;
+            bool operating=(LampActive && step<7 || BridgeVisible) && !session.Paused;
             targetMarker.gameObject.SetActive(operating);
+            if(LocationFixtureVisible && !InLesson)
+                foreach(var part in new[]{screw,slot,sample,sleeve,wireJacket,guide,display,firstContact,secondMarker.transform,reading.transform}) part.gameObject.SetActive(false);
             if(step>=7 || session.Stage==TrainingStage.Result) {
                 foreach(var part in new[]{screw,slot,sample,sleeve,wireJacket,guide,display,firstContact,secondMarker.transform,reading.transform}) part.gameObject.SetActive(false);
                 meterLeads.Rest();
@@ -216,46 +218,58 @@ namespace CircuiTrain.Training
         void UpdateLampSelection()
         {
             if(session.Paused || session.SavePending) return;
+            // Resume and stage-transition confirms belong to their prior screen. A fresh
+            // release is required before selecting another tool or powering the trainer.
+            if(!lampSelectionArmed) {
+                if(!lampChoose.IsPressed() && !(Mouse.current?.leftButton.isPressed ?? false)) lampSelectionArmed=true;
+                return;
+            }
             var cursor=pointer.ReadValue<Vector2>();
-            bool overUi=EventSystem.current?.IsPointerOverGameObject() ?? false;
+            int railTarget=RailToolAt(cursor);
+            // The visible rack is a selection surface even if a stale UI raycast reports a HUD hit.
+            bool overUi=railTarget<0 && (EventSystem.current?.IsPointerOverGameObject() ?? false);
             if((cursor-lampLastPointer).sqrMagnitude>1) lampPointer=true;
             lampLastPointer=cursor;
             if(lampNext.WasPressedThisFrame() || lampPrevious.WasPressedThisFrame()) {
                 lampPointer=false; int step=lampNext.WasPressedThisFrame() ? 1:-1;
-                int count=LampVisible ? 5:4;
+                int count=LampActive ? 5:4;
                 lampFocused=lampFocused<0 ? (step>0 ? 0:count-1):(lampFocused+step+count)%count;
+                WorkshopSoundPlayer.Play(WorkshopCue.Select);
                 PresentationChanged?.Invoke();
             }
             int pointerTarget=-1;
             if(lampPointer && !overUi) {
-                int railTarget=RailToolAt(cursor), target=railTarget; float nearest=float.PositiveInfinity;
+                int target=railTarget; float nearest=float.PositiveInfinity;
                 foreach(var hit in Physics.RaycastAll(view.ScreenPointToRay(cursor),15f)) {
-                    int item=LampVisible && hit.collider.transform==lampSwitch ? 4:Array.IndexOf(tools,hit.collider.GetComponentInParent<FocusTarget>());
+                    int item=LampActive && hit.collider.transform==lampSwitch ? 4:Array.IndexOf(tools,hit.collider.GetComponentInParent<FocusTarget>());
                     if(railTarget<0 && item>=0 && hit.distance<nearest) { target=item; nearest=hit.distance; }
                 }
                 pointerTarget=target;
-                if(target>=0) lampFocused=target;
+                if(target>=0 && lampFocused!=target) { lampFocused=target; WorkshopSoundPlayer.Play(WorkshopCue.Select); }
             }
             bool mousePress=Mouse.current?.leftButton.wasPressedThisFrame==true && !overUi && pointerTarget>=0;
             if(lampFocused>=0 && (mousePress || lampChoose.WasPressedThisFrame())) {
                 lampFeedback="";
                 if(lampFocused==4) {
                     bool accepted=session.LampPower(true);
-                    UiSoundDirector.PlayGlobal(accepted ? UiSoundKit.Cue.Toggle:UiSoundKit.Cue.Error);
+                    WorkshopSoundPlayer.Play(accepted ? WorkshopCue.Switch:WorkshopCue.Error);
                     if(!accepted) lampFeedback="Finish both connections and the meter check first.";
-                } else if(LampVisible && !session.LampSelectTool(lampFocused)) {
-                    UiSoundDirector.PlayGlobal(UiSoundKit.Cue.Error);
+                } else if(BridgeActive && !session.BridgeSelectTool(lampFocused)) {
+                    WorkshopSoundPlayer.Play(WorkshopCue.Error); lampFeedback="Choose the pliers to lift out the bridge.";
+                } else if(LampActive && !session.LampSelectTool(lampFocused)) {
+                    WorkshopSoundPlayer.Play(WorkshopCue.Error);
                     lampFeedback="Use the "+HubToolsAssessment.ToolNames[session.LampState.Tool].ToLowerInvariant()+" for this step.";
                 } else {
-                    if(!LampVisible) session.PracticeChoice(lampFocused);
+                    if(!LampActive && !BridgeActive) session.PracticeChoice(lampFocused);
                     if(State?.Selected==true) { Send(ToolPracticeAction.BeginControl); meterNavigation=true; BeginToolMovement(cursor); }
-                    UiSoundDirector.PlayGlobal(State?.Selected==true ? UiSoundKit.Cue.Toggle:UiSoundKit.Cue.Error);
+                    WorkshopSoundPlayer.Play(State?.Selected==true ? WorkshopCue.Select:WorkshopCue.Error);
                 }
                 PresentationChanged?.Invoke();
             }
         }
         void PresentLamp()
         {
+            lampRoot.Find("Battery label").gameObject.SetActive(!ControlledMeterVisible);
             var state=session.LampState; int step=state.Step;
             for(int i=0;i<2;i++) {
                 bool stripped=step>i*3, placed=step>i*3+1, tightened=step>i*3+2;
@@ -293,7 +307,7 @@ namespace CircuiTrain.Training
         }
         void DrawToolSelection()
         {
-            lampSelection.enabled=(LampActive || session.Stage==TrainingStage.Practice) && State?.Selected!=true && lampFocused>=0 && !session.Paused &&
+            lampSelection.enabled=(LampActive || BridgeActive || session.Stage==TrainingStage.Practice) && State?.Selected!=true && lampFocused>=0 && !session.Paused &&
                 (!ToolRailVisible || lampFocused==4);
             if(lampSelection.enabled) {
                 var bounds=lampFocused==4 ? new Bounds(lampSwitch.position,new Vector3(.055f,.035f,.075f)):BoundsOf(lampFocused);

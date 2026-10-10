@@ -1,0 +1,477 @@
+using System;
+using System.Linq;
+using CircuiTrain.UI.Style;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace CircuiTrain.Training
+{
+    /// <summary>
+    /// The pause menu, as in any game: Resume, Restart, Controls, Settings, Mission select and
+    /// Main menu, with the mission's state beside it. It opens with Esc, Start, the pause button,
+    /// or B when there is nothing left to step back from on the board, and on its own when the
+    /// game loses focus. While it is open the world stops: the scored attempt's clock, Ohmar's
+    /// demonstrations, cinematics, animation and input. Leaving a scored attempt asks first,
+    /// because it is saved as unfinished.
+    /// </summary>
+    public sealed partial class MainWorkshopExperience
+    {
+        Canvas pauseCanvas;
+        RectTransform pauseMenuColumn, pauseDetail;
+        Text pauseMission, pausePhase, pauseHint;
+        string pausePage = "main";
+        bool menuOpen, menuPausedSession;
+        int menuOpenedFrame = -1;
+        float menuTimeScale = 1f;
+        string confirmTitle, confirmBody, confirmLabel;
+        Action confirmAction;
+        Button pauseButton;
+
+        public bool PauseMenuOpen => menuOpen;
+        public string PausePage => pausePage;
+
+        bool PauseMenuApplies => session != null && session.IsBoardCampaign && session.IsBoardMission;
+
+        void BuildPauseMenu()
+        {
+            var go = new GameObject("Pause menu", typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            go.transform.SetParent(transform, false);
+            pauseCanvas = go.GetComponent<Canvas>();
+            pauseCanvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            pauseCanvas.sortingOrder = 680;
+            var scaler = go.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = .5f;
+            GameUi.Backdrop(go.transform, "Backdrop", .84f);
+            var column = GameUi.Panel(go.transform, "Menu", GameUi.WithAlpha(GameUi.PanelColor, .97f), null, true, true);
+            GameUi.Place(column.rectTransform, new Vector2(.5f, .5f), new Vector2(1, .5f), new Vector2(-30, 0), new Vector2(560, 760));
+            GameUi.Stripe(column.rectTransform, GameUi.Accent, 5f);
+            var title = GameUi.Heading(column.rectTransform, "Title", "Paused", 58, GameUi.Accent);
+            GameUi.Row(title.rectTransform, 34, 70, 44);
+            pauseMission = GameUi.Label(column.rectTransform, "Mission", "", 22, GameUi.Text, FontStyle.Bold);
+            GameUi.Row(pauseMission.rectTransform, 108, 30, 44);
+            pausePhase = GameUi.Label(column.rectTransform, "Phase", "", 17, GameUi.TextDim, FontStyle.Bold);
+            GameUi.Row(pausePhase.rectTransform, 140, 26, 44);
+            pauseMenuColumn = GameUi.Rect("Buttons", column.rectTransform);
+            pauseMenuColumn.anchorMin = new Vector2(0, 0);
+            pauseMenuColumn.anchorMax = new Vector2(1, 1);
+            pauseMenuColumn.offsetMin = new Vector2(44, 70);
+            pauseMenuColumn.offsetMax = new Vector2(-44, -192);
+            var layout = pauseMenuColumn.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.spacing = 12;
+            layout.childControlHeight = true;
+            layout.childControlWidth = true;
+            layout.childForceExpandHeight = false;
+            layout.childForceExpandWidth = true;
+            pauseHint = GameUi.Label(column.rectTransform, "Hint", "", 15, GameUi.TextDim, FontStyle.Bold, TextAnchor.MiddleLeft);
+            pauseHint.rectTransform.anchorMin = new Vector2(0, 0);
+            pauseHint.rectTransform.anchorMax = new Vector2(1, 0);
+            pauseHint.rectTransform.pivot = new Vector2(.5f, 0);
+            pauseHint.rectTransform.anchoredPosition = new Vector2(0, 26);
+            pauseHint.rectTransform.sizeDelta = new Vector2(-88, 26);
+            var detail = GameUi.Panel(go.transform, "Detail", GameUi.WithAlpha(GameUi.PanelColor, .95f), null, true, true);
+            pauseDetail = detail.rectTransform;
+            GameUi.Place(pauseDetail, new Vector2(.5f, .5f), new Vector2(0, .5f), new Vector2(0, 0), new Vector2(720, 760));
+            go.SetActive(false);
+        }
+
+        void BuildPauseButton()
+        {
+            // The kit's square pause button, top right, the way games place it.
+            var skin = GameUi.Skin;
+            var rect = GameUi.Rect("Pause", missionSafeArea);
+            GameUi.Place(rect, Vector2.one, Vector2.one, new Vector2(-28, -24), new Vector2(64, 64));
+            var fill = rect.gameObject.AddComponent<Image>();
+            fill.sprite = skin.squareFill;
+            fill.type = skin.squareFill != null ? Image.Type.Sliced : Image.Type.Simple;
+            fill.color = GameUi.WithAlpha(GameUi.PanelColor, .94f);
+            if (skin.squareBorder != null)
+            {
+                var line = GameUi.Image(rect, "Border", skin.squareBorder, GameUi.Border);
+                GameUi.Stretch(line.rectTransform);
+            }
+
+            var bars = GameUi.Label(rect, "Glyph", "II", 26, GameUi.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
+            GameUi.Stretch(bars.rectTransform);
+            pauseButton = rect.gameObject.AddComponent<Button>();
+            pauseButton.targetGraphic = fill;
+            var colours = pauseButton.colors;
+            colours.normalColor = Color.white;
+            colours.highlightedColor = GameUi.Accent;
+            colours.selectedColor = Color.white;
+            colours.pressedColor = GameUi.AccentHover;
+            pauseButton.colors = colours;
+            pauseButton.navigation = new Navigation { mode = Navigation.Mode.None };
+            pauseButton.onClick.AddListener(OpenPauseMenu);
+            rect.gameObject.AddComponent<CircuiTrain.UI.Audio.UiButtonSfx>();
+            var key = GameUi.Label(rect, "Key", "ESC", 11, GameUi.TextDim, FontStyle.Bold, TextAnchor.UpperCenter);
+            key.rectTransform.anchorMin = new Vector2(0, 0);
+            key.rectTransform.anchorMax = new Vector2(1, 0);
+            key.rectTransform.pivot = new Vector2(.5f, 1);
+            key.rectTransform.anchoredPosition = new Vector2(0, -4);
+            key.rectTransform.sizeDelta = new Vector2(40, 16);
+            rect.gameObject.SetActive(false);
+        }
+
+        /// <summary>Opens the pause menu; the world stops until Resume.</summary>
+        public void OpenPauseMenu()
+        {
+            if (menuOpen || !initialized || !isActiveAndEnabled || !PauseMenuApplies || pauseCanvas == null) return;
+            menuOpen = true;
+            menuOpenedFrame = Time.frameCount;
+            pausePage = "main";
+            menuPausedSession = false;
+            if (session.Stage == TrainingStage.Assessment && !session.SavePending)
+            {
+                if (!session.Paused) Command(() => session.SetPaused(true));
+                menuPausedSession = true;
+            }
+
+            boardStation.MenuPaused = true;
+            boardCinematic.Paused = true;
+            bossPerformance?.SetPaused(true);
+            portraitPerformance?.SetPaused(true);
+            menuTimeScale = Time.timeScale > 0 ? Time.timeScale : 1f;
+            Time.timeScale = 0f;
+            pauseCanvas.gameObject.SetActive(true);
+            WorkshopSoundPlayer.Play(WorkshopCue.Select);
+            DrawPause();
+        }
+
+        /// <summary>Closes the menu and lets the world run again.</summary>
+        public void ClosePauseMenu() => ClosePauseMenu(true);
+
+        void ClosePauseMenu(bool resumeAttempt)
+        {
+            if (!menuOpen) return;
+            menuOpen = false;
+            pausePage = "main";
+            confirmAction = null;
+            Time.timeScale = menuTimeScale;
+            if (pauseCanvas != null) pauseCanvas.gameObject.SetActive(false);
+            if (boardStation != null) boardStation.MenuPaused = false;
+            if (boardCinematic != null) boardCinematic.Paused = false;
+            bossPerformance?.SetPaused(false);
+            portraitPerformance?.SetPaused(false);
+            if (resumeAttempt && menuPausedSession && session.Stage == TrainingStage.Assessment && session.Paused && !session.SavePending)
+                Command(() => session.SetPaused(false));
+            menuPausedSession = false;
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+            dirty = true;
+        }
+
+        /// <summary>Esc, Start and B drive the menu; it also opens when the game is paused from outside.</summary>
+        void UpdatePauseMenu()
+        {
+            if (!PauseMenuApplies)
+            {
+                if (menuOpen) ClosePauseMenu(false);
+                if (pauseButton != null) pauseButton.gameObject.SetActive(false);
+                return;
+            }
+
+            bool cinematic = boardCinematic.Active;
+            if (pauseButton != null)
+                pauseButton.gameObject.SetActive(!menuOpen && !cinematic && session.Stage != TrainingStage.Result && session.Stage != TrainingStage.IntroductionComplete);
+            var keyboard = Keyboard.current;
+            var pad = Gamepad.current;
+            bool toggle = keyboard != null && keyboard.escapeKey.wasPressedThisFrame
+                || pad != null && pad.enabled && (pad.startButton.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame);
+            if (!menuOpen)
+            {
+                // Losing focus pauses a scored attempt; show the menu so the way back is obvious.
+                if (session.Stage == TrainingStage.Assessment && session.Paused && !session.SavePending) OpenPauseMenu();
+                else if (toggle) OpenPauseMenu();
+                return;
+            }
+
+            // Something else resumed the attempt (focus came back): follow it.
+            if (menuPausedSession && session.Stage == TrainingStage.Assessment && !session.Paused)
+            {
+                ClosePauseMenu(false);
+                return;
+            }
+
+            pauseHint.text = PadInput.Active ? "STICK  MOVE     A  SELECT     B  BACK" : "ESC  RESUME";
+            if (Time.frameCount == menuOpenedFrame) return;
+            bool back = toggle || pad != null && pad.enabled && pad.buttonEast.wasPressedThisFrame;
+            if (back)
+            {
+                if (pausePage == "main") ClosePauseMenu();
+                else
+                {
+                    pausePage = "main";
+                    DrawPause();
+                }
+
+                return;
+            }
+
+            if (PadInput.Active && EventSystem.current != null)
+            {
+                var selected = EventSystem.current.currentSelectedGameObject;
+                if (selected == null || !selected.activeInHierarchy || !selected.transform.IsChildOf(pauseCanvas.transform)) SelectPauseDefault();
+            }
+        }
+
+        void SelectPauseDefault()
+        {
+            if (pausePage == "main") GameUi.SelectFirst(pauseMenuColumn);
+            else if (pausePage == "confirm") GameUi.Select(pauseDetail.GetComponentsInChildren<Button>().FirstOrDefault(b => b.name == "Cancel"));
+            else if (!GameUi.SelectFirst(pauseDetail)) GameUi.SelectFirst(pauseMenuColumn);
+        }
+
+        void DrawPause()
+        {
+            foreach (Transform child in pauseMenuColumn) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
+            foreach (Transform child in pauseDetail)
+            {
+                if (child.name == "Border" || child.name == "Corner accent" || child.name == "Grid wash") continue;
+                child.gameObject.SetActive(false);
+                Destroy(child.gameObject);
+            }
+
+            pauseMission.text = (BoardAssessment.IsLocationOne(session.MissionId) ? "LOCATION 1 · " : "") + BoardMissionTitle;
+            pausePhase.text = BoardMissionPhase;
+            bool scored = session.Stage == TrainingStage.Assessment;
+            MenuButton("Resume", ClosePauseMenu, GameButtonKind.Primary, GameUi.Skin.iconPlay);
+            if (CanRestart) MenuButton("Restart", () => Confirm(scored, "Restart the mission?",
+                "This attempt is saved as unfinished, and a new one starts.", "Restart", RestartMission), GameButtonKind.Secondary, GameUi.Skin.iconBolt);
+            MenuButton("Controls", () => ShowPausePage("controls"), GameButtonKind.Secondary, GameUi.Skin.iconPulse);
+            MenuButton("Settings", () => ShowPausePage("settings"), GameButtonKind.Secondary, GameUi.Skin.iconGear);
+            MenuButton("Mission select", () => Confirm(scored, "Leave this mission?",
+                "This attempt is saved as unfinished. Your earlier results stay.", "Leave", () => LeaveTo(MissionsRequested)), GameButtonKind.Secondary, GameUi.Skin.iconChevron);
+            MenuButton("Main menu", () => Confirm(scored, "Go to the main menu?",
+                "This attempt is saved as unfinished. Your earlier results stay.", "Leave", () => LeaveTo(HubRequested)), GameButtonKind.Quiet, GameUi.Skin.iconExit);
+            switch (pausePage)
+            {
+                case "controls": DrawControlsPage(); break;
+                case "settings": DrawSettingsPage(); break;
+                case "confirm": DrawConfirmPage(); break;
+                default: DrawMissionPage(); break;
+            }
+
+            Canvas.ForceUpdateCanvases();
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+            if (pausePage == "main") GameUi.SelectFirst(pauseMenuColumn);
+            else SelectPauseDefault();
+        }
+
+        void MenuButton(string label, Action action, GameButtonKind kind, Sprite icon)
+        {
+            var button = GameUi.Button(pauseMenuColumn, label, () => { try { action(); } catch (Exception ex) { error = ex.Message; } }, kind, 22, icon);
+            button.gameObject.AddComponent<LayoutElement>().preferredHeight = 64;
+        }
+
+        void ShowPausePage(string page)
+        {
+            pausePage = page;
+            DrawPause();
+        }
+
+        bool CanRestart => session.IsBoardBoss ? session.Stage == TrainingStage.Assessment || session.Stage == TrainingStage.Ready
+            : session.ReplayingBasics || session.ReplayingConnect;
+
+        void Confirm(bool ask, string title, string body, string label, Action action)
+        {
+            if (!ask)
+            {
+                action();
+                return;
+            }
+
+            confirmTitle = title;
+            confirmBody = body;
+            confirmLabel = label;
+            confirmAction = action;
+            ShowPausePage("confirm");
+        }
+
+        void RestartMission()
+        {
+            ClosePauseMenu(false);
+            if (session.IsBoardBoss)
+            {
+                // An attempt under way is closed as unfinished; the fight starts again from the entrance.
+                if (session.Stage == TrainingStage.Assessment) Command(() => session.Submit(EndReason.Abandoned));
+                StartBoardBoss();
+            }
+            else if (session.IsBasicsMission)
+            {
+                Command(() => { session.SelectMission(BoardAssessment.BasicsMissionId); session.ReplayBasics(); boardStation.ResetPresentation(); });
+            }
+            else if (session.IsConnectMission)
+            {
+                Command(() => { session.SelectMission(BoardAssessment.ConnectMissionId); session.ReplayConnect(); boardStation.ResetPresentation(); });
+            }
+        }
+
+        void LeaveTo(Action destination)
+        {
+            ClosePauseMenu(false);
+            Command(() =>
+            {
+                if (session.Stage == TrainingStage.Assessment && !session.SavePending) session.Submit(EndReason.Abandoned);
+                session.EndToolReview();
+            });
+            destination?.Invoke();
+        }
+
+        // -- Pages -----------------------------------------------------------------------------
+
+        Text DetailText(string name, string value, int size, Color colour, float top, float height, FontStyle style = FontStyle.Normal)
+        {
+            var text = GameUi.Label(pauseDetail, name, value, size, colour, style, TextAnchor.UpperLeft);
+            GameUi.Row(text.rectTransform, top, height, 44);
+            return text;
+        }
+
+        void DrawMissionPage()
+        {
+            GameUi.Heading(pauseDetail, "Heading", "This mission", 26).rectTransform.Let(r => GameUi.Row(r, 40, 40, 44));
+            bool boss = session.IsBoardBoss;
+            DetailText("Kind", boss ? "BOSS MISSION · NO HELP · HP IS YOUR SCORE" : session.ReplayingBasics || session.ReplayingConnect ? "PLAYING AGAIN · NOT RECORDED" : "GUIDED LESSON · NOT SCORED",
+                17, boss ? GameUi.PurpleBright : GameUi.Guide, 90, 28, FontStyle.Bold);
+            float top = 136;
+            if (boss && session.Stage == TrainingStage.Assessment)
+            {
+                var state = boardStation.State;
+                if (state != null)
+                {
+                    DetailText("HP label", "YOUR HP", 15, GameUi.TextDim, top, 22, FontStyle.Bold);
+                    var value = DetailText("HP value", state.HP.ToString(), 64, GameUi.IntegrityColour(state.HP01), top + 20, 74, FontStyle.Bold);
+                    value.alignment = TextAnchor.UpperLeft;
+                    var bar = GameUi.Bar(pauseDetail, "HP bar", GameUi.IntegrityColour(state.HP01), 16);
+                    GameUi.Row(bar.Rect, top + 104, 16, 44);
+                    bar.Value = state.HP01;
+                    DetailText("Rule", "Pass at 60 HP. Below 60 is Game Over and the next mission stays locked.", 18, GameUi.Text, top + 136, 56);
+                    DetailText("Mistakes", state.Mistakes.Count == 0 ? "No mistakes so far." : "Mistakes so far: " + state.Mistakes.Count + "  (−" + (100 - state.HP) + " HP)",
+                        18, state.Mistakes.Count == 0 ? GameUi.SuccessBright : GameUi.Text, top + 196, 30, FontStyle.Bold);
+                    top += 250;
+                }
+            }
+            else if (session.IsBasicsMission && session.Stage != TrainingStage.IntroductionComplete && session.Stage != TrainingStage.Orientation)
+            {
+                int lesson = Mathf.Clamp(session.BasicsLesson.Lesson, 0, 3);
+                DetailText("Step", "TOOL " + (lesson + 1) + " OF 4", 15, GameUi.TextDim, top, 22, FontStyle.Bold);
+                DetailText("Tool", BoardBasicsProgress.Names[lesson], 34, GameUi.Text, top + 22, 46, FontStyle.Bold);
+                var bar = GameUi.Bar(pauseDetail, "Progress", GameUi.Accent, 12);
+                GameUi.Row(bar.Rect, top + 80, 12, 44);
+                bar.Value = lesson / 4f;
+                top += 120;
+            }
+            else if (session.IsConnectMission)
+            {
+                var lesson = session.BoardLesson;
+                int done = (lesson.SymbolsDone ? 1 : 0) + (lesson.Build.Complete ? 1 : 0) + (lesson.Demonstrated ? 1 : 0) + (lesson.Complete ? 1 : 0);
+                DetailText("Step", "PART " + Mathf.Min(done + 1, 4) + " OF 4", 15, GameUi.TextDim, top, 22, FontStyle.Bold);
+                DetailText("Part", new[] { "Learn the symbols", "Wire the lamp with Ohmar", "Watch a short circuit", "Fix the bad connection" }[Mathf.Clamp(done, 0, 3)], 30, GameUi.Text, top + 22, 44, FontStyle.Bold);
+                var bar = GameUi.Bar(pauseDetail, "Progress", GameUi.Accent, 12);
+                GameUi.Row(bar.Rect, top + 78, 12, 44);
+                bar.Value = done / 4f;
+                top += 118;
+            }
+
+            DetailText("Saved", boss ? "Restart or leaving now saves this attempt as unfinished." : session.ReplayingBasics || session.ReplayingConnect
+                ? "This is practice: nothing is recorded." : "Your progress is saved after every step.", 17, GameUi.TextDim, top + 10, 52);
+        }
+
+        void DrawControlsPage()
+        {
+            GameUi.Heading(pauseDetail, "Heading", "Controls", 26).rectTransform.Let(r => GameUi.Row(r, 40, 40, 44));
+            string[,] rows =
+            {
+                { "STICK", "Move between parts", "MOUSE", "Point at a part" },
+                { "A (HOLD)", "Use the tool: circle the stick, push up to strip", "LEFT DRAG", "Strip, hook or turn" },
+                { "Y / RB", "Next tool", "1 – 4", "Pick a tool" },
+                { "LB", "Previous tool", "WHEEL", "Zoom" },
+                { "X", "Turn the meter dial", "CLICK METER", "Turn the dial" },
+                { "B", "Back, put the tool down", "RIGHT CLICK", "Back" },
+                { "START / B", "Pause", "ESC", "Pause" },
+                { "HOLD A", "Skip a replayed scene", "HOLD SPACE", "Skip a replayed scene" },
+            };
+            DetailText("Pad", "CONTROLLER", 15, GameUi.Accent, 92, 22, FontStyle.Bold);
+            var mouseHeading = GameUi.Label(pauseDetail, "Mouse heading", "MOUSE AND KEYBOARD", 15, GameUi.Accent, FontStyle.Bold, TextAnchor.UpperLeft);
+            GameUi.TopLeft(mouseHeading.rectTransform, 400, 92, 280, 22);
+            for (int i = 0; i < rows.GetLength(0); i++)
+            {
+                float y = 126 + i * 66;
+                KeyChip(rows[i, 0], 44, y);
+                var what = GameUi.Label(pauseDetail, "Action", rows[i, 1], 15, GameUi.Text, FontStyle.Normal, TextAnchor.UpperLeft);
+                GameUi.TopLeft(what.rectTransform, 44, y + 30, 320, 34);
+                KeyChip(rows[i, 2], 400, y);
+                var mouse = GameUi.Label(pauseDetail, "Action", rows[i, 3], 15, GameUi.Text, FontStyle.Normal, TextAnchor.UpperLeft);
+                GameUi.TopLeft(mouse.rectTransform, 400, y + 30, 280, 34);
+            }
+        }
+
+        void KeyChip(string key, float x, float y)
+        {
+            var chip = GameUi.Pill(pauseDetail, "Key " + key, GameUi.Inset, GameUi.Border);
+            GameUi.TopLeft(chip.rectTransform, x, y, Mathf.Max(48, key.Length * 11 + 24), 26);
+            var label = GameUi.Label(chip.rectTransform, "Key", key, 14, GameUi.AccentHover, FontStyle.Bold, TextAnchor.MiddleCenter);
+            GameUi.Stretch(label.rectTransform);
+        }
+
+        void DrawSettingsPage()
+        {
+            GameUi.Heading(pauseDetail, "Heading", "Settings", 26).rectTransform.Let(r => GameUi.Row(r, 40, 40, 44));
+            Stepper("Volume", 110, () => GameSettings.Volume, v => GameSettings.Volume = v);
+            Stepper("Room sound", 196, () => GameSettings.Ambience, v => GameSettings.Ambience = v);
+            Toggle("Menu sounds", 282, () => GameSettings.MenuSounds, v => GameSettings.MenuSounds = v);
+            Toggle("Camera shake", 368, () => GameSettings.CameraShake, v => GameSettings.CameraShake = v);
+            DetailText("Note", "Settings are kept on this device.", 16, GameUi.TextDim, 470, 30);
+        }
+
+        void Stepper(string name, float y, Func<int> read, Action<int> write)
+        {
+            var label = GameUi.Label(pauseDetail, name, name.ToUpperInvariant(), 18, GameUi.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
+            GameUi.TopLeft(label.rectTransform, 44, y, 250, 58);
+            var value = GameUi.Label(pauseDetail, name + " value", "", 24, GameUi.Accent, FontStyle.Bold, TextAnchor.MiddleCenter);
+            GameUi.TopLeft(value.rectTransform, 452, y, 104, 58);
+            var bar = GameUi.Bar(pauseDetail, name + " level", GameUi.Accent, 10);
+            GameUi.TopLeft(bar.Rect, 300, y + 24, 80, 10);
+            void Show() { value.text = (read() * 10) + "%"; bar.Value = read() / (float)GameSettings.Steps; }
+            var less = GameUi.Button(pauseDetail, name + " down", () => { write(read() - 1); Show(); }, GameButtonKind.Secondary, 26);
+            less.GetComponentInChildren<Text>().text = "–";
+            GameUi.TopLeft((RectTransform)less.transform, 390, y + 4, 58, 50);
+            var more = GameUi.Button(pauseDetail, name + " up", () => { write(read() + 1); Show(); }, GameButtonKind.Secondary, 26);
+            more.GetComponentInChildren<Text>().text = "+";
+            GameUi.TopLeft((RectTransform)more.transform, 560, y + 4, 58, 50);
+            Show();
+        }
+
+        void Toggle(string name, float y, Func<bool> read, Action<bool> write)
+        {
+            var label = GameUi.Label(pauseDetail, name, name.ToUpperInvariant(), 18, GameUi.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
+            GameUi.TopLeft(label.rectTransform, 44, y, 300, 58);
+            Button button = null;
+            button = GameUi.Button(pauseDetail, name + " switch", () =>
+            {
+                write(!read());
+                button.GetComponentInChildren<Text>().text = read() ? "ON" : "OFF";
+            }, GameButtonKind.Secondary, 20);
+            button.GetComponentInChildren<Text>().text = read() ? "ON" : "OFF";
+            GameUi.TopLeft((RectTransform)button.transform, 390, y + 4, 228, 50);
+        }
+
+        void DrawConfirmPage()
+        {
+            GameUi.Heading(pauseDetail, "Heading", confirmTitle, 30, GameUi.Text).rectTransform.Let(r => GameUi.Row(r, 60, 46, 44));
+            DetailText("Body", confirmBody, 20, GameUi.TextDim, 124, 90);
+            var confirm = GameUi.Button(pauseDetail, confirmLabel, () => { var act = confirmAction; confirmAction = null; act?.Invoke(); }, GameButtonKind.Danger, 22);
+            GameUi.TopLeft((RectTransform)confirm.transform, 44, 240, 300, 64);
+            var cancel = GameUi.Button(pauseDetail, "Cancel", () => ShowPausePage("main"), GameButtonKind.Secondary, 22);
+            GameUi.TopLeft((RectTransform)cancel.transform, 364, 240, 300, 64);
+        }
+    }
+
+    static class RectExtensions
+    {
+        /// <summary>Applies a layout call inline, so a builder line stays one line.</summary>
+        public static void Let(this RectTransform rect, Action<RectTransform> apply) => apply(rect);
+    }
+}

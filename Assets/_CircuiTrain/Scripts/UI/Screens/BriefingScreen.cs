@@ -114,6 +114,13 @@ namespace CircuiTrain.UI.Screens
             ClearRows();
         }
 
+        /// <inheritdoc />
+        public override Selectable DefaultSelection =>
+            startMissionButton != null && startMissionButton.IsInteractable() ? startMissionButton : backButton;
+
+        /// <inheritdoc />
+        public override void OnPadBack() => OnBackPressed();
+
         /// <summary>Back button — returns to Mission Select without starting anything, reopening the
         /// location popup this mission was picked from when one is known.</summary>
         public void OnBackPressed()
@@ -142,7 +149,7 @@ namespace CircuiTrain.UI.Screens
                 if (Progress.GetLockState(activeMissionId) == MissionLockState.Locked) return;
                 try { Services.Training.Training.SelectMission(activeMissionId); }
                 catch(InvalidOperationException ex) { if(briefingBodyText!=null) briefingBodyText.text=ex.Message; return; }
-                // Enter preparation first. Only the workflow's Ready action starts scoring.
+                // Enter the workshop opening first. Its Ready action creates the attempt.
                 Flow.GoTo(ScreenId.Training, ScreenContext.ForMission(activeMissionId, activeLocationId));
                 return;
             }
@@ -195,8 +202,22 @@ namespace CircuiTrain.UI.Screens
             SetText(hazardAllowanceText, mission.MaxAllowedHazardIncidents == 0
                 ? "Safety: zero live-hazard incidents permitted"
                 : $"Safety: up to {mission.MaxAllowedHazardIncidents} live-hazard incident(s) permitted");
-            if (Services.Training != null)
-                SetText(hazardAllowanceText, "Disconnected selection trainer. Quiz errors affect rubric items; no quiz safety auto-fail.");
+            if (Services.Training != null) {
+                bool introduction=missionId.EndsWith("-INTRO-01",StringComparison.Ordinal);
+                bool shortChallenge=missionId=="HUB-SHORT-01";
+                bool guided=missionId=="HUB-BASICS-01" || missionId=="HUB-CONNECT-01";
+                bool boss=missionId=="HUB-MADAME-01" || missionId=="HUB-MADAME-02";
+                SetText(timeLimitText, guided ? "Guided lesson · not scored":boss ? "Boss mission · HP is your score · pass at 60":introduction ? "Guided practice · unscored":shortChallenge ? "Final workshop challenge · untimed":"Workshop mission · untimed");
+                SetText(hazardAllowanceText, missionId=="HUB-BASICS-01" ? "Ohmar shows each tool on the 230 V trainer board, then you use it."
+                    : missionId=="HUB-CONNECT-01" ? "Wire the lamp with Ohmar, then see what one bad connection does."
+                    : missionId=="HUB-MADAME-01" ? "No help. Every mistake costs HP; below 60 is Game Over."
+                    : missionId=="HUB-MADAME-02" ? "More than one fault, and only the meter tells them apart."
+                    : introduction ? "Watch Ohmar, then try each action.":shortChallenge ? "Disconnect, repair and check before restoring the simulated supply.":"Check the completed circuit before switching on.");
+                if(startMissionButton!=null) SetText(startMissionButton.GetComponentInChildren<Text>(),guided ? "Start lesson":introduction ? "Start introduction":"Start mission");
+                // Missions carry no difficulty rating any more; the boss panel shows the boss or nothing.
+                ShowDifficulty(false);
+                ShowBossPreview(boss ? mission.BossDisplayName : null, missionId);
+            }
 
             TintStars(difficultyStars, mission.DifficultyStars);
 
@@ -211,6 +232,8 @@ namespace CircuiTrain.UI.Screens
             {
                 return;
             }
+
+            UseRectMask(objectiveList);
 
             for (int i = 0; i < objectives.Count; i++)
             {
@@ -258,6 +281,97 @@ namespace CircuiTrain.UI.Screens
             if (startMissionButton != null)
             {
                 startMissionButton.interactable = interactable;
+            }
+        }
+
+        /// <summary>
+        /// The objective list's scroll viewport clips with a stencil Mask whose image is almost
+        /// fully transparent; Unity culls that image, so the mask writes nothing and hides every
+        /// row. A RectMask2D clips the same rectangle without depending on the image.
+        /// </summary>
+        private void UseRectMask(Transform list)
+        {
+            for (var node = list; node != null && node != transform; node = node.parent)
+            {
+                var mask = node.GetComponent<Mask>();
+                if (mask == null || !mask.enabled)
+                {
+                    continue;
+                }
+
+                if (node.GetComponent<RectMask2D>() == null)
+                {
+                    node.gameObject.AddComponent<RectMask2D>();
+                }
+
+                mask.enabled = false;
+            }
+        }
+
+        private void ShowDifficulty(bool visible)
+        {
+            if (difficultyStars != null)
+            {
+                foreach (var star in difficultyStars)
+                {
+                    if (star != null) star.gameObject.SetActive(visible);
+                }
+            }
+
+            foreach (var text in GetComponentsInChildren<Text>(true))
+            {
+                if (text.name == "DifficultyLabel") text.gameObject.SetActive(visible);
+            }
+        }
+
+        /// <summary>
+        /// The boss panel: the boss's picture when one has been rendered into Resources/MissionArt,
+        /// otherwise the boss's name. Missions without a boss hide it.
+        /// </summary>
+        private void ShowBossPreview(string bossName, string missionId)
+        {
+            Transform frame = null;
+            foreach (var rect in GetComponentsInChildren<RectTransform>(true))
+            {
+                if (rect.name == "BossPreviewFrame") { frame = rect; break; }
+            }
+
+            if (frame == null)
+            {
+                return;
+            }
+
+            frame.gameObject.SetActive(!string.IsNullOrEmpty(bossName));
+            if (string.IsNullOrEmpty(bossName))
+            {
+                return;
+            }
+
+            var art = Resources.Load<Sprite>("MissionArt/" + missionId);
+            var picture = frame.Find("Boss art")?.GetComponent<Image>();
+            if (picture == null && art != null)
+            {
+                var go = new GameObject("Boss art", typeof(RectTransform), typeof(Image));
+                go.transform.SetParent(frame, false);
+                var rect = (RectTransform)go.transform;
+                rect.anchorMin = Vector2.zero;
+                rect.anchorMax = Vector2.one;
+                rect.offsetMin = rect.offsetMax = Vector2.zero;
+                picture = go.GetComponent<Image>();
+                picture.raycastTarget = false;
+                picture.preserveAspect = true;
+            }
+
+            if (picture != null)
+            {
+                picture.sprite = art;
+                picture.enabled = art != null;
+            }
+
+            foreach (var caption in frame.GetComponentsInChildren<Text>(true))
+            {
+                caption.text = bossName.ToUpperInvariant();
+                caption.gameObject.SetActive(art == null);
             }
         }
 

@@ -51,11 +51,12 @@ namespace CircuiTrain.EditorTools
                 kit = ScriptableObject.CreateInstance<UiSoundKit>();
             }
 
-            kit.Hover = LoadBank(UiFolder, "rollover", 1, 6);
-            kit.Press = LoadBank(UiFolder, "click", 1, 5);
-            kit.Toggle = LoadBank(InterfaceFolder, "switch_", 1, 7, 3);
-            kit.Confirm = LoadBank(InterfaceFolder, "confirmation_", 1, 4, 3);
-            kit.Error = LoadBank(InterfaceFolder, "error_", 1, 8, 3);
+            kit.Hover = LoadBank(UiFolder, "rollover", 1, 1);
+            kit.Press = LoadBank(UiFolder, "click", 1, 1);
+            kit.Toggle = LoadBank(InterfaceFolder, "switch_", 1, 1, 3);
+            kit.Confirm = LoadBank(InterfaceFolder, "confirmation_", 1, 1, 3);
+            kit.Error = LoadBank(InterfaceFolder, "error_", 1, 1, 3);
+            kit.PitchJitter = 0f;
 
             if (isNew)
             {
@@ -92,7 +93,7 @@ namespace CircuiTrain.EditorTools
                 var clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
                 if (clip == null)
                 {
-                    Debug.LogWarning($"[UiSoundKitBuilder] Missing clip '{path}' — that variant will not play.");
+                    Debug.LogWarning($"[UiSoundKitBuilder] Missing clip '{path}' — that UI type will be silent.");
                     continue;
                 }
 

@@ -1,0 +1,295 @@
+using System.Linq;
+using CircuiTrain.UI.Style;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace CircuiTrain.Training
+{
+    /// <summary>
+    /// Location 1 on the wiring board: Tool basics, First connection, Madame Short and her
+    /// revenge. Bosses show only the two health bars; Ohmar speaks only in the guided missions.
+    /// </summary>
+    public sealed partial class MainWorkshopExperience
+    {
+        MainBoardStation boardStation;
+        MainBoardCinematic boardCinematic;
+        Image damageFlash;
+        string boardAssessmentId="", boardCinematicShown="";
+        float boardResultAt=-1, damageAlpha;
+        int lastBoardMistakes=-1, lastBoardMilestones=-1;
+        bool boardStartReady;
+        Vector3 lastBoardEffect;
+        public MainBoardStation BoardStation => boardStation;
+        public MainBoardCinematic BoardCinematic => boardCinematic;
+        public bool BoardResultReady => session.Stage==TrainingStage.Result && !boardCinematic.Active && boardResultAt<0;
+        static readonly string[] BoardSymbolLines={
+            "Supply: a circle with a wave. That's 230 V AC from the panel. L is live, N is neutral.",
+            "Switch: a break in the line. Flipping it opens or closes the path to the lamp.",
+            "Lamp: a circle with a cross. It lights when current flows through it.",
+            "Wire: lines join the parts. Red is line, yellow is the switch leg, white is the return."
+        };
+        static readonly string[] BoardPartNames={"supply","switch","lamp","wire"};
+        static readonly string[] BasicsIntroLines={
+            "Wire stripper. It cuts the insulation and pulls it off, so bare copper can touch the screw. About 2 cm is right.",
+            "Lineman's pliers. They bend the bare copper into a hook around the screw, always clockwise.",
+            "Insulated screwdriver. It tightens the screw down on the hook so the wire cannot come loose.",
+            "Multimeter. On Ω it tells you the circuit is complete before any power goes on."
+        };
+        static readonly string[] BasicsWatchLines={
+            "Watch. I grip my wire end and pull about 2 cm of insulation off.",
+            "Watch. I circle the screw with the pliers so the copper hooks clockwise.",
+            "Watch. One full turn clockwise and the screw holds the hook tight.",
+            "Watch. Dial to Ω, black probe on N, red probe on L. About 176 Ω is the lamp: the circuit is complete."
+        };
+        int BasicsNumber => Mathf.Clamp(session.BasicsLesson.Lesson,0,3)+1;
+        // Confirmations and warnings appear beside the work itself; this line keeps the controls.
+        string BoardHint => boardStation.ControlsHint;
+
+        void BuildBoardPresentation(Bounds bench)
+        {
+            boardStation=gameObject.AddComponent<MainBoardStation>();
+            boardStation.Initialize(session,roomCamera,focusRig,tools,bench,transform,practice);
+            boardStation.Changed+=()=>dirty=true;
+            boardStation.EffectPlayed+=(effect,at)=>lastBoardEffect=at;
+            boardCinematic=gameObject.AddComponent<MainBoardCinematic>();
+            boardCinematic.Initialize(boardStation,roomCamera,focusRig,operationCamera,practice,madameShort!=null ? madameShort.transform:null,bossPerformance);
+            if(madameShort!=null) { bossEffects=MadameShortEffects.Create(transform,madameShort,madameShort.layer); boardCinematic.SetBossEffects(bossEffects); }
+            if(portraitModel!=null) { portraitEffects=MadameShortEffects.Create(transform,portraitModel,31); portraitEffects.Crackled+=()=>portraitFlash=1; }
+            var flash=Rect("Damage flash",missionSafeArea); flash.SetAsFirstSibling();
+            flash.anchorMin=Vector2.zero; flash.anchorMax=Vector2.one; flash.offsetMin=flash.offsetMax=Vector2.zero;
+            damageFlash=flash.gameObject.AddComponent<Image>(); damageFlash.color=new Color(.85f,.05f,.03f,0); damageFlash.raycastTarget=false;
+        }
+
+        void SyncBoardPresentation()
+        {
+            boardStation.Sync();
+            if(!session.IsBoardCampaign) return;
+            bool boss=session.IsBoardBoss;
+            // Once she has fallen and vanished, she stays gone on the result screen.
+            if(madameShort!=null) madameShort.SetActive(boss && !(session.Stage==TrainingStage.Result && boardCinematic.BossGone));
+            if(session.Stage==TrainingStage.Assessment && session.Snapshot!=null) boardAssessmentId=session.Snapshot.id;
+            if(session.Stage==TrainingStage.Ready) { lastBoardMistakes=lastBoardMilestones=-1; }
+            if(boss && session.Stage==TrainingStage.Ready && !boardCinematic.Active) {
+                boardCinematic.ResetBossPose();
+                bossPerformance?.SetHealth(1); portraitPerformance?.SetHealth(1);
+                bossPerformance?.SetPresentation(BossReaction.Idle); portraitPerformance?.SetPresentation(BossReaction.Idle);
+            }
+            var result=session.Result;
+            if(boss && session.Stage==TrainingStage.Result && result!=null && result.id==boardAssessmentId && result.id!=boardCinematicShown && result.IsValid
+                && (result.outcome==AttemptOutcome.Passed || result.failedGates.Any(g=>g.id=="BOARD-HP")))
+                boardResultAt=Time.unscaledTime+(result.outcome==AttemptOutcome.Passed ? 1.1f:.9f);
+            if(session.IsConnectMission && session.Stage==TrainingStage.BoardDemonstration && !boardCinematic.Active)
+                boardCinematic.PlayShortDemo(()=>Command(session.BoardDemonstrationCompleted));
+            ApplyBoardHud();
+        }
+        /// <summary>After her defeat she is gone: the character is put away, not just drawn invisible.</summary>
+        void HideDefeatedBoss()
+        {
+            if(madameShort!=null && madameShort.activeSelf && session.IsBoardBoss && session.Stage==TrainingStage.Result && boardCinematic.BossGone && !boardCinematic.Active)
+                madameShort.SetActive(false);
+        }
+        void ApplyBoardHud()
+        {
+            if(!session.IsBoardCampaign) return;
+            HideDefeatedBoss();
+            bool cinematicPlaying=boardCinematic.Active;
+            bool fight=session.IsBoardBoss && session.Stage==TrainingStage.Assessment && !cinematicPlaying;
+            bool paused=session.Paused && session.Stage!=TrainingStage.Result;
+            playerStatus.gameObject.SetActive(fight); bossStatus.gameObject.SetActive(fight); portraitPanel.gameObject.SetActive(fight);
+            if(portraitCamera!=null) portraitCamera.enabled=fight && !paused;
+            if(portraitModel!=null) portraitModel.SetActive(fight);
+            if(bossEffects!=null) bossEffects.Ambient=fight && !paused;
+            if(portraitEffects!=null) portraitEffects.Ambient=fight && !paused;
+            if(fight) AnimatePortraitBackdrop();
+            caption.gameObject.SetActive(!session.IsBoardBoss);
+            bool symbols=session.IsConnectMission && (session.Stage==TrainingStage.BoardSymbolTeaching || session.Stage==TrainingStage.BoardSymbolPractice || session.Stage==TrainingStage.BoardGuided);
+            if(BoardAssessment.IsLocationOne(session.MissionId) && !session.IsBasicsMission) diagramPanel.gameObject.SetActive(symbols && !cinematicPlaying);
+            diagram.AcSupply=session.IsBoardMission;
+            // A boss fight shows no instruction panel; the end screens have their own card.
+            dialogue.gameObject.SetActive(!(fight && !session.SavePending) && !ResultsCardVisible);
+            missionSafeArea.gameObject.SetActive(!cinematicPlaying);
+        }
+
+        void UpdateBoardPresentation()
+        {
+            if(!session.IsBoardCampaign) return;
+            ApplyBoardHud();
+            // Start buttons unlock after a beat, so a double click cannot skip Ohmar's welcome.
+            bool startReady=stageElapsed>=1f;
+            if(startReady!=boardStartReady) { boardStartReady=startReady; dirty=true; }
+            damageAlpha=Mathf.MoveTowards(damageAlpha,0,Time.unscaledDeltaTime*1.6f);
+            damageFlash.color=new Color(.85f,.05f,.03f,damageAlpha*.38f);
+            if(boardCinematic.Active) {
+                // The first time through, cinematics play in full; replays can hold to skip.
+                boardCinematic.SkipAllowed=ReplayingMission;
+                return;
+            }
+            if(boardResultAt>=0 && Time.unscaledTime>=boardResultAt) {
+                boardResultAt=-1; var result=session.Result;
+                if(result!=null && session.Stage==TrainingStage.Result) {
+                    boardCinematicShown=result.id;
+                    if(result.outcome==AttemptOutcome.Passed) boardCinematic.PlayVictory(()=> { HideDefeatedBoss(); dirty=true; });
+                    else boardCinematic.PlayGameOver(lastBoardEffect==Vector3.zero ? boardStation.Board.BulbPosition:lastBoardEffect,()=>dirty=true);
+                }
+                dirty=true;
+            }
+            if(session.IsBasicsMission) {
+                // Meet the tool, then Ohmar shows it on his end, then it is the learner's turn.
+                if(session.Stage==TrainingStage.BasicsTeaching && !session.Paused && stageElapsed>=4.5f) Command(session.BeginBasicsDemonstration);
+                else if(session.Stage==TrainingStage.BasicsDemonstration && !boardStation.BasicsDemoPlaying && !session.Paused)
+                    boardStation.PlayBasicsDemo(session.BasicsLesson.Lesson,()=>Command(session.BasicsDemonstrationCompleted));
+                if(session.Stage==TrainingStage.BasicsPractice && line.text!=boardStation.GuideLine) dirty=true;
+                if(feedback.text!=BoardHint && string.IsNullOrEmpty(error)) dirty=true;
+            }
+            if(session.IsConnectMission) {
+                int index=Mathf.Clamp(session.BoardSymbolIndex,0,3);
+                bool show=session.Stage==TrainingStage.BoardSymbolTeaching, pick=session.Stage==TrainingStage.BoardSymbolPractice;
+                diagram.Highlight(show || pick ? index:-1);
+                diagramTitle.text=show || pick ? BoardPartNames[index].ToUpperInvariant()+" SYMBOL":"SUPPLY → SWITCH → LAMP";
+                if(show) {
+                    boardStation.ShowSymbol(index,true);
+                    if(!session.Paused && stageElapsed>=6.5f) Command(session.BoardSymbolDemonstrated);
+                } else if(pick) {
+                    boardStation.ShowSymbol(-1,false);
+                    boardStation.HandleSymbolInput(part=> {
+                        bool accepted=session.ConfirmBoardSymbol(part);
+                        WorkshopSoundPlayer.Play(accepted ? WorkshopCue.Done:WorkshopCue.Error);
+                        if(!accepted) sessionFeedback="That's the "+BoardPartNames[part]+". Find the "+BoardPartNames[index]+".";
+                        dirty=true;
+                    });
+                }
+                if(feedback.text!=BoardHint && string.IsNullOrEmpty(error) && session.Stage!=TrainingStage.BoardSymbolPractice) dirty=true;
+                if(session.Stage==TrainingStage.BoardGuided || session.Stage==TrainingStage.BoardGuidedFix) { if(line.text!=boardStation.GuideLine) dirty=true; }
+            }
+            if(session.IsBoardBoss && (session.Stage==TrainingStage.Assessment || session.Stage==TrainingStage.Result)) {
+                var state=boardStation.State; if(state==null) return;
+                playerLabel.text="YOUR HP"; playerValue.text=state.HP.ToString();
+                playerHealth.rectTransform.anchorMax=new Vector2(state.HP01,1);
+                playerHealth.color=GameUi.IntegrityColour(state.HP01); playerValue.color=playerHealth.color;
+                bossLabel.text="MADAME SHORT"; bossValue.text=Mathf.RoundToInt(state.BossHealth01*100)+"%";
+                bossHealth.rectTransform.anchorMax=new Vector2(state.BossHealth01,1);
+                bossPerformance?.SetHealth(state.BossHealth01); portraitPerformance?.SetHealth(state.BossHealth01);
+                int mistakes=state.Mistakes.Count, milestones=state.MilestonesReached;
+                if(lastBoardMistakes>=0 && mistakes>lastBoardMistakes) {
+                    var mistake=state.Mistakes[mistakes-1];
+                    damageAlpha=mistake.Severity==MistakeSeverity.Dangerous ? 1:.55f;
+                    Notice("−"+mistake.Cost+" HP · "+BoardMistake.Describe(mistake.Kind));
+                    React(BossReaction.Laugh);
+                } else if(lastBoardMilestones>=0 && milestones>lastBoardMilestones && !state.Complete) React(BossReaction.Hurt);
+                lastBoardMistakes=mistakes; lastBoardMilestones=milestones;
+            }
+        }
+
+        bool DrawBoardControls()
+        {
+            if(boardCinematic.Active) { HideResults(); Say(""); return true; }
+            var stage=session.Stage;
+            if(stage!=TrainingStage.Result && stage!=TrainingStage.IntroductionComplete) HideResults();
+            if(session.IsBasicsMission) {
+                int index=Mathf.Clamp(session.BasicsLesson.Lesson,0,3);
+                string tool=BoardBasicsProgress.Names[index].ToUpperInvariant();
+                switch(stage) {
+                    case TrainingStage.Orientation:
+                        speaker.text="MANONG OHMAR";
+                        Say("This is the trainer board we wire on. The breaker is off and I proved it dead, so it is safe. Meet your four tools: watch me use each one, then you try.");
+                        Button("Start",session.OrientationCompleted).interactable=stageElapsed>=1f; return true;
+                    case TrainingStage.BasicsTeaching: speaker.text="MANONG OHMAR · "+tool; Say(BasicsIntroLines[index]); return true;
+                    case TrainingStage.BasicsDemonstration: speaker.text="WATCH OHMAR · "+tool; Say(BasicsWatchLines[index]); return true;
+                    case TrainingStage.BasicsPractice: speaker.text="YOUR TURN · "+tool; Say(boardStation.GuideLine); return true;
+                    case TrainingStage.IntroductionComplete:
+                        speaker.text="TOOL BASICS COMPLETE"; Say("");
+                        ShowLessonResults(); return true;
+                }
+                return true;
+            }
+            if(session.IsConnectMission) {
+                int index=Mathf.Clamp(session.BoardSymbolIndex,0,3);
+                switch(stage) {
+                    case TrainingStage.Orientation:
+                        speaker.text="MANONG OHMAR";
+                        Say("This is a 230 V trainer board, like the ones at TESDA. Learn its parts, then we wire the lamp together.");
+                        Button("Start",session.OrientationCompleted).interactable=stageElapsed>=1f; return true;
+                    case TrainingStage.BoardSymbolTeaching:
+                        speaker.text="MANONG OHMAR · SYMBOL "+(index+1)+" OF 4"; Say(BoardSymbolLines[index]); return true;
+                    case TrainingStage.BoardSymbolPractice:
+                        speaker.text="YOUR TURN · FIND THE PART"; Say("Find the "+BoardPartNames[index]+" on the board and click it."); return true;
+                    case TrainingStage.BoardGuided: case TrainingStage.BoardGuidedFix:
+                        speaker.text=stage==TrainingStage.BoardGuidedFix ? "MANONG OHMAR · FIX IT":"MANONG OHMAR · WIRE THE LAMP";
+                        Say(boardStation.GuideLine); return true;
+                    case TrainingStage.BoardDemonstration: Say(""); return true;
+                    case TrainingStage.IntroductionComplete:
+                        speaker.text="FIRST CONNECTION COMPLETE"; Say("");
+                        ShowLessonResults(); return true;
+                }
+                return true;
+            }
+            if(session.IsBoardBoss) {
+                bool revenge=session.MissionId==BoardAssessment.RevengeMissionId;
+                switch(stage) {
+                    case TrainingStage.Ready:
+                        speaker.text="MANONG OHMAR";
+                        Say(revenge ? "She's back, and she hid more than one fault. Every mistake costs HP. Under 60, you start over."
+                            :"Madame Short got into the trainer board. No help from me this time. Make it safe, fix it, light the lamp.");
+                        Button("Start",StartBoardBoss);
+                        Button("Back to missions",()=>MissionsRequested?.Invoke()); return true;
+                    case TrainingStage.Assessment: Say(""); return true;
+                    case TrainingStage.Result:
+                        if(boardResultAt>=0) { HideResults(); Say(""); return true; }
+                        Say(""); ShowBossResults(); return true;
+                }
+            }
+            return false;
+        }
+
+        void StartBoardBoss()
+        {
+            if(boardCinematic.Active) return;
+            if(session.Stage==TrainingStage.Result) session.SelectMission(session.MissionId);
+            boardStation.ResetPresentation();
+            lastBoardMistakes=lastBoardMilestones=-1; boardResultAt=-1;
+            boardCinematic.PlayEntrance(session.MissionId==BoardAssessment.RevengeMissionId,()=>Command(session.Begin));
+            dirty=true;
+        }
+
+        string BoardMissionTitle => session.MissionId==BoardAssessment.BasicsMissionId ? "MISSION 1 · TOOL BASICS"
+            : session.MissionId==BoardAssessment.ConnectMissionId ? "MISSION 2 · FIRST CONNECTION"
+            : session.MissionId==BoardAssessment.MadameMissionId ? "MISSION 3 · MADAME SHORT":"MISSION 4 · MADAME SHORT'S REVENGE";
+        string BoardMissionPhase => session.SavePending ? "SAVING RESULT":session.Paused && session.Stage==TrainingStage.Assessment ? "PAUSED":session.Stage switch {
+            TrainingStage.Orientation => "MANONG OHMAR · THE JOB",
+            TrainingStage.Teaching => "MEET THE TOOL · TOOL "+(Mathf.Clamp(session.Lesson,0,3)+1)+" OF 4",
+            TrainingStage.Demonstration => "WATCH · TOOL "+(Mathf.Clamp(session.Lesson,0,3)+1)+" OF 4",
+            TrainingStage.Practice => "YOUR TURN · TOOL "+(Mathf.Clamp(session.Lesson,0,3)+1)+" OF 4",
+            TrainingStage.BasicsTeaching => "MEET THE TOOL · TOOL "+BasicsNumber+" OF 4",
+            TrainingStage.BasicsDemonstration => "WATCH · TOOL "+BasicsNumber+" OF 4",
+            TrainingStage.BasicsPractice => (session.ReplayingBasics ? "PRACTICE · TOOL ":"YOUR TURN · TOOL ")+BasicsNumber+" OF 4",
+            TrainingStage.BoardSymbolTeaching => "WATCH · SYMBOL "+(session.BoardSymbolIndex+1)+" OF 4",
+            TrainingStage.BoardSymbolPractice => "YOUR TURN · SYMBOL "+(session.BoardSymbolIndex+1)+" OF 4",
+            TrainingStage.BoardGuided => "WIRE THE LAMP WITH OHMAR",
+            TrainingStage.BoardDemonstration => "WATCH · A SHORT CIRCUIT",
+            TrainingStage.BoardGuidedFix => "FIX THE BAD CONNECTION",
+            TrainingStage.IntroductionComplete => "MISSION COMPLETE",
+            TrainingStage.Ready => "READY",
+            TrainingStage.Assessment => "NO HELP · YOU'RE ON YOUR OWN",
+            TrainingStage.Result => "SAVED RESULT",
+            _ => "" };
+        bool AnnounceBoardTransition(bool missionChanged)
+        {
+            if(!session.IsBoardCampaign || !BoardAssessment.IsLocationOne(session.MissionId)) return false;
+            if(missionChanged && (session.Stage==TrainingStage.Orientation || session.Stage==TrainingStage.Ready)) {
+                Notice(session.IsBoardBoss ? "BOSS MISSION":"NEW MISSION"); WorkshopSoundPlayer.Play(WorkshopCue.MissionStart);
+            } else if(session.Stage==TrainingStage.IntroductionComplete && announcedStage!=session.Stage) {
+                Notice("MISSION COMPLETE · NEXT MISSION UNLOCKED"); WorkshopSoundPlayer.Play(WorkshopCue.MissionEnd);
+            } else if(session.Stage==TrainingStage.BoardGuidedFix && announcedStage==TrainingStage.BoardDemonstration) {
+                Notice("YOUR TURN · MAKE IT SAFE AND FIX IT"); WorkshopSoundPlayer.Play(WorkshopCue.MissionStart);
+            } else if(session.Stage==TrainingStage.Assessment && announcedStage!=TrainingStage.Assessment) {
+                Notice("NO HELP THIS TIME · GOOD LUCK"); WorkshopSoundPlayer.Play(WorkshopCue.MissionStart);
+            } else if(session.Stage==TrainingStage.Result && session.Result!=null && session.Result.id!=announcedResult) {
+                announcedResult=session.Result.id;
+                WorkshopSoundPlayer.Play(session.Result.outcome==AttemptOutcome.Passed ? WorkshopCue.MissionEnd:WorkshopCue.Error);
+            }
+            announcedStage=session.Stage; announcedMission=session.MissionId;
+            return true;
+        }
+    }
+}

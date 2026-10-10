@@ -16,6 +16,7 @@ namespace CircuiTrain.EditorTools
             var session=room.Session;
             Check(session.IsLampMission && session.Stage==TrainingStage.Ready,"M2 opens the single bulb task without condition-choice menus");
             RoomClick("Build the lamp"); yield return null;
+            Check(room.MissionTitle=="MISSION 2 · LIGHT THE BULB" && room.MissionToast=="MISSION STARTED" && room.InstructionRole=="LAMP TASK","Lamp starts with its mission title, notice and practical task role");
             for(float until=Time.realtimeSinceStartup+1.3f;Time.realtimeSinceStartup<until;) yield return null;
             CheckLampControls(room);
             CheckPermanentMeterLeads(room);
@@ -56,6 +57,8 @@ namespace CircuiTrain.EditorTools
             Check(session.Stage==TrainingStage.Result && session.Result.outcome==AttemptOutcome.Passed && session.Result.score<100 &&
                 session.LampState.Lit && room.PracticeController.LampIsLit,
                 "The physical switch lights the completed bulb and saves the actual corrected assessment score");
+            for(float until=Time.realtimeSinceStartup+1.3f;Time.realtimeSinceStartup<until;) yield return null;
+            CheckVisibleWorkTarget(room,HardwareTransform(room,"Lamp bulb").position,"Completed bulb above the saved result");
             ScreenCapture.CaptureScreenshot("Docs/Validation/MainLampLit.png"); yield return null;
             CheckPermanentMeterLeads(room);
             CheckRockerSwitch(room);
@@ -63,7 +66,8 @@ namespace CircuiTrain.EditorTools
             detail=CaptureHardwareView(room,room.PracticeController.LampSwitchPosition,
                 new Vector3(.055f,.09f,-.055f),"MainHardwareRockerOn"); while(detail.MoveNext()) yield return null;
             CheckCompactMainResult(room,true);
-            Check(!room.GetComponentsInChildren<Text>().Any(t=>t.text.Contains("/ 100")),"The default lamp result shows brief competency feedback without a numeric score panel");
+            Check(room.ResultScore==session.Result.score.ToString("0.#")+" / 100","The lamp result shows its saved score immediately");
+            Check(WorkshopSoundPlayer.Instance.Count(WorkshopCue.Switch)>0 && WorkshopSoundPlayer.Instance.Count(WorkshopCue.MissionEnd)>=2,"Completed M1 and lamp play their mission-end cues and the lamp switch clicks");
             RoomClick("Details"); yield return null;
             Check(room.GetComponentsInChildren<Text>().Any(t=>t.text.Contains("/ 100")),"Numeric result remains available in optional Details");
             RoomClick("Practice"); yield return null;
@@ -86,6 +90,30 @@ namespace CircuiTrain.EditorTools
             Check(session.Stage==TrainingStage.Result && session.Result.outcome==AttemptOutcome.Failed && !session.LampState.Lit,
                 "An unfinished lamp attempt saves as incomplete and cannot display a lit bulb");
             CheckCompactMainResult(room,false);
+            string savedId=session.Result.id;
+            var flow=UnityEngine.Object.FindAnyObjectByType<CircuiTrain.UI.ScreenFlowController>();
+            RoomClick("Back to missions"); yield return null;
+            while(flow.IsTransitioning) yield return null;
+            Check(flow.CurrentScreenId==CircuiTrain.UI.ScreenId.MissionSelect && !room.gameObject.activeInHierarchy,"Back to missions opens the actual mission map and hides tool controls");
+            flow.GoTo(CircuiTrain.UI.ScreenId.Training,CircuiTrain.UI.ScreenContext.ForMission(session.MissionId)); yield return null;
+            while(flow.IsTransitioning) yield return null;
+            Check(session.Stage==TrainingStage.Result && session.Result.id==savedId,"Returning from missions preserves the saved result without creating an attempt");
+            bool practiceRequired=session.NeedsRefresher;
+            RoomClick("Retry"); yield return null;
+            Check(session.Stage==(practiceRequired ? TrainingStage.Refresher:TrainingStage.Assessment),"Retry follows the existing refresher requirement without adding a new gate");
+            Check(practiceRequired ? session.Snapshot==null:session.Snapshot?.id!=savedId,"Retry starts preparation or a new attempt and preserves the earlier result");
+            if(!practiceRequired) {
+                for(float until=Time.realtimeSinceStartup+1.3f;Time.realtimeSinceStartup<until;) yield return null;
+                action=ClickLampTarget(room,3); while(action.MoveNext()) yield return null;
+                action=WaitForRoom(()=>NearPracticeTarget(room,0),6,"Retry wire did not align",()=>AimGamepad(room,0,0)); while(action.MoveNext()) yield return null;
+                action=RoomInputFor(.18f,()=>InputSystem.QueueStateEvent(gamepad,new GamepadState {rightTrigger=1})); while(action.MoveNext()) yield return null;
+                RoomClick("Pause"); yield return null;
+                RoomClick("Leave attempt"); yield return null;
+                RoomClick("Confirm leave"); yield return null;
+                Check(session.Stage==TrainingStage.Result && session.Result.outcome==AttemptOutcome.Failed && session.NeedsRefresher,"Two consecutive incomplete builds require the existing targeted refresher");
+                RoomClick("Retry"); yield return null;
+                Check(session.Stage==TrainingStage.Refresher && session.Snapshot==null,"Required Retry opens unscored lamp practice instead of bypassing the gate");
+            }
         }
         static void CheckLampControls(MainWorkshopExperience room)
         {
@@ -162,8 +190,13 @@ namespace CircuiTrain.EditorTools
                 "Main contains no floating STOP or unknown-state paper labels");
             Check(!room.GetComponentsInChildren<Transform>(true).Any(t=>t.name=="Red safety tag" || t.name=="Practice board interaction" || t.name=="Board inspection camera"),
                 "There is no red tag or interaction route on the decorative wall circuit");
-            var mock=HardwareTransform(room,"Unknown-state training mock");
-            Check(!mock.gameObject.activeInHierarchy,"The unverified item stays hidden during tool lessons and lamp work");
+            if(room.Session.IsLocationOne) {
+                Check(!room.GetComponentsInChildren<Transform>(true).Any(t=>t.name=="Unknown-state training mock"),
+                    "The retired unknown-state box is not instantiated in location one");
+            } else {
+                var mock=HardwareTransform(room,"Unknown-state training mock");
+                Check(!mock.gameObject.activeInHierarchy,"The unverified item stays hidden during tool lessons and lamp work");
+            }
             Check(!room.WorkbenchController.ContextTargets.Contains(10),"The obsolete tag is never a selectable target");
         }
         static void CheckRockerSwitch(MainWorkshopExperience room)
@@ -295,6 +328,8 @@ namespace CircuiTrain.EditorTools
                 input=RoomInputFor(.15f,()=>Press(GamepadButton.South)); while(input.MoveNext()) yield return null;
                 input=RoomInputFor(.2f,Release); while(input.MoveNext()) yield return null;
             } else {
+                input=WaitForRoom(()=>practice.LampFocusedTarget==target,3,"Pointer did not focus the visible tool/switch "+target,pointAtChoice);
+                while(input.MoveNext()) yield return null;
                 input=RoomInputFor(.15f,clickChoice); while(input.MoveNext()) yield return null;
                 input=RoomInputFor(.2f,pointAtChoice); while(input.MoveNext()) yield return null;
             }

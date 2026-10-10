@@ -17,7 +17,10 @@ namespace CircuiTrain.Training
         }
         public void SelectMission(string missionId)
         {
+            if(SelectBoardMission(missionId)) return;
+            if(SelectLocationMission(missionId)) return;
             if(missionId!=HubToolsAssessment.MissionId && missionId!=ToolSafetyAssessment.MissionId) throw new InvalidOperationException("Mission is not implemented.");
+            EndToolReview();
             if(missionId==MissionId) return;
             if(run!=null || SavePending) throw new InvalidOperationException("Finish or abandon the active attempt before changing missions.");
             if(LearnerId==null) throw new InvalidOperationException("Select a learner first.");

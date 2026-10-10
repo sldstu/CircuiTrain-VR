@@ -1,5 +1,13 @@
 # CircuiTrain character and boss asset register
 
+## Ohmar close-view revision, 2026-10-05
+
+The owner requested a more detailed mentor in the actual Main workshop. A new derivative uses the unchanged supplied `manong_ohmar.glb` (SHA-256 `32548013ddab2a84cb9f49280e2eaec87a996aacbd2a4dd457ef44b71454c96c`) rather than a replacement character design. Its three skinned LODs contain **17,984 / 5,984 / 2,784 triangles**, retain twenty body bones and Idle/Talk/Acknowledge behavior, and have no invalid normalized skin weights in Blender. Main and the existing Ohmar prefab use these meshes with the original controller, tutor placement and camera poses retained.
+
+New files live under `Art/Characters/manong_ohmar/Detailed`; the existing Mobile derivative and original GLB remain intact. Color and normal maps are 2K on desktop with 1K Android overrides (ASTC 6x6 color, ASTC 4x4 normals). The existing packed surface map remains shared. This is the Ohmar-specific presentation-budget exception recorded in GDD Section 8.1, not a change to every NPC's budget. Phone FPS, memory and thermal acceptance remain unmeasured.
+
+The reproducible script is [build_ohmar_detail.py](../Tools/CharacterPipeline/build_ohmar_detail.py), measured output is [detail report](AssetReports/manong_ohmar_detail.json), and the editable Blender file is `SourceArt/CharactersAndBosses/manong_ohmar/Detailed/ohmar_detailed.blend`. The Main polish helper swaps meshes on the existing skeleton and adds original procedural plaster color/normal maps to the walls. These plaster maps have no external image source. Source-character provenance/licensing limitations below remain unchanged.
+
 ## Hub tool continuation, 2026-09-20
 
 Six existing tool source models were audited separately in [tool source audit](AssetReports/Tools/source_audit.json). The multimeter now has a [472-triangle identification derivative](AssetReports/Tools/multimeter_derivative.json), centered at a 20 cm presentation length, with a 1K texture, URP materials and an Android ASTC override. A geometry cover hides the source's painted LCD reading. Main and both tool-development scenes use its prefab through `Training/HubToolVisuals.asset`; [Unity/Play Mode evidence](Validation/FirstMissionAssets_2026-09-20.md) covers integration. This is an identification prop, not an operational test instrument.

@@ -1,10 +1,11 @@
 ﻿<Solution>
+  <Project Path="CircuiTrain.Training.csproj" />
   <Project Path="Assembly-CSharp-Editor.csproj" />
   <Project Path="Assembly-CSharp.csproj" />
   <Project Path="Tripo3D.UnityBridge.Editor.csproj" />
-  <Project Path="Gilzoide.SqliteNet.csproj" />
   <Project Path="CircuiTrain.Training.Tests.csproj" />
+  <Project Path="Gilzoide.SqliteNet.csproj" />
   <Project Path="Gilzoide.SqliteNet.Editor.csproj" />
-  <Project Path="CircuiTrain.Training.csproj" />
+  <Project Path="CircuiTrain.Circuits.csproj" />
   <Project Path="Gilzoide.SqliteNet.Tests.Editor.csproj" />
 </Solution>

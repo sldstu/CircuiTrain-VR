@@ -1,0 +1,43 @@
+{
+  "source": "Assets\\_CircuiTrain\\Art\\Characters\\manong_ohmar\\manong_ohmar.glb",
+  "source_sha256": "32548013ddab2a84cb9f49280e2eaec87a996aacbd2a4dd457ef44b71454c96c",
+  "original_triangles": 1965366,
+  "lods": [
+    {
+      "mesh": "manong_ohmar_LOD0",
+      "triangles": 17984,
+      "vertices": 8947,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "manong_ohmar_LOD1",
+      "triangles": 5984,
+      "vertices": 2947,
+      "invalid_weights": 0
+    },
+    {
+      "mesh": "manong_ohmar_LOD2",
+      "triangles": 2784,
+      "vertices": 1347,
+      "invalid_weights": 0
+    }
+  ],
+  "bones": 20,
+  "clips": [
+    "Idle",
+    "Talk",
+    "Acknowledge"
+  ],
+  "fallback_vertices": [
+    0,
+    0,
+    0
+  ],
+  "textures": {
+    "BaseColor": "Assets\\_CircuiTrain\\Art\\Characters\\manong_ohmar\\Detailed\\manong_ohmar_BaseColor.png",
+    "ORM": "Assets\\_CircuiTrain\\Art\\Characters\\manong_ohmar\\Detailed\\manong_ohmar_ORM.png",
+    "Normal": "Assets\\_CircuiTrain\\Art\\Characters\\manong_ohmar\\Detailed\\manong_ohmar_Normal.png"
+  },
+  "output": "Assets\\_CircuiTrain\\Art\\Characters\\manong_ohmar\\Detailed\\manong_ohmar_Detailed.fbx",
+  "height_m": 1.7
+}

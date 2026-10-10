@@ -1,10 +1,12 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using CircuiTrain.Missions;
 using CircuiTrain.UI.Components;
 using CircuiTrain.UI.Data;
 using CircuiTrain.UI.Map;
+using CircuiTrain.UI.Style;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -23,7 +25,7 @@ namespace CircuiTrain.UI.Screens
     /// ratings, and difficulty still come from the providers unchanged.
     /// </para>
     /// </summary>
-    public class MissionMapScreen : UiScreen
+    public partial class MissionMapScreen : UiScreen
     {
         /// <summary>A location on the map and the modules it contains.</summary>
         [Serializable]
@@ -126,6 +128,10 @@ namespace CircuiTrain.UI.Screens
         private bool isSubscribedToProgress;
         private bool isSubscribedToMap;
 
+        /// <summary>A location opened since this learner last saw the map, held locked until its reveal.</summary>
+        private (MapLocation target, MapWorldController.NodeBinding opened, MapLocation previous)? pendingReveal;
+        private string revealingId;
+
         /// <inheritdoc />
         protected override void OnInitialize()
         {
@@ -159,12 +165,20 @@ namespace CircuiTrain.UI.Screens
         /// <inheritdoc />
         protected override void OnShow(ScreenContext context)
         {
+            // UiScreen initialization runs from ScreenFlowController.Awake. UiServices
+            // may not have resolved its interfaces yet, so catalog work belongs here.
+            FilterRetiredModules();
             SubscribeToProgress();
             SubscribeToMap();
 
             ClosePopup();
             HideLockedTooltip();
             SetFocusPanel(null);
+
+            if(Missions==null) {
+                mapWorld?.SetInteractionEnabled(false);
+                return;
+            }
 
             if (mapWorld != null)
             {
@@ -173,21 +187,43 @@ namespace CircuiTrain.UI.Screens
 
             Refresh();
 
-            // Returning from Briefing's Back button: reopen the popup the player picked this
-            // mission from, rather than leaving them on the bare map.
-            if (!string.IsNullOrEmpty(context.LocationId))
+            if (pendingReveal.HasValue)
             {
+                // A location opened since the last visit: show it opening before anything else.
+                var due = pendingReveal.Value;
+                revealingId = due.target.LocationId;
+                StartReveal(due.target, due.opened, due.previous);
+            }
+            else if (!string.IsNullOrEmpty(context.LocationId))
+            {
+                // Returning from Briefing's Back button or a mission: reopen the popup the
+                // player picked this mission from, rather than leaving them on the bare map.
                 MapLocation returningLocation = FindLocation(context.LocationId);
                 if (returningLocation != null)
                 {
                     OpenPopup(returningLocation);
                 }
             }
+            else if (PadInput.Active)
+            {
+                mapWorld.SetPadFocus(mapWorld.DefaultNode());
+            }
+        }
+
+        private void FilterRetiredModules()
+        {
+            if(Services?.Training==null || Missions==null || locations==null || Missions.GetAllModules().Count==0) return;
+            // Keep authored map art and references intact until a catalog is available.
+            foreach(var location in locations)
+                if(location!=null) location.MissionIds=(location.MissionIds ?? Array.Empty<string>()).Where(id=>Missions.GetModule(id)!=null).ToArray();
         }
 
         /// <inheritdoc />
         protected override void OnHide()
         {
+            StopReveal();
+            revealingId = null;
+            if (hintBar != null) hintBar.gameObject.SetActive(false);
             UnsubscribeFromProgress();
             UnsubscribeFromMap();
 
@@ -213,22 +249,24 @@ namespace CircuiTrain.UI.Screens
                 return;
             }
 
-            // Escape on desktop; the Android back button surfaces as the same key.
-            var keyboard = Keyboard.current;
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
-            {
-                OnBackPressed();
-            }
+            // Escape on desktop (the Android back button surfaces as the same key), B on a
+            // controller; the stick and A choose locations and missions.
+            HandleInput();
         }
 
         /// <summary>Back — closes the popup if open, otherwise returns to the Main Menu.</summary>
         public void OnBackPressed()
         {
+            if (RevealPlaying)
+            {
+                return;
+            }
+
             if (locationPopup != null && locationPopup.activeSelf)
             {
                 // Inside a module's mission list, Back steps up to the module list rather than
                 // closing the popup outright.
-                if (popupLevel == PopupLevel.Missions)
+                if (popupLevel == PopupLevel.Missions && HasMultipleModules(FindLocation(activePopupLocationId)))
                 {
                     MapLocation loc = FindLocation(activePopupLocationId);
                     if (loc != null)
@@ -264,22 +302,56 @@ namespace CircuiTrain.UI.Screens
             string nextMissionId = ResolveNextMissionId();
             var bindings = new List<MapWorldController.NodeBinding>(locations.Length);
 
-            foreach (var location in locations)
+            for (int i = 0; i < locations.Length; i++)
             {
+                var location = locations[i];
                 CountModules(location, out int total, out int unlocked, out int completed);
 
                 MapLocationNode.NodeState state =
                     total > 0 && completed == total ? MapLocationNode.NodeState.Completed :
                     unlocked > 0 ? MapLocationNode.NodeState.Available :
                     MapLocationNode.NodeState.Locked;
+                bool recommended = !string.IsNullOrEmpty(nextMissionId) && LocationContainsMission(location, nextMissionId);
+                string status = null;
+                bool soon = false;
+                if (Services.Training != null)
+                {
+                    DescribeLocation(i, location, ref state, recommended, out status, out soon);
+                }
 
                 bindings.Add(new MapWorldController.NodeBinding
                 {
                     LocationId = location.LocationId,
                     DisplayName = location.DisplayName,
                     State = state,
-                    Recommended = !string.IsNullOrEmpty(nextMissionId) && LocationContainsMission(location, nextMissionId)
+                    Recommended = recommended,
+                    Number = i + 1,
+                    Status = status,
+                    ComingSoon = soon
                 });
+            }
+
+            // A location waiting for its reveal stays locked on the map until the reveal opens it.
+            pendingReveal = null;
+            if (Services.Training != null && revealingId == null && !RevealPlaying)
+            {
+                var due = DueReveal(bindings);
+                if (due != null)
+                {
+                    int index = Array.IndexOf(locations, due);
+                    pendingReveal = (due, bindings[index], index > 0 ? locations[index - 1] : null);
+                }
+            }
+
+            string heldId = revealingId ?? pendingReveal?.target.LocationId;
+            for (int i = 0; i < bindings.Count && heldId != null; i++)
+            {
+                if (bindings[i].LocationId != heldId) continue;
+                var held = bindings[i];
+                held.State = MapLocationNode.NodeState.Locked;
+                held.Recommended = false;
+                held.Status = "Locked";
+                bindings[i] = held;
             }
 
             mapWorld.Bind(bindings);
@@ -344,7 +416,7 @@ namespace CircuiTrain.UI.Screens
             return false;
         }
 
-        /// <summary>A module is complete once every mission in it is rated Competent.</summary>
+        /// <summary>A module is complete once its practice and assessed parts are complete.</summary>
         private bool IsModuleCompleted(ModuleInfo module)
         {
             if (module?.MissionIds == null || module.MissionIds.Count == 0 || Progress == null)
@@ -354,7 +426,7 @@ namespace CircuiTrain.UI.Screens
 
             foreach (var missionId in module.MissionIds)
             {
-                if (Progress.GetRating(missionId) != CompetencyRating.Competent)
+                if (Progress.GetLockState(missionId) != MissionLockState.Completed)
                 {
                     return false;
                 }
@@ -406,7 +478,7 @@ namespace CircuiTrain.UI.Screens
                     continue;
                 }
 
-                if (Progress.GetRating(mission.MissionId) != CompetencyRating.Competent)
+                if (Progress.GetLockState(mission.MissionId) != MissionLockState.Completed)
                 {
                     return mission.MissionId;
                 }
@@ -462,7 +534,9 @@ namespace CircuiTrain.UI.Screens
                 return;
             }
 
-            if (node == null)
+            // In the training route every location carries its own name plate with its progress,
+            // so the corner readout would only cover the first location's plate.
+            if (node == null || Services?.Training != null)
             {
                 focusPanel.SetActive(false);
                 return;
@@ -477,10 +551,16 @@ namespace CircuiTrain.UI.Screens
 
             if (focusDetailLabel != null && location != null)
             {
+                if(Services.Training!=null) {
+                    var parts=(location.MissionIds ?? Array.Empty<string>()).Select(Missions.GetModule).Where(m=>m!=null).SelectMany(m=>m.MissionIds).ToArray();
+                    int done=parts.Count(id=>Progress?.GetLockState(id)==MissionLockState.Completed);
+                    focusDetailLabel.text=parts.Length==0 ? "Coming soon":$"{done} of {parts.Length} parts complete";
+                } else {
                 CountModules(location, out int total, out _, out int completed);
                 focusDetailLabel.text = total > 1
                     ? $"{completed} of {total} modules complete"
                     : total == 1 ? "1 module" : "No modules";
+                }
             }
 
             focusPanel.SetActive(true);
@@ -534,6 +614,17 @@ namespace CircuiTrain.UI.Screens
             activePopupLocationId = location.LocationId;
             activePopupModuleId = null;
             popupLevel = PopupLevel.Modules;
+            SetPopupSubtitle("Choose a module to train");
+
+            if(Services.Training!=null && !HasMultipleModules(location) && location.MissionIds?.Length==1) {
+                var module=Missions.GetModule(location.MissionIds[0]);
+                if(module!=null) {
+                    int count=module.MissionIds?.Count ?? 0;
+                    SetPopupSubtitle(module.ModuleId=="HUB-TOOLS" ? count+" missions: learn the tools, then beat Madame Short"
+                        : (module.MissionIds ?? Array.Empty<string>()).All(IsComingSoon) ? count+" missions · coming soon" : count+" missions: learn it, do it alone, then the boss");
+                    OpenMissionList(module); return;
+                }
+            }
 
             // Module list: nothing to go 'back' to, so hide the Back button (Close still exits).
             if (popupBackButton != null) { popupBackButton.gameObject.SetActive(false); }
@@ -607,7 +698,7 @@ namespace CircuiTrain.UI.Screens
             popupLevel = PopupLevel.Missions;
 
             // Mission list: show the Back button so the player can return to the module list.
-            if (popupBackButton != null) { popupBackButton.gameObject.SetActive(true); }
+            if (popupBackButton != null) { popupBackButton.gameObject.SetActive(HasMultipleModules(FindLocation(activePopupLocationId))); }
 
             if (popupTitleLabel != null)
             {
@@ -643,6 +734,9 @@ namespace CircuiTrain.UI.Screens
 
             locationPopup.SetActive(true);
             mapWorld?.SetInteractionEnabled(false);
+            popupSelectId = nextMissionId;
+            if (PadInput.Active) SelectPopupRow(nextMissionId);
+            if (Services.Training != null && module.MissionIds != null) RevealNewMissions(module.MissionIds.ToList());
         }
 
         private void OnPopupMissionSelected(string missionId)
@@ -663,7 +757,7 @@ namespace CircuiTrain.UI.Screens
         /// from the module list itself, just close the popup.</summary>
         private void PopupBack()
         {
-            if (popupLevel == PopupLevel.Missions)
+            if (popupLevel == PopupLevel.Missions && HasMultipleModules(FindLocation(activePopupLocationId)))
             {
                 MapLocation loc = FindLocation(activePopupLocationId);
                 if (loc != null)
@@ -674,6 +768,15 @@ namespace CircuiTrain.UI.Screens
             }
 
             ClosePopup();
+        }
+
+        private bool HasMultipleModules(MapLocation location)=>location?.MissionIds!=null && location.MissionIds.Count(id=>Missions.GetModule(id)!=null)>1;
+
+        private void SetPopupSubtitle(string text)
+        {
+            var label = locationPopup?.GetComponentsInChildren<Text>(true)
+                .FirstOrDefault(item => item.name == "PopupSubtitle");
+            if (label != null) label.text = text;
         }
 
         public void ClosePopup()
@@ -800,6 +903,7 @@ namespace CircuiTrain.UI.Screens
             mapWorld.FocusChanged += HandleFocusChanged;
             mapWorld.LocationActivated += HandleLocationActivated;
             mapWorld.LockedLocationTapped += HandleLockedTapped;
+            mapWorld.PadFocusChanged += HandlePadFocusChanged;
             isSubscribedToMap = true;
         }
 
@@ -813,6 +917,7 @@ namespace CircuiTrain.UI.Screens
             mapWorld.FocusChanged -= HandleFocusChanged;
             mapWorld.LocationActivated -= HandleLocationActivated;
             mapWorld.LockedLocationTapped -= HandleLockedTapped;
+            mapWorld.PadFocusChanged -= HandlePadFocusChanged;
             isSubscribedToMap = false;
         }
 

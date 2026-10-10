@@ -7,19 +7,20 @@ namespace CircuiTrain.Training
 {
     public sealed partial class MainToolPractice
     {
-        int lastTurn=-1, demoTurn, cancelFrame=-1;
+        int lastTurn=-1, cancelFrame=-1;
         bool gripArmed, meterNavigation=true, pointerAimPending;
         public bool ToolCancelConsumesEscape => Controlling || cancelFrame==Time.frameCount;
         public int MeterFocusedChoice => meterFocusedChoice;
 
         void Update()
         {
-            if(!InLesson || inputSuspended || session.Paused || session.SavePending) return;
-            if(session.Stage==TrainingStage.Demonstration) {
-                if(Time.unscaledTime>=nextDemo && !DemoComplete) { nextDemo=Time.unscaledTime+.12f; Demonstrate(); }
+            if(CinematicInputBlocked || !InLesson || inputSuspended || session.Paused || session.SavePending) return;
+            if(session.Stage==TrainingStage.Teaching) return;
+            if(session.Stage==TrainingStage.Demonstration || session.Stage==TrainingStage.BridgeDemonstration) {
+                UpdateDemonstration();
                 return;
             }
-            if(!Controlling) { UpdateLampSelection(); inputArmed=false; gripArmed=false; lastTurn=-1; return; }
+            if(!Controlling) { if(!UpdateShortSelection()) UpdateLampSelection(); inputArmed=false; gripArmed=false; lastTurn=-1; return; }
             if(cancel.WasPressedThisFrame()) { CancelControlledTool(); return; }
             var p=State;
             if(!p.Controlled) { Send(ToolPracticeAction.BeginControl); p=State; }
@@ -37,7 +38,13 @@ namespace CircuiTrain.Training
             if(!PointerCanAim(cursor) || overUi) pointerAimPending=false;
             lastPointer=cursor;
             var movement=aim.ReadValue<Vector2>();
-            if(movement.sqrMagnitude>.01f) { pointerActive=false; pointerAimPending=false; }
+            bool controllerConfirm=engage.WasPressedThisFrame() && engage.activeControl!=null && !(engage.activeControl.device is Mouse);
+            bool controllerGrip=grip.IsPressed() && grip.activeControl!=null && !(grip.activeControl.device is Mouse);
+            if(movement.sqrMagnitude>.01f || controllerConfirm || controllerGrip) {
+                pointerActive=false; pointerAimPending=false;
+                // Mouse hover must not block keyboard/stick movement or controller grip/lock.
+                overUi=false;
+            }
             if(p.Tool==1) { UpdateControlledMeterInput(cursor,movement,overUi,pointerMoved); return; }
             if(p.Tool==0 && p.Locked) {
                 pointerAimPending=false;
@@ -71,7 +78,7 @@ namespace CircuiTrain.Training
             cancelFrame=Time.frameCount; Send(ToolPracticeAction.CancelSelection);
             ResetControlledMeter(); ArrangeLampTools(); inputArmed=false; gripArmed=false; lastTurn=-1;
             pointerAimPending=false;
-            UiSoundDirector.PlayGlobal(UiSoundKit.Cue.Press); PresentationChanged?.Invoke();
+            WorkshopSoundPlayer.Play(WorkshopCue.Cancel); PresentationChanged?.Invoke();
         }
         void UpdateControlledMeterInput(Vector2 cursor,Vector2 movement,bool overUi,bool pointerMoved)
         {
@@ -81,7 +88,7 @@ namespace CircuiTrain.Training
                 Gamepad.current?.dpad.left.wasPressedThisFrame==true || Gamepad.current?.dpad.down.wasPressedThisFrame==true;
             if(next || previous) {
                 meterFocusedChoice=(meterFocusedChoice+(next ? 1:3))%4; meterNavigation=true;
-                pointerActive=false; UiSoundDirector.PlayGlobal(UiSoundKit.Cue.Toggle); PresentationChanged?.Invoke();
+                pointerActive=false; WorkshopSoundPlayer.Play(WorkshopCue.Select); PresentationChanged?.Invoke();
             }
             int choice=-1;
             bool foreground=!overUi && MeterSelectionAtPointer(cursor,out choice);
@@ -111,7 +118,7 @@ namespace CircuiTrain.Training
         void AimAtPointer(Vector2 cursor)
         {
             var point=PointerPoint(cursor)-OperationOrigin;
-            float x=Mathf.Clamp(point.x/AimWidth,-1,1),y=Mathf.Clamp(point.z/.24f,-1,1);
+            float x=Mathf.Clamp(point.x/AimWidth*(IsolationMeterActive ? -1:1),-1,1),y=Mathf.Clamp((point.z-(BridgeVisible && !IsolationMeterActive ? x*.43f:0))/.24f,-1,1);
             for(int i=0;i<22 && Mathf.Abs(State.X-x)>.001f;i++) if(!Send(ToolPracticeAction.AimX,Mathf.Clamp(x-State.X,-.1f,.1f))) break;
             for(int i=0;i<22 && Mathf.Abs(State.Y-y)>.001f;i++) if(!Send(ToolPracticeAction.AimY,Mathf.Clamp(y-State.Y,-.1f,.1f))) break;
         }
@@ -125,29 +132,6 @@ namespace CircuiTrain.Training
             lastPointer=cursor; pointerActive=false; pointerAimPending=false;
             inputArmed=false; gripArmed=false; lastTurn=-1;
         }
-        void Demonstrate()
-        {
-            var p=demonstration;
-            if(Time.unscaledTime<demoPause) return;
-            if(p.Tool==0 && p.Locked) {
-                p.Apply((ToolPracticeAction)((int)ToolPracticeAction.RotateLeft+demoTurn%4)); demoTurn++; return;
-            }
-            if(p.Tool==1) {
-                if(p.MeterChoice==0 && !p.BlackAttached) { p.Apply(ToolPracticeAction.ChooseBlackClip); return; }
-                if(p.BlackAttached && !p.RedAttached && p.MeterChoice!=2) { p.Apply(ToolPracticeAction.ChooseRedClip); return; }
-                if(p.BlackAttached && p.RedAttached) { p.Apply(ToolPracticeAction.ChooseMeter); p.Apply(ToolPracticeAction.ActivateMeter); return; }
-            }
-            float targetX=p.Tool==2 && p.Grip>.8f ? .65f:p.TargetX;
-            float targetY=p.Tool==3 && p.Grip>.8f ? .40f:0;
-            float dx=targetX-p.X,dy=targetY-p.Y;
-            if(Mathf.Abs(dx)>.025f) p.Apply(ToolPracticeAction.AimX,Mathf.Clamp(dx,-.1f,.1f));
-            else if(Mathf.Abs(dy)>.025f) p.Apply(ToolPracticeAction.AimY,Mathf.Clamp(dy,-.1f,.1f));
-            else if(p.Tool==1) p.Apply(ToolPracticeAction.AttachClip);
-            else if(p.Tool>=2 && p.Grip<.8f) p.Apply(ToolPracticeAction.GripHold);
-            else if(p.Tool>=2 && p.PlacedLocked) p.Apply(ToolPracticeAction.GripRelease);
-            else { p.Apply(ToolPracticeAction.LockTarget); if(p.Tool==0) demoTurn=0; }
-            PresentationChanged?.Invoke();
-        }
         static string ControlledInstruction(ToolUsePractice p)
         {
             if(p.Tool==0) return p.Locked ? "Turn clockwise: ← ↑ → ↓. Repeat.":p.Phase==1 ? "Move to the next screw. Confirm to lock.":"Move onto the screw. Confirm to lock.";
@@ -158,9 +142,13 @@ namespace CircuiTrain.Training
         }
         static string ControlledHint(ToolUsePractice p)
         {
-            if(p.Tool==1) return "Choose: arrows / D-pad · Confirm: click / A · Cancel: Esc / B";
+            if(p.Tool==1) return p.MeterChoice==0 ? "Choose: arrows / D-pad · Confirm: click / Enter / A · Cancel: Esc / B":
+                "Choose: arrows / D-pad · Move clip: mouse / WASD / stick · Attach: click / Enter / A · Cancel: Esc / B";
             if(p.Tool==0 && p.Locked) return "Turn: arrows / rotate stick clockwise · Cancel: Esc / B";
-            return p.Tool>=2 ? "Move: mouse / stick · Grip: hold right click / RT · Lock: click / A · Cancel: Esc / B":"Move: mouse / stick · Lock: click / A · Cancel: Esc / B";
+            return p.Tool>=2 ? p.PlacedLocked ? "Release: let go of right click / RT · Cancel: Esc / B":
+                p.Grip>.8f ? "Keep holding right click / RT · Move: mouse / WASD / stick · Lock: click / Enter / A · Cancel: Esc / B":
+                "Move: mouse / WASD / stick · Grip: hold right click / RT · Cancel: Esc / B":
+                "Move: mouse / WASD / stick · Lock: click / Enter / A · Cancel: Esc / B";
         }
         public void ArrangePracticeTools() { if(State?.Selected!=true) ArrangeLampTools(); }
     }

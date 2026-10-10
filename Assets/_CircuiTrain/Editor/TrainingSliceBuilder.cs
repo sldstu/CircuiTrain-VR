@@ -39,16 +39,7 @@ namespace CircuiTrain.EditorTools
             if(catalog==null) {
                 catalog=ScriptableObject.CreateInstance<TrainingCatalog>();
                 catalog.instructorSetupCodeHash=TrainingJson.Hash("CIRCUITRAIN-DEV");
-                var ids=new[]{"HUB-TOOLS-01","HUB-TOOLS-02","HUB-TOOLS-03","HUB-TOOLS-B01","HUB-DRAW-01","HUB-DRAW-02","HUB-DRAW-03","HUB-DRAW-B01","RES-TERM-01","RES-TERM-02","RES-TERM-03","RES-TERM-B01","SCH-ROUGH-01","SCH-ROUGH-02","SCH-ROUGH-03","SCH-ROUGH-B01","FAC-LIGHT-01","FAC-LIGHT-02","FAC-LIGHT-03","FAC-LIGHT-B01","PWR-PROT-01","PWR-PROT-02","PWR-PROT-03","PWR-REF-01","PWR-PROT-B01"};
-                var titles=new[]{"Tool identification and selection","Light the bulb","Tool use and maintenance","Madame Short","Symbol identification","Diagram interpretation","Schematic sketch","The Phantom Phase","Sari-sari store outlet and tap wiring","Bedroom switch-loop wiring","Garage junction-box wiring","Revvy","Hallway EMT conduit run","Classroom PVC conduit run","Laboratory conduit installation and grounding bond","The Floater","Control-room track lighting installation","Warehouse perimeter or floodlighting installation","Machine-floor task lighting installation","Lord Overload","Main-panel-room breaker installation","Wet-utility-room GFCI installation","Substation-yard grounding and lightning-protection inspection","Qualification Refresher","Archibald the Arc"};
-                var modules=new[]{"Basic Tools","Electrical Symbols","Wire Termination","Conduit Installation","Lighting Circuit","Protective Devices"};
-                var units=new[]{"ELC311205","ELC311202","ELC311206","ELC741301","ELC741303","ELC741302"};
-                catalog.missions=ids.Select((id,i)=>new TrainingMissionDefinition {
-                    id=id,title=titles[i],moduleId=i<20 ? ids[i].Substring(0,ids[i].LastIndexOf('-')) : "PWR-PROT",
-                    moduleTitle=modules[Math.Min(i/4,5)],competency=units[Math.Min(i/4,5)],
-                    nextMission=i<24 ? ids[i+1] : null,implemented=i<=1,
-                    briefing=i==0 ? "Choose a tool for each job. Select it on the bench, then confirm." : i==1 ? "Connect one battery-powered bulb using the tools you just learned. Prepare both wires, tighten the terminals, check the contacts and switch it on.":"Planned GDD content; gameplay not implemented in this slice."
-                }).ToArray();
+                catalog.missions=TrainingCatalog.CreateReducedCampaign();
                 AssetDatabase.CreateAsset(catalog,CatalogPath);
             }
             var previous=SceneManager.GetActiveScene();

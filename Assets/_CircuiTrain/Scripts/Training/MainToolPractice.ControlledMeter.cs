@@ -158,8 +158,9 @@ namespace CircuiTrain.Training
                 bool held=p.MeterChoice==i+1 && !attached && !p.Completed;
                 var clip=controlledClips[i];
                 if(attached) {
-                    clip.position=Point(positive ? .65f:0,0)+new Vector3(0,.001f,-.011f);
                     clip.rotation=Quaternion.LookRotation(new Vector3(0,.30f,-.954f),Vector3.up);
+                    // Centre the closed jaws on the contact, accounting for their local forward offset.
+                    clip.position=Point(positive ? .65f:0,0)+Vector3.up*.001f-clip.rotation*new Vector3(0,0,.011f);
                 } else if(held) {
                     clip.position=Point(p.X,p.Y)+Vector3.up*.045f;
                     clip.rotation=Quaternion.LookRotation(new Vector3(0,.30f,-.954f),Vector3.up);

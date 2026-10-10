@@ -3,7 +3,12 @@ using System.Linq;
 
 namespace CircuiTrain.Training
 {
-    public enum TrainingStage { Orientation, Teaching, Demonstration, Practice, Ready, Assessment, Result, Refresher, WorkstationRehearsal, SafetyPractice }
+    public enum TrainingStage { Orientation, Teaching, Demonstration, Practice, Ready, Assessment, Result, Refresher, WorkstationRehearsal, SafetyPractice,
+        SymbolTeaching, SymbolPractice, BridgeDemonstration, BridgePractice, GuidedLamp, IntroductionComplete, ShortCircuitTeaching, ShortCircuitPractice,
+        // Location 1 wiring board (appended; stages are derived, never stored).
+        BoardSymbolTeaching, BoardSymbolPractice, BoardGuided, BoardDemonstration, BoardGuidedFix,
+        // Tool basics on the wiring board: meet the tool, watch Ohmar, then use it.
+        BasicsTeaching, BasicsDemonstration, BasicsPractice }
 
     /// <summary>Workflow state and commands, independent of scenes and input devices.</summary>
     public interface IHubTrainingSession
@@ -14,7 +19,27 @@ namespace CircuiTrain.Training
         string MissionId { get; } int SafetyLearningIndex { get; } bool SafetyRefresher { get; } ToolSafetyState SafetyState { get; }
         int SelectedTool { get; } int SelectedJob { get; } bool Paused { get; } bool SavePending { get; } string Message { get; }
         AttemptRecord Result { get; } ActiveRun Snapshot { get; } bool NeedsRefresher { get; }
+        bool ReviewingTools { get; }
+        bool IsLocationOne { get; } bool IntroductionComplete { get; } int LocationSymbolIndex { get; }
+        LocationOneState LocationState { get; } ToolUsePractice BridgeState { get; } bool IsBridgePractice { get; }
+        void EnableLocationOneCampaign(); void LocationSymbolDemonstrated(); bool ConfirmLocationSymbol(int part);
+        void BridgeDemonstrationCompleted(); bool BridgeSelectTool(int tool); bool BridgeInput(ToolPracticeAction action,float amount=0);
+        bool IsFirstLampMission { get; } bool IsShortCircuitMission { get; } bool IsShortCircuitPractice { get; } bool FirstLampComplete { get; }
+        ShortCircuitState ShortState { get; }
+        void EnableShortCircuitCampaign(); void ShortDemonstrationCompleted(); bool ShortDisconnectSource(); bool ShortReconnectSource();
+        bool ShortSelectIsolationMeter(); bool ShortIsolationInput(ToolPracticeAction action,float amount=0); bool ShortVerifyIsolation();
+        bool ShortIdentifyFault(int target=0); bool ShortSetFault(ShortCircuitFault fault); bool ShortRepairFault();
         bool RefresherSafetyReady { get; }
+        bool IsBoardCampaign { get; } bool IsBasicsMission { get; } bool IsConnectMission { get; } bool IsBoardBoss { get; } bool IsBoardMission { get; }
+        bool BasicsComplete { get; } BoardGuidedProgress BoardLesson { get; } BoardMissionState BoardState { get; } int BoardSymbolIndex { get; }
+        BoardBasicsProgress BasicsLesson { get; } bool ReplayingBasics { get; }
+        void BeginBasicsDemonstration(); void BasicsDemonstrationCompleted(); bool ReplayBasics();
+        /// <summary>True while First connection is being played again, unrecorded.</summary>
+        bool ReplayingConnect { get; }
+        bool ReplayConnect();
+        bool BoardMissionCleared(string missionId);
+        void EnableBoardCampaign(); bool BoardAct(TrainingAction action,string target="",string value="");
+        void BoardSymbolDemonstrated(); bool ConfirmBoardSymbol(int part); void BoardDemonstrationCompleted();
         TrainingAction UnknownStateAction { get; }
         event Action Changed;
         void SelectProfile(string id); void SelectMission(string missionId); void OrientationCompleted(); void BeginDemonstration(); void DemonstrationCompleted();
@@ -22,6 +47,7 @@ namespace CircuiTrain.Training
         bool IsLampMission { get; } LampAssemblyState LampState { get; }
         bool LampSelectTool(int tool); bool LampInput(ToolPracticeAction action,float amount=0); bool LampPower(bool enabled); bool LampCancel();
         void PracticeChoice(int tool); bool PracticeInput(ToolPracticeAction action,float amount=0); bool NextTool(); void Begin(); int[] Assignments();
+        bool ReviewTools(); void EndToolReview();
         bool Act(TrainingAction action,string target="",string value="",string eventId=null);
         void SetPaused(bool paused); void Submit(EndReason reason=EndReason.Submitted); void ShowHistoryResult(string id);
         void BeginRefresher(); void RefresherChoice(int tool); void FinishRefresher(bool allSafetyCorrect);
@@ -33,6 +59,9 @@ namespace CircuiTrain.Training
         AttemptRecord result;
         EndReason pendingReason;
         ToolTeachingProgress teaching;
+        ToolTeachingProgress savedTeaching;
+        TrainingStage reviewReturnStage;
+        public bool ReviewingTools { get; private set; }
         PracticalRefresherProgress practicalRefresher;
         public LocalProfile Learner => repository.Profile(LearnerId);
         public string LearnerId { get; private set; }
@@ -71,6 +100,7 @@ namespace CircuiTrain.Training
             if (run != null) throw new InvalidOperationException("End or recover the current attempt before switching profiles.");
             if (repository.Profile(id)==null) throw new ArgumentException("Unknown learner.");
             LearnerId=id; result=null; RecoveryOf=null; SelectedTool=-1; SelectedJob=-1; Paused=false;
+            ReviewingTools=false; savedTeaching=null;
             MissionId=HubToolsAssessment.MissionId; SafetyRefresher=false; SafetyLearningIndex=0;
             RefreshTeaching();
             practicalRefresher=repository.PracticalRefresher(id);
@@ -83,13 +113,20 @@ namespace CircuiTrain.Training
                 Notify("The previous attempt was interrupted. It is saved as Invalid and excluded from averages. Start a fresh attempt when ready."); return;
             }
             Stage=!Learner.orientationComplete ? TrainingStage.Orientation : PreparedStage;
+            if(boardCampaign) SelectBoardStart();
+            else if(shortCampaign) { MissionId=LocationOneAssessment.FirstMissionId; Stage=TrainingStage.Ready; }
+            else if(locationCampaign) { MissionId=LocationOneAssessment.IntroMissionId; LoadLocationIntroduction(); Stage=TrainingStage.Orientation; }
             RestoreRehearsalSelection();
             Notify();
         }
         public void OrientationCompleted()
         {
             if(Stage!=TrainingStage.Orientation) return;
-            repository.CompleteOrientation(LearnerId); Stage=TrainingStage.Teaching; Notify();
+            repository.CompleteOrientation(LearnerId); Stage=TrainingStage.Teaching;
+            if(IsBasicsMission) StartBasics();
+            else if(IsConnectMission) StartConnect();
+            else if(IsLocationOne) ContinueLocationIntroduction();
+            Notify();
         }
         public void BeginDemonstration()
         {
@@ -99,28 +136,56 @@ namespace CircuiTrain.Training
         public void DemonstrationCompleted()
         {
             if(Stage!=TrainingStage.Demonstration) return;
-            repository.LogHandsOnDemonstration(LearnerId); RefreshTeaching();
+            if(ReviewingTools) teaching.Demonstrated=true;
+            else { repository.LogHandsOnDemonstration(LearnerId); RefreshTeaching(); }
             Stage=TrainingStage.Practice; Notify("Your turn. Pick up the tool and try the action.");
         }
         public void PracticeChoice(int tool)
         {
             if(tool<0 || tool>3 || Stage!=TrainingStage.Practice || teaching?.Demonstrated!=true) return;
-            bool accepted=repository.SelectPracticeTool(LearnerId,tool); RefreshTeaching();
+            bool accepted=ReviewingTools ? teaching.Practice.Select(tool):repository.SelectPracticeTool(LearnerId,tool);
+            if(!ReviewingTools) RefreshTeaching();
             Notify(accepted ? teaching.Practice.Cue : "Pick up the tool Ohmar just demonstrated.");
         }
         public bool PracticeInput(ToolPracticeAction action,float amount=0)
         {
             if(Stage!=TrainingStage.Practice || teaching?.Demonstrated!=true) return false;
-            bool accepted=repository.PracticeToolInput(LearnerId,action,amount); RefreshTeaching();
+            bool accepted=ReviewingTools ? teaching.Practice.Apply(action,amount):repository.PracticeToolInput(LearnerId,action,amount);
+            if(!ReviewingTools) RefreshTeaching();
             Notify(teaching.Practice.Cue); return accepted;
         }
         public bool NextTool()
         {
+            if(ReviewingTools) {
+                if(Stage!=TrainingStage.Practice || !teaching.Practice.Completed) return false;
+                teaching.Lesson++;
+                if(teaching.Complete) EndToolReview();
+                else { teaching.Demonstrated=false; teaching.Practice=new ToolUsePractice(teaching.Lesson,true); Stage=TrainingStage.Teaching; Notify(); }
+                return true;
+            }
             if(Stage!=TrainingStage.Practice || !repository.AdvanceToolLesson(LearnerId)) return false;
-            RefreshTeaching(); Stage=PreparedStage; RestoreRehearsalSelection(); Notify(); return true;
+            RefreshTeaching(); Stage=PreparedStage;
+            if(IsLocationOne) ContinueLocationIntroduction();
+            RestoreRehearsalSelection(); Notify(); return true;
+        }
+        public bool ReviewTools()
+        {
+            if(ReviewingTools || MissionId!=HubToolsAssessment.MissionId || LearnerId==null || run!=null || SavePending ||
+                (Stage!=TrainingStage.Ready && Stage!=TrainingStage.Result && Stage!=TrainingStage.IntroductionComplete) || !teaching.Complete) return false;
+            savedTeaching=teaching; reviewReturnStage=Stage; ReviewingTools=true;
+            teaching=new ToolTeachingProgress(); Stage=TrainingStage.Teaching; Paused=false;
+            Notify("Tool review is unscored."); return true;
+        }
+        public void EndToolReview()
+        {
+            if(!ReviewingTools) return;
+            teaching=savedTeaching; savedTeaching=null; ReviewingTools=false;
+            Stage=reviewReturnStage; Notify();
         }
         public void Begin()
         {
+            if(boardCampaign && BoardAssessment.IsLocationOne(MissionId)) { BeginBoardBoss(); return; }
+            if(IsLocationOne) { BeginLocationBoss(); return; }
             if(Stage==TrainingStage.Assessment) return;
             if(Stage!=TrainingStage.Ready && Stage!=TrainingStage.Result) throw new InvalidOperationException("Finish preparation first.");
             RefreshTeaching();
@@ -141,6 +206,8 @@ namespace CircuiTrain.Training
         }
         public bool Act(TrainingAction action,string target="",string value="",string eventId=null)
         {
+            if(IsBoardMission) return BoardAct(action,target,value,eventId);
+            if(IsLocationOne) return LocationAct(action,target,value,eventId);
             if(IsLampMission) return LampAct(action,target,value);
             if(MissionId==ToolSafetyAssessment.MissionId) return SafetyAct(action,target,value,eventId);
             if(Stage==TrainingStage.Refresher) {
@@ -203,7 +270,7 @@ namespace CircuiTrain.Training
         {
             if(Stage!=TrainingStage.Assessment) return;
             if(SavePending && !paused) { Notify("Retry saving the frozen result before leaving this attempt."); return; }
-            if(paused && !Paused && !SavePending && IsLampMission) LampCancel();
+            if(paused && !Paused && !SavePending && (IsLampMission || IsBridgePractice || IsShortCircuitMission)) LampCancel();
             repository.SaveActive(run); Paused=paused; Notify(paused ? "Paused. Your active time has stopped." : "Ready to continue.");
         }
         public void SaveCheckpoint() { if(run!=null) repository.SaveActive(run); }
@@ -226,6 +293,9 @@ namespace CircuiTrain.Training
         public void BeginRefresher()
         {
             if(run!=null) throw new InvalidOperationException("Finish this attempt first.");
+            // Board missions are retried directly; their practice is the guided first connection.
+            if(boardCampaign && BoardAssessment.IsLocationOne(MissionId)) return;
+            if(IsLocationOne) { BeginLocationRefresher(); return; }
             if(MissionId==ToolSafetyAssessment.MissionId) { BeginLampRefresher(); return; }
             repository.StartPracticalRefresher(LearnerId);
             practicalRefresher=repository.PracticalRefresher(LearnerId);

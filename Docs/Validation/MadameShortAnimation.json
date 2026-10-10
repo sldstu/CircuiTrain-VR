@@ -1,0 +1,46 @@
+{
+    "source": "Assets/_CircuiTrain/Prefabs/Bosses/madame_short.prefab",
+    "controller": "Assets/_CircuiTrain/Resources/Characters/MadameShort/MadameShortPerformance.controller",
+    "rig": "Generic body rig; no facial, jaw or finger controls",
+    "boundJoints": 14,
+    "distinctSkeletalPerformances": true,
+    "minimumPairwiseMeshDifference": 0.15296237170696259,
+    "clips": [
+        {
+            "reaction": "Idle",
+            "seconds": 3.200000047683716,
+            "maximumMeshDisplacement": 0.04567858204245567,
+            "jointBindings": 14
+        },
+        {
+            "reaction": "Entrance",
+            "seconds": 4.199999809265137,
+            "maximumMeshDisplacement": 0.4865564703941345,
+            "jointBindings": 14
+        },
+        {
+            "reaction": "Laugh",
+            "seconds": 2.299999952316284,
+            "maximumMeshDisplacement": 0.48797762393951418,
+            "jointBindings": 14
+        },
+        {
+            "reaction": "Hurt",
+            "seconds": 1.0499999523162842,
+            "maximumMeshDisplacement": 0.442094087600708,
+            "jointBindings": 14
+        },
+        {
+            "reaction": "Angry",
+            "seconds": 2.4000000953674318,
+            "maximumMeshDisplacement": 0.3810049295425415,
+            "jointBindings": 14
+        },
+        {
+            "reaction": "Defeat",
+            "seconds": 3.5999999046325685,
+            "maximumMeshDisplacement": 1.0495495796203614,
+            "jointBindings": 14
+        }
+    ]
+}

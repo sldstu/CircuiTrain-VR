@@ -1,3 +1,4 @@
+using CircuiTrain.UI.Style;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,15 +11,25 @@ namespace CircuiTrain.Training
         readonly Image[] railEdges=new Image[4], railFaces=new Image[4];
         readonly Text[] railLabels=new Text[4], railNumbers=new Text[4];
         readonly RawImage[] railIcons=new RawImage[4];
+        Text railFooter;
         Vector2 railScreen;
         Rect railSafe;
         int railSelected=-2, railHighlighted=-2;
         bool railWasVisible;
         static readonly string[] RailNames={"Screwdriver","Meter","Pliers","Stripper"};
         static readonly string[] RailIcons={"Screwdriver","Meter","Pliers","Stripper"};
-        static readonly Color RailWood=new Color(.19f,.115f,.065f,.97f), RailTeal=new Color(.035f,.12f,.13f,.97f), RailBrass=new Color(.91f,.66f,.25f);
+        // The menus' palette: navy panel, amber accents, inset slots.
+        static readonly Color RailWood=GameUi.WithAlpha(GameUi.PanelColor,.95f), RailTeal=GameUi.WithAlpha(GameUi.Inset,.96f), RailBrass=GameUi.Accent;
+        static readonly Color RailEdge=GameUi.Border;
 
         public bool ToolRailVisible => toolRail!=null && toolRail.gameObject.activeInHierarchy;
+        /// <summary>Location 1's wiring board owns the bench tools and drives this rack while it is active.</summary>
+        public bool BoardOwnsTools { get; set; }
+        public bool BoardRailVisible { get; set; }
+        public int BoardRailSelected { get; set; } = -1;
+        public int BoardRailHovered { get; set; } = -1;
+        public int BoardRailHint { get; set; } = -1;
+        public int RailToolAtScreen(Vector2 point) => RailToolAt(point);
         public Vector2 ToolRailSlotPosition(int tool)
         {
             var slot=railSlots[Mathf.Clamp(tool,0,3)];
@@ -28,10 +39,12 @@ namespace CircuiTrain.Training
         public bool ToolRailHasImage(int tool) => railIcons[tool]!=null && railIcons[tool].texture!=null;
         public void ApplyToolVisibility(bool normalVisible)
         {
-            bool operation=LampVisible || session.MissionId==HubToolsAssessment.MissionId &&
-                (session.Stage==TrainingStage.Teaching || session.Stage==TrainingStage.Demonstration || session.Stage==TrainingStage.Practice);
+            if(BoardOwnsTools) return;
+            bool operation=LampVisible || ToolLesson;
             int selected=State?.Selected==true && InLesson ? State.Tool:-1;
-            for(int i=0;i<tools.Length;i++) tools[i].gameObject.SetActive(normalVisible && (!operation || i==selected));
+            if(session.Stage==TrainingStage.Teaching) selected=Mathf.Clamp(session.Lesson,0,3);
+            bool opening=session.IsLocationOne && (session.Stage==TrainingStage.Orientation || session.IsFirstLampMission && session.Stage==TrainingStage.Ready || CinematicInputBlocked);
+            for(int i=0;i<tools.Length;i++) tools[i].gameObject.SetActive(normalVisible && !opening && (!operation || i==selected));
         }
 
         void BuildToolRail()
@@ -43,15 +56,16 @@ namespace CircuiTrain.Training
             scaler.referenceResolution=new Vector2(1920,1080); scaler.matchWidthOrHeight=.5f;
             toolRailSafeArea=new GameObject("Safe area",typeof(RectTransform)).GetComponent<RectTransform>();
             toolRailSafeArea.SetParent(root.transform,false);
-            toolRail=RailPanel(toolRailSafeArea,"Tool rack",RailWood);
+            toolRail=RailPanel(toolRailSafeArea,"Tool rack",RailWood,GameUi.Skin.panelFill);
             toolRail.anchorMin=toolRail.anchorMax=new Vector2(1,.64f); toolRail.pivot=new Vector2(1,.5f);
             toolRail.anchoredPosition=new Vector2(-24,0); toolRail.sizeDelta=new Vector2(174,474);
-            var spine=RailPanel(toolRail,"Brass spine",RailBrass); RailPlace(spine,7,10,3,454);
+            if(GameUi.Skin.panelBorder!=null) { var line=RailPanel(toolRail,"Border",RailEdge,GameUi.Skin.panelBorder); line.anchorMin=Vector2.zero; line.anchorMax=Vector2.one; line.offsetMin=line.offsetMax=Vector2.zero; }
+            var spine=RailPanel(toolRail,"Brass spine",RailBrass); RailPlace(spine,7,14,3,446);
             var title=RailText(toolRail,"Title","TOOLS",20,TextAnchor.MiddleLeft); RailPlace(title.rectTransform,20,12,144,30);
-            title.color=new Color(.96f,.82f,.59f);
+            title.color=GameUi.Accent; title.fontStyle=FontStyle.Bold;
             for(int i=0;i<4;i++) {
-                railSlots[i]=RailPanel(toolRail,"Tool "+i,RailBrass); RailPlace(railSlots[i],17,53+i*98,145,87);
-                var face=RailPanel(railSlots[i],"Recess",RailTeal); face.anchorMin=Vector2.zero; face.anchorMax=Vector2.one;
+                railSlots[i]=RailPanel(toolRail,"Tool "+i,RailEdge,GameUi.Skin.pillFill); RailPlace(railSlots[i],17,53+i*98,145,87);
+                var face=RailPanel(railSlots[i],"Recess",RailTeal,GameUi.Skin.pillFill); face.anchorMin=Vector2.zero; face.anchorMax=Vector2.one;
                 face.offsetMin=new Vector2(2,2); face.offsetMax=new Vector2(-2,-2);
                 railEdges[i]=railSlots[i].GetComponent<Image>(); railFaces[i]=face.GetComponent<Image>();
                 var icon=new GameObject("Supplied tool image",typeof(RectTransform),typeof(RawImage)); icon.transform.SetParent(face,false);
@@ -63,14 +77,15 @@ namespace CircuiTrain.Training
                 railLabels[i]=RailText(face,"Tool name",RailNames[i],18,TextAnchor.MiddleCenter);
                 RailPlace(railLabels[i].rectTransform,3,57,138,25);
             }
-            var footer=RailText(toolRail,"Rack hint","SELECT · A / ENTER",15,TextAnchor.MiddleCenter);
-            RailPlace(footer.rectTransform,16,449,147,19); footer.color=new Color(.87f,.75f,.57f);
+            railFooter=RailText(toolRail,"Rack hint","SELECT · A / ENTER",14,TextAnchor.MiddleCenter);
+            RailPlace(railFooter.rectTransform,16,449,147,19); railFooter.color=GameUi.TextDim; railFooter.fontStyle=FontStyle.Bold;
             toolRail.gameObject.SetActive(false); LayoutToolRail();
         }
-        static RectTransform RailPanel(Transform parent,string name,Color color)
+        static RectTransform RailPanel(Transform parent,string name,Color color,Sprite sprite=null)
         {
             var go=new GameObject(name,typeof(RectTransform),typeof(Image)); go.transform.SetParent(parent,false);
             var image=go.GetComponent<Image>(); image.color=color; image.raycastTarget=false;
+            if(sprite!=null) { image.sprite=sprite; image.type=Image.Type.Sliced; }
             return go.GetComponent<RectTransform>();
         }
         static Text RailText(Transform parent,string name,string value,int size,TextAnchor align)
@@ -105,21 +120,27 @@ namespace CircuiTrain.Training
         {
             if(toolRail==null) return;
             LayoutToolRail();
-            bool visible=LampActive || session.MissionId==HubToolsAssessment.MissionId &&
-                (session.Stage==TrainingStage.Teaching || session.Stage==TrainingStage.Demonstration || session.Stage==TrainingStage.Practice);
+            toolRail.anchorMin=toolRail.anchorMax=new Vector2(1,session.IsShortCircuitMission || session.IsBoardBoss ? .46f:.64f);
+            bool visible=!CinematicInputBlocked && (ShortControlsActive || LampActive || BridgeVisible || ToolLesson || BoardRailVisible);
             visible&=!session.Paused && !session.SavePending;
-            int selected=State?.Selected==true && InLesson ? State.Tool:-1;
+            int selected=BoardRailVisible ? BoardRailSelected:State?.Selected==true && InLesson ? State.Tool:-1;
+            railFooter.text=session.Stage==TrainingStage.Teaching || session.Stage==TrainingStage.Demonstration || session.Stage==TrainingStage.BridgeDemonstration ? "WATCH · THEN TRY":"SELECT · A / ENTER";
             ApplyToolVisibility(session.MissionId!=ToolSafetyAssessment.MissionId || LampVisible);
             if(railWasVisible!=visible) { toolRail.gameObject.SetActive(visible); railWasVisible=visible; railHighlighted=-2; }
-            int highlighted=selected>=0 ? selected:lampFocused;
+            int highlighted=BoardRailVisible ? BoardRailHovered>=0 ? BoardRailHovered:BoardRailHint>=0 ? BoardRailHint:selected:selected>=0 ? selected:lampFocused;
+            if(BoardRailVisible && BoardRailHint>=0 && BoardRailHint!=selected) {
+                // Ohmar's suggested tool pulses on the rack during the guided connection.
+                float pulse=.5f+.5f*Mathf.Sin(Time.unscaledTime*6f);
+                railEdges[BoardRailHint].color=Color.Lerp(RailEdge,GameUi.Guide,pulse);
+            }
             if(railSelected==selected && railHighlighted==highlighted) return;
             railSelected=selected; railHighlighted=highlighted;
             for(int i=0;i<4;i++) {
                 bool current=i==highlighted;
-                railEdges[i].color=current ? RailBrass:new Color(.31f,.26f,.17f);
-                railFaces[i].color=i==selected ? new Color(.13f,.27f,.26f,.99f):RailTeal;
-                railLabels[i].color=current ? new Color(1,.83f,.46f):new Color(.87f,.88f,.81f);
-                railNumbers[i].color=current ? RailBrass:new Color(.5f,.6f,.58f);
+                railEdges[i].color=current ? RailBrass:RailEdge;
+                railFaces[i].color=i==selected ? GameUi.WithAlpha(GameUi.AccentDim,.98f):RailTeal;
+                railLabels[i].color=current ? GameUi.AccentHover:GameUi.Text;
+                railNumbers[i].color=current ? RailBrass:GameUi.TextDim;
             }
         }
     }

@@ -33,29 +33,27 @@ namespace CircuiTrain.Training
         ToolUsePractice practiceState;
         TrainingStage previousStage;
         int previousLesson=-1;
-        float nextInput, nextDemo, demoPause;
+        float nextInput;
         bool inputArmed, pointerActive, inputSuspended;
         Vector2 lastPointer;
         FocusTarget operationFocus, selectionFocus;
         public FocusTarget Focus => session?.Stage==TrainingStage.Practice && State?.Selected!=true ? selectionFocus:operationFocus;
-        public bool DemoComplete => demonstration?.Completed==true;
-        public bool InLesson => LampActive || session!=null && session.MissionId==HubToolsAssessment.MissionId &&
-            (session.Stage==TrainingStage.Demonstration || session.Stage==TrainingStage.Practice);
+        public bool DemoComplete => demoFinished;
+        public bool InputSuspended => inputSuspended;
+        bool ToolLesson => session!=null && (session.MissionId==HubToolsAssessment.MissionId || session.IsBasicsMission || session.IsLocationOne && session.MissionId==LocationOneAssessment.IntroMissionId) &&
+            (session.Stage==TrainingStage.Teaching || session.Stage==TrainingStage.Demonstration || session.Stage==TrainingStage.Practice);
+        public bool InLesson => ShortControlsActive || LampActive || BridgeVisible || ToolLesson;
         public bool Controlling => InLesson && !session.Paused && !session.SavePending &&
-            (LampActive || session.Stage==TrainingStage.Practice) && practiceState?.Selected==true && !practiceState.Completed;
+            (ShortControlsActive || LampActive || BridgeActive || session.Stage==TrainingStage.Practice) && practiceState?.Selected==true && !practiceState.Completed;
         public Vector3 TargetPosition => Point(State?.Controlled==true ? State.TargetX:State?.UseTargetX ?? 0,0);
         public Vector3 GuidePosition => Point(.65f,0);
         public Vector3 OperationPoint(float x,float y) => Point(x,y);
         public Vector3 AimPosition => Point(State?.X ?? 0,State?.Y ?? 0);
-        public ToolUsePractice State => session?.Stage==TrainingStage.Demonstration ? demonstration : practiceState;
+        public ToolUsePractice State => IsolationMeterActive ? session.ShortState.IsolationPractice : session?.Stage==TrainingStage.Teaching || session?.Stage==TrainingStage.Demonstration || session?.Stage==TrainingStage.BridgeDemonstration ? demonstration : practiceState;
         public event Action PresentationChanged;
-        public string Instruction => LampVisible ? LampInstruction : State?.Completed==true ? "Done." :
-            State?.Selected!=true ? "Select the tool." : State.Controlled ? ControlledInstruction(State):State.Using ? "Using the tool…" : "Point at the highlighted target, then Use.";
+        public string Instruction => ShortControlsActive && (!session.ShortState.IsolationVerified || !session.ShortState.FaultIdentified) ? session.ShortState.Cue : BridgeVisible ? BridgeInstruction : LampActive ? LampInstruction : State?.Completed==true ? "Done." :
+            State?.Selected!=true ? "Your turn. Select the "+LessonNames[Math.Clamp(session.Lesson,0,3)].ToLowerInvariant()+" in the rack." : State.Controlled ? ControlledInstruction(State):State.Using ? "Using the tool…" : "Point at the highlighted target, then Use.";
         public string ControlsHint => State?.Completed==true ? "" : Controlling ? ControlledHint(State):"Choose: arrows / stick · Select: click / A";
-        public static readonly string[] Explanation = {
-            "Screwdriver: tighten the screw.", "Meter: check both marked contacts.",
-            "Pliers: position the wire in the clamp.", "Wire stripper: remove insulation to expose copper."
-        };
 
         public void Initialize(IHubTrainingSession training, Camera camera, FocusTarget[] targets, Bounds bench)
         {
@@ -65,7 +63,7 @@ namespace CircuiTrain.Training
             origin=new Vector3(bench.center.x,bench.max.y+.075f,bench.center.z-.08f);
             meterLeads=tools[1].GetComponent<MeterTestLeads>();
             if(meterLeads==null || !meterLeads.Complete) throw new InvalidOperationException("Main requires the meter's permanent red and black leads.");
-            BuildFixture(); BuildControls(); BuildLampFixture(); BuildToolRail();
+            BuildFixture(); BuildControls(); BuildLampFixture(); BuildToolRail(); BuildOperationGuidance(); BuildLocationFixture(); BuildShortCircuitFixture();
         }
         void BuildControls()
         {
@@ -84,33 +82,27 @@ namespace CircuiTrain.Training
         {
             if(fixture==null) return;
             bool hadSelection=practiceState?.Selected==true;
-            practiceState=LampVisible ? session.LampState.Practice : session.ToolPractice;
+            practiceState=IsolationMeterActive ? session.ShortState.IsolationPractice : BridgeActive ? session.BridgeState : LampActive ? session.LampState.Practice : session.ToolPractice;
             fixture.gameObject.SetActive(InLesson || LampVisible);
-            int presentationStep=LampVisible ? 10+session.LampState.Step : session.Lesson;
+            int presentationStep=BridgeVisible ? 30 : LampVisible ? 10+session.LampState.Step : session.Lesson;
             if(previousStage!=session.Stage || previousLesson!=presentationStep) {
                 ResetControlledMeter();
                 previousStage=session.Stage; previousLesson=presentationStep;
-                inputArmed=false; pointerActive=false; pointerAimPending=false;
+                inputArmed=false; lampSelectionArmed=false; shortArmed=false; pointerActive=false; pointerAimPending=false;
                 lastPointer=Mouse.current?.position.ReadValue() ?? Vector2.zero;
-                if(session.Stage==TrainingStage.Demonstration) Replay();
-                if(session.Stage==TrainingStage.Practice || LampActive) controls.Enable(); else controls.Disable();
-                ConfigureFixture(LampVisible ? session.LampState.Tool : Math.Clamp(session.Lesson,0,3));
+                if(session.Stage==TrainingStage.Teaching) PrepareIntroduction();
+                if(session.Stage==TrainingStage.Demonstration || session.Stage==TrainingStage.BridgeDemonstration) Replay();
+                if(session.Stage==TrainingStage.Practice || ShortControlsActive || LampActive || BridgeActive) controls.Enable(); else controls.Disable();
+                ConfigureFixture(BridgeVisible ? 2 : LampVisible ? session.LampState.Tool : Math.Clamp(session.Lesson,0,3));
                 if(LampVisible) ArrangeLampTools();
             }
             SyncLampFixture();
+            if(session.Paused || session.SavePending) { lampSelectionArmed=false; inputArmed=false; gripArmed=false; }
             if(State?.Selected!=true) {
                 ResetControlledMeter();
                 if(hadSelection && InLesson) ArrangeLampTools();
             }
-            if(isActiveAndEnabled && InLesson && (session.Stage==TrainingStage.Practice || LampActive) && !controls.enabled) controls.Enable();
-        }
-        public void Replay()
-        {
-            ResetControlledMeter();
-            demonstration=new ToolUsePractice(Math.Clamp(session.Lesson,0,3),true);
-            demonstration.Select(demonstration.Tool); demonstration.Apply(ToolPracticeAction.BeginControl);
-            demoTurn=0; demoPause=Time.unscaledTime+.85f; nextDemo=demoPause;
-            PresentationChanged?.Invoke();
+            if(isActiveAndEnabled && InLesson && (session.Stage==TrainingStage.Practice || ShortControlsActive || LampActive || BridgeActive) && !controls.enabled) controls.Enable();
         }
         void OnEnable() { if(session!=null) Sync(); }
         void OnDisable()
@@ -120,12 +112,14 @@ namespace CircuiTrain.Training
         }
         void ReleaseForInterruption()
         {
-            if(LampActive) session.LampCancel();
+            if(IsolationMeterActive && session.ShortState.IsolationPractice.Selected) session.ShortIsolationInput(ToolPracticeAction.CancelSelection);
+            else if(BridgeActive || LampActive) session.LampCancel();
             else if(session!=null && session.Stage==TrainingStage.Practice && session.ToolPractice.Selected)
                 session.PracticeInput(session.ToolPractice.Controlled ? ToolPracticeAction.CancelSelection:ToolPracticeAction.CancelUse);
             ResetControlledMeter();
             if(session!=null && InLesson) ArrangeLampTools();
             inputArmed=false;
+            lampSelectionArmed=false;
         }
         void OnApplicationFocus(bool focused) { inputSuspended=!focused; if(!focused) ReleaseForInterruption(); }
         void OnApplicationPause(bool paused) { inputSuspended=paused; if(paused) ReleaseForInterruption(); }
@@ -134,24 +128,44 @@ namespace CircuiTrain.Training
             controls?.Dispose();
             DisposeControlledMeter();
             foreach(var mesh in workpieceMeshes) if(mesh!=null) Destroy(mesh);
-            foreach(var material in new[]{teal,amber,dark,metal,copper,red,black,green,bulbMaterial,ceramic,selectionMaterial}) if(material!=null) Destroy(material);
+            foreach(var material in new[]{teal,amber,dark,metal,copper,red,black,green,bulbMaterial,ceramic,selectionMaterial,faultInk,faultCopperMaterial}) if(material!=null) Destroy(material);
         }
         bool Send(ToolPracticeAction action,float amount=0)
         {
-            int beforePhase=State?.Phase ?? 0;
-            bool accepted=LampActive ? session.LampInput(action,Mathf.Clamp(amount,-.10f,.10f))
+            var before=State?.Copy();
+            if(ApplyCommittedCircuitMistake(action,before)) { Sync(); WorkshopSoundPlayer.Play(WorkshopCue.Error); return false; }
+            int beforePhase=before?.Phase ?? 0;
+            int beforeStep=LampActive ? session.LampState.Step:-1;
+            bool beforeBridge=BridgeActive;
+            bool isolation=IsolationMeterActive;
+            bool accepted=IsolationMeterActive ? session.ShortIsolationInput(action,Mathf.Clamp(amount,-.10f,.10f)) : BridgeActive ? session.BridgeInput(action,Mathf.Clamp(amount,-.10f,.10f)) : LampActive ? session.LampInput(action,Mathf.Clamp(amount,-.10f,.10f))
                 : session.PracticeInput(action,Mathf.Clamp(amount,-.10f,.10f));
-            if(action==ToolPracticeAction.Use || action==ToolPracticeAction.Engage) UiSoundDirector.PlayGlobal(accepted ? UiSoundKit.Cue.Toggle:UiSoundKit.Cue.Error);
-            if(action==ToolPracticeAction.AdvanceUse && accepted && (State?.Completed==true || State?.Phase>beforePhase || State?.Selected!=true)) UiSoundDirector.PlayGlobal(UiSoundKit.Cue.Confirm);
-            if(action==ToolPracticeAction.Release) UiSoundDirector.PlayGlobal(accepted ?
-                (State?.Completed==true || State?.Phase>beforePhase ? UiSoundKit.Cue.Confirm:UiSoundKit.Cue.Press):UiSoundKit.Cue.Error);
-            if(action>=ToolPracticeAction.LockTarget && action<=ToolPracticeAction.ActivateMeter && action!=ToolPracticeAction.GripRelease)
-                UiSoundDirector.PlayGlobal(accepted ? UiSoundKit.Cue.Toggle:UiSoundKit.Cue.Error);
-            if(accepted && (State?.Completed==true || State?.Phase>beforePhase)) UiSoundDirector.PlayGlobal(UiSoundKit.Cue.Confirm);
+            if(isolation && session.ShortState.IsolationPractice.Completed) {
+                if(!session.ShortVerifyIsolation()) session.LampCancel();
+                Sync();
+            }
+            if(ShortControlsActive && session.ShortState.Location.BridgeComplete && !session.ShortState.RepairVerified) session.ShortRepairFault();
+            var after=State;
+            bool lampAdvanced=beforeStep>=0 && session.LampState.Step>beforeStep;
+            bool movement=action==ToolPracticeAction.AimX || action==ToolPracticeAction.AimY;
+            if(!accepted && !movement && action!=ToolPracticeAction.BeginControl) WorkshopSoundPlayer.Play(WorkshopCue.Error);
+            if(accepted && before!=null) {
+                if(action==ToolPracticeAction.LockTarget) WorkshopSoundPlayer.Play(before.Tool==0 ? WorkshopCue.Lock:WorkshopCue.Seat);
+                else if(action==ToolPracticeAction.GripHold) WorkshopSoundPlayer.Play(WorkshopCue.Grip);
+                else if(action==ToolPracticeAction.AttachClip) WorkshopSoundPlayer.Play(WorkshopCue.Clip);
+                else if(action==ToolPracticeAction.ActivateMeter) WorkshopSoundPlayer.Play(WorkshopCue.Meter);
+                else if(action>=ToolPracticeAction.RotateLeft && action<=ToolPracticeAction.RotateDown &&
+                    (after?.ClockwiseSteps>before.ClockwiseSteps || after?.Phase>beforePhase || after?.Completed==true || lampAdvanced)) WorkshopSoundPlayer.Play(WorkshopCue.ScrewTurn);
+                else if(movement && before.Tool==3 && before.Grip>.8f && after?.Progress>before.Progress+.001f) WorkshopSoundPlayer.Play(WorkshopCue.Strip);
+                else if(action==ToolPracticeAction.ChooseMeter || action==ToolPracticeAction.ChooseBlackClip || action==ToolPracticeAction.ChooseRedClip) WorkshopSoundPlayer.Play(WorkshopCue.Select);
+                else if(action==ToolPracticeAction.GripRelease && after?.Completed!=true && !lampAdvanced && !(beforeBridge && !BridgeActive)) WorkshopSoundPlayer.Play(WorkshopCue.Cancel);
+                if(after?.Completed==true && !before.Completed || before.Tool==0 && after?.Phase>beforePhase || lampAdvanced || beforeBridge && !BridgeActive) WorkshopSoundPlayer.Play(WorkshopCue.Done);
+            }
             return accepted;
         }
         Vector3 PointerPoint(Vector2 point)
         {
+            if(strippingFocus!=null && strippingFocus.Active) return strippingFocus.ScreenToWorkPoint(point);
             var ray=view.ScreenPointToRay(point);
             return new Plane(Vector3.up,OperationOrigin).Raycast(ray,out float distance) ? ray.GetPoint(distance):AimPosition;
         }
@@ -165,14 +179,18 @@ namespace CircuiTrain.Training
         {
             UpdateToolRailPresentation();
             targetMarker.gameObject.SetActive(InLesson && State?.Selected==true);
-            if(InLesson && State?.Selected==true) Present(State);
+            if(session.Stage==TrainingStage.Teaching && ToolLesson) PresentIntroduction();
+            else if(InLesson && State?.Selected==true) Present(State);
             else { ResetControlledMeter(); meterLeads.Rest(); }
             if(LampVisible) PresentLamp();
             else DrawToolSelection();
+            UpdateOperationGuidance();
+            PresentLocationFixture();
+            PresentShortCircuit();
         }
-        Vector3 OperationOrigin => LampVisible ? LampOperationOrigin : origin;
-        float AimWidth => LampVisible ? session.LampState.Tool==1 ? .80f:.40f : .30f;
-        Vector3 Point(float x,float y) => OperationOrigin+new Vector3(x*AimWidth,0,y*.24f);
+        Vector3 OperationOrigin => IsolationMeterActive ? origin+new Vector3(-.28f,.025f,.035f) : BridgeVisible ? origin+new Vector3(.13f,.025f,0) : LampVisible ? LampOperationOrigin : origin;
+        float AimWidth => IsolationMeterActive ? .154f : BridgeVisible ? .40f : LampVisible ? session.LampState.Tool==1 ? .80f:.40f : .30f;
+        Vector3 Point(float x,float y) => OperationOrigin+new Vector3(x*AimWidth*(IsolationMeterActive ? -1:1),0,y*.24f+(BridgeVisible && !IsolationMeterActive ? x*.43f:0));
         void Present(ToolUsePractice p)
         {
             if(p.Controlled) { PresentControlled(p); return; }

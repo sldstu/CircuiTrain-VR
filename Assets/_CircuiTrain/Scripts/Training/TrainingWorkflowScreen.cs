@@ -202,7 +202,8 @@ namespace CircuiTrain.Training
             // Disable old controls immediately; Destroy completes at the end of the frame.
             foreach(Transform child in content) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
             firstButton=null;
-            if(WorkshopRequested!=null) Label(page=="history" ? "YOUR PROGRESS":page=="instructor" ? "INSTRUCTOR ACCESS":"INSTRUCTOR PROGRESS",30);
+            // The learner's progress page draws its own header.
+            if(WorkshopRequested!=null) { if(page!="history") Label(page=="instructor" ? "INSTRUCTOR ACCESS":"INSTRUCTOR PROGRESS",30); }
             else { Label("CIRCUITRAIN  /  TOOL WORKSHOP", 30); Label("Internal development slice · Draft training content · Desktop/controller navigation", 16); }
             if(provider==null || session==null || !string.IsNullOrEmpty(provider.StartupError)) {
                 Label(provider?.StartupError ?? "Assign a training workflow provider before playing."); return;
@@ -212,7 +213,7 @@ namespace CircuiTrain.Training
                 case "roles": Roles(); break;
                 case "profiles": Profiles(); break;
                 case "workshop": Workshop(); break;
-                case "history": History(provider.History(), false); break;
+                case "history": if(WorkshopRequested!=null) LearnerHistory(); else History(provider.History(), false); break;
                 case "instructor": Instructor(); break;
                 case "roster": Roster(); break;
                 case "student": History(provider.StudentHistory(studentId), true); break;
@@ -411,13 +412,18 @@ namespace CircuiTrain.Training
                 if(disclosure=="explanation") Label(card.explanation);
                 if(disclosure=="evidence") foreach(var item in a.items) Label(item.description + ": " + item.points + " / 5",18);
             }
+            bool first=a.missionId==LocationOneAssessment.FirstMissionId && a.contentVersion==LocationOneAssessment.FirstVersion;
+            bool boss=a.missionId==ShortCircuitAssessment.MissionId && a.contentVersion==ShortCircuitAssessment.Version;
+            if(!first && !boss) {
+                Label("Saved result from the earlier route. The current workshop starts with Workshop lamp.",16);
+                Button("Return to workshop",()=> { session.SelectMission(LocationOneAssessment.FirstMissionId); Go("workshop"); });
+                return;
+            }
+            if(first && session.FirstLampComplete) Button("Continue to Tools and circuit basics",()=> { session.SelectMission(LocationOneAssessment.IntroMissionId); Go("workshop"); });
             Button("Review this skill · Unscored",StartRefresher);
-            if(session.RehearsalStep<WorkshopRehearsal.Steps.Length) Button("Continue guided workstation practice",()=>session.SelectProfile(session.LearnerId));
-            else if(!session.NeedsRefresher) Button("Retry · New scored attempt",()=> { disclosure=""; job=0; question=0; session.Begin(); });
+            if(!session.NeedsRefresher) Button("Retry · New scored attempt",()=> { disclosure=""; job=0; question=0; session.SelectMission(a.missionId); session.Begin(); });
             else Label("Complete your targeted refresher before another scored attempt.");
-            if(a.outcome==AttemptOutcome.Passed && a.missionId==HubToolsAssessment.MissionId)
-                Button("Continue · Tool safety check",()=> { session.SelectMission(ToolSafetyAssessment.MissionId); Go("workshop"); });
-            else if(a.outcome==AttemptOutcome.Passed) Label("HUB-TOOLS-03 is next; its gameplay is not available yet.");
+            if(boss && a.outcome==AttemptOutcome.Passed) Label("Location one complete. The residential location is coming soon.");
         }
         void Review(AttemptRecord a, CoachingCard card, string level)
         {
@@ -445,7 +451,9 @@ namespace CircuiTrain.Training
             // Keep the initial navigation target above long evidence lists.
             Button("Back",()=>Go(instructor ? "roster" : "workshop"));
             Label("Average: " + Number(s.average) + " · Pass rate: " + Number(s.passRate) + " · Valid: " + s.valid + " · Invalid: " + s.invalid);
-            Label("Missions attempted: " + s.missionsAttempted + "/24 · Missions passed: " + s.missionsPassed + "/24");
+            Label("Scored missions attempted: " + s.missionsAttempted + " · Passed: " + s.missionsPassed);
+            if(rows.Any(a=>a.missionId.StartsWith("HUB-TOOLS",StringComparison.Ordinal) || a.missionId==LocationOneAssessment.BossMissionId))
+                Label("Earlier tool and lamp attempts are retained as historical results.",16);
             var learning=instructor ? provider.StudentLearning(studentId) : provider.LearningHistory();
             Label("Preparation history (unscored)",20);
             Button(showPreparation ? "Hide preparation activity" : "Show preparation activity (" + learning.Length + ")",()=> { showPreparation=!showPreparation; dirty=true; });
@@ -455,7 +463,7 @@ namespace CircuiTrain.Training
             foreach(var entry in learning) Label(entry.utc + " · " + LearningCaption(entry.kind) + (string.IsNullOrEmpty(entry.target) ? "" : " · " + entry.target) + (string.IsNullOrEmpty(entry.outcome) ? "" : " · " + entry.outcome),16);
             }
             foreach(var a in rows) {
-                Label(a.missionId + " · " + a.startedUtc + " · Attempt " + a.sourceSequence + " · " + a.outcome + " · " + a.score.ToString("0.#") + "/100",20);
+                Label(AttemptMissionCaption(a) + " · " + a.startedUtc + " · Attempt " + a.sourceSequence + " · " + a.outcome + " · " + a.score.ToString("0.#") + "/100",20);
                 if(instructor) {
                     var choices=reviews[a.id].ToArray();
                     Label(choices.Length==0 ? "No result-review choices in the available history." : "Result-review choices: " + choices.Length + " (unscored)",18);
@@ -470,6 +478,15 @@ namespace CircuiTrain.Training
                 transferPath=Path.Combine(directory,"progress-"+Guid.NewGuid().ToString("N")+".ctrain");
                 File.WriteAllText(transferPath,provider.Export()); notice="Saved: " + transferPath;
             });
+        }
+        static string AttemptMissionCaption(AttemptRecord attempt)
+        {
+            if(attempt.missionId==LocationOneAssessment.FirstMissionId) return "Workshop lamp";
+            if(attempt.missionId==ShortCircuitAssessment.MissionId) return "Madame Short";
+            if(attempt.missionId==BoardAssessment.MadameMissionId) return "Madame Short";
+            if(attempt.missionId==BoardAssessment.RevengeMissionId) return "Madame Short's revenge";
+            if(attempt.missionId==LocationOneAssessment.BossMissionId) return "Madame Short · earlier version ("+attempt.contentVersion+")";
+            return attempt.missionId;
         }
         static string LearningCaption(string kind)
         {
@@ -556,20 +573,22 @@ namespace CircuiTrain.Training
         }
         void Button(string caption,Action action,Transform parent=null)
         {
-            var r=Rect(caption,parent!=null ? parent : content); var layout=r.gameObject.AddComponent<LayoutElement>(); layout.minHeight=52; layout.flexibleWidth=1;
-            var image=r.gameObject.AddComponent<Image>(); image.color=style!=null ? style.PanelFillRaised : new Color(.10f,.14f,.21f);
-            if(style!=null && style.PanelR8!=null) { image.sprite=style.PanelR8; image.type=Image.Type.Sliced; }
-            var b=r.gameObject.AddComponent<Button>(); var colors=b.colors; colors.highlightedColor=new Color(1,.75f,.3f); colors.selectedColor=colors.highlightedColor; b.colors=colors;
-            var t=TextNode(r,caption,20); Stretch(t.rectTransform,12); t.alignment=TextAnchor.MiddleLeft;
+            // The menus' buttons; the open tab is drawn as the primary one.
             bool activeTab=(caption=="Tools and jobs" && taskTab=="tools") || (caption=="Safety / limits" && taskTab=="safety") || (caption=="Review and submit" && taskTab=="review");
-            if(activeTab) { image.color=style!=null ? style.AmberDim : new Color(.26f,.18f,.04f); t.color=style!=null ? style.Amber : new Color(1,.7f,.15f); }
-            b.onClick.AddListener(()=>Command(action)); if(firstButton==null) firstButton=b;
+            var b=CircuiTrain.UI.Style.GameUi.Button(parent!=null ? parent : content,caption,()=>Command(action),
+                activeTab ? CircuiTrain.UI.Style.GameButtonKind.Primary:CircuiTrain.UI.Style.GameButtonKind.Secondary,20);
+            var layout=b.gameObject.AddComponent<LayoutElement>(); layout.minHeight=56; layout.flexibleWidth=1;
+            var t=b.GetComponentInChildren<Text>(); t.alignment=TextAnchor.MiddleLeft;
+            if(firstButton==null) firstButton=b;
         }
         void Field(string caption,string value,Action<string> change,bool secret=false)
         {
             Label(caption,18);
             var r=Rect(caption,content); r.gameObject.AddComponent<LayoutElement>().minHeight=56;
-            r.gameObject.AddComponent<Image>().color=new Color(.14f,.18f,.24f);
+            var plate=r.gameObject.AddComponent<Image>(); plate.color=CircuiTrain.UI.Style.GameUi.Inset;
+            var skin=CircuiTrain.UI.Style.GameUi.Skin;
+            if(skin.pillFill!=null) { plate.sprite=skin.pillFill; plate.type=Image.Type.Sliced; }
+            if(skin.pillBorder!=null) { var line=CircuiTrain.UI.Style.GameUi.Image(r,"Border",skin.pillBorder,CircuiTrain.UI.Style.GameUi.Border); Stretch(line.rectTransform,0); }
             var field=r.gameObject.AddComponent<InputField>(); var t=TextNode(r,value,20); Stretch(t.rectTransform,12);
             field.textComponent=t; field.contentType=secret ? InputField.ContentType.Password : InputField.ContentType.Standard;
             field.text=value; field.onValueChanged.AddListener(v=>change(v));

@@ -1,10 +1,11 @@
 # CircuiTrain Game Design Document
 
-Version 0.8  
+Version 0.10
+
 Status Agreed baseline with proposed detailed production specification  
 Target Unity 6000.4.11f1 with URP 17.4.0  
 Primary platform Android mobile virtual reality  
-Last updated 2026-10-04 (owner manual controls and close-work presentation corrections)
+Last updated 2026-10-08 (Location 1 rebuilt on the 230 V wiring board: four missions, HP-as-score bosses, retry until passed)
 
 ## 1 Document purpose
 
@@ -16,11 +17,11 @@ Mission-to-source mappings, rule status, validation evidence, and adviser approv
 
 ### 1.1 Reading this document as an Astra handoff
 
-This file contains the complete planned route and a detailed design for each of its 25 entries: 18 regular missions, six checkpoint bosses and one qualification refresher. It is the single-file design handoff; the traceability matrix and asset register provide supporting verification evidence, not missing mission descriptions.
+The active campaign is now **five locations and sixteen parts**: Location 1 at Ohmar's workshop has four missions (Tool basics, First connection, Madame Short, Madame Short's revenge) because it also teaches the tools; Locations 2-5 have three each (guided introduction, solo job, boss). Six parts are unscored lessons and ten are scored. The owner's October 8 wiring-board decision (Section 9.1) supersedes the earlier battery-trainer route the same day. Section 29 retains its 25 older cards as a historical content library for reuse, not an active mission inventory or prerequisite chain. Player-facing names are normal mission names; research assessment labels never appear in gameplay.
 
 Sections 1-25 retain the previously agreed direction. Sections 26-36 propose the missing implementation details on 2026-09-11 and 2026-09-12: exact teaching and task beats, rubric items, progression edge cases, layouts, interface behavior, data contracts, adaptive feedback and acceptance tests. These additions are design proposals within the agreed scope, not a claim that the owner approved every new line or that the game already implements them. Resolve any conflict in favor of the locked owner decisions in Section 25 until a newer decision is approved and recorded.
 
-Three kinds of completion must remain distinct: **design coverage** means every planned mission has a specification; **implementation completion** means its assets, code and tests work together; **participant approval** additionally requires source citations, qualified electrical review and the research/hardware acceptance gates. This version supplies design coverage. It does not claim the other two.
+Three kinds of completion must remain distinct: **design coverage** means every planned mission has a specification; **implementation completion** means its assets, code and tests work together; **participant approval** additionally requires source citations, qualified electrical review and the research/hardware acceptance gates. The reduced route below is owner-approved scope. Its detailed boss rubrics and runtime conversion remain implementation work; older cards do not establish completion of the new encounters.
 
 Navigation:
 
@@ -31,7 +32,7 @@ Navigation:
 - [26 Production design contract](#26-production-design-contract): what is proposed, what is fixed and how to implement safely.
 - [27 Campaign and session flow](#27-campaign-and-session-flow): complete critical path and retry state machine.
 - [28 Mission authoring and scoring contract](#28-mission-authoring-and-scoring-contract): shared action, rubric, safety and event rules.
-- [29 Complete mission specifications](#29-complete-mission-specifications): all 25 mission cards in route order.
+- [29 Complete mission specifications](#29-complete-mission-specifications): superseded 25-card content library, retained for reuse and historical traceability.
 - [30 Spaces and asset specifications](#30-spaces-and-asset-specifications): blockout dimensions, workstations and content reuse.
 - [31 Interface and offline instructor flows](#31-interface-and-offline-instructor-flows): screens, file exchange and errors.
 - [32 Narrative and presentation direction](#32-narrative-and-presentation-direction): dialogue, story beats, sound and animation.
@@ -122,7 +123,7 @@ There is no AI companion. The former VOLTI concept is retired.
 6. Receive immediate coaching for procedural mistakes and safety violations.
 7. Test and validate the work before energizing.
 8. Restore power and observe the circuit result.
-9. Receive a brief outcome and next action; optionally open the saved 0-100 score, category breakdown, gate evidence and specific feedback.
+9. Receive the saved 0-100 score and competency outcome, with next mission, replay/retry and back-to-missions actions. Category breakdown, gate evidence and specific feedback remain optional Details.
 10. Save progress and session evidence, then return to the hub or continue.
 
 ## 8 Teaching loop
@@ -137,6 +138,8 @@ Tutorial content uses SEE, LEARN, DO, PROVE.
 | PROVE | The game verifies the action and immediately explains success or correction. | Mission manager, graph, rule engine, coaching library |
 
 Hub lessons provide free retries. Assessment missions reduce assistance and enforce the authored safety and time rules.
+
+For the current October 8 route, Section 9.1 defines Workshop lamp before Tools and circuit basics and the final Madame Short challenge. The dated decisions below retain the history of the interaction design. Their references to an old standalone identification mission, box, tag or report cannot reintroduce those retired tasks into the active route. Retain their surviving manual controls and presentation refinements where Section 9.1 uses them.
 
 Historical owner clarification, 2026-09-24: the first tool tutorial follows explain → show actual use → player uses the tool → verify → explicit next tool. The latest control refinement, recorded October 4 in Section 8.1, restores manual manipulation while retaining automatic lesson advancement. Retain the supplied Main workshop, tools, workbench and Manong Ohmar, brief contextual teaching and verified world use; practice mistakes carry no score penalty.
 
@@ -160,6 +163,8 @@ Persist the player's selection/targeted `Use` separately from engine `AdvanceUse
 
 Latest owner control refinement, recorded **2026-10-04**: keep the purpose → show → player operates loop, but give the player direct control of each selected tool. Tool identification remains overhead highlight → Confirm, with no dragging. During operation, move the selected tool with the pointer or left stick; Confirm is left click/A/Enter, held Grip is right mouse/RT, and Cancel is Esc/B. Cancel exits the tool, clears unfinished grips/locks/clips and returns it to the bench. Pause or focus loss cancels unfinished work without granting completion. Start remains the pause button. Keep one short contextual cue and brief SFX; no repeated dialogue choices or Next Tool button.
 
+Owner teaching clarification, **2026-10-06**: Mission 1 must visibly introduce **each tool's name and purpose**, show how it works **with the actual controls alongside each demonstrated action**, then let the learner operate that tool before introducing the next one. Show the supplied full-size tool during its introduction; do not hide it or flash a purpose cue for less than a second. Initial presentation timing is five seconds for the short introduction and approximately fourteen to twenty-three seconds for a step-by-step demonstration. Show one current action and its mouse/keyboard/controller binding at a time, including selection, movement, locking, clockwise rotation, separate held grip and release, independent meter clips and cancellation. The same close workpiece, moving parts, blue guidance and sound cues make the result visible. Keep automatic advancement after successful player use; watching never grants practice completion. Pliers hold and position the wire; the stripper removes its plastic insulation to expose copper. Prepared learners may choose **Review tool lessons** from M1's ready screen: review is unscored, preserves saved preparation/results and cannot satisfy or remove a required assessment refresher.
+
 - **Screwdriver:** confirm the tool, move to a screw, then confirm to lock the tip into its slot. Rotate the left stick clockwise or press **Left → Up → Right → Down**, repeating the ordered movement. Holding one direction or reversing does not tighten. When the screw is tight, release the lock automatically and retain selection so the player can move to another screw. The tutorial demonstrates two screws with the same selection; lamp stages secure each prepared terminal in sequence.
 - **Multimeter:** confirm the tool to show the supplied meter large in the left foreground, leaving the workpiece visible. Thicker black/red clip cables rise from below the screen beside it. Highlight one of four controls—Meter, Black clip, Red clip, Exit—then confirm. Move each chosen clip onto its separate contact and confirm to attach; the other attached clip stays in place. Confirm Meter only after both clips are attached to activate the contact check. Exit detaches both working clips and restores the tool with its permanent parked leads. The readout describes trainer contacts, not a real measured voltage or proof of isolation.
 - **Pliers:** select the open tool and move its jaws to the wire. Hold Grip to close and retain the sample, move it to the terminal while holding, then press the separate Confirm action to lock it into the seat. Release Grip after seating. Early release returns the sample without operation credit.
@@ -174,6 +179,20 @@ During tool-use lessons and the lamp build, use a compact side tool rail inspire
 Remove the red safety-tag prop and tagging step from new Mission 1 play. When the sealed practice item's state is unverified, use one clear cue such as “Its state is unknown. Leave it aside.” Confirm records the deliberate decision to keep it out of use, followed by the existing brief review/report to Ohmar. No tool contact, physical tag, paper-drag task or repeated safety questions are required. The new observation is `SetAsideUnknownState`, content `hub-tools-01.3`, rubric `gdd-0.8.6`, fixture `disconnected-tool-tray-3` and feedback `coaching-3`. Keep the same twenty rubric IDs, 100-point total, threshold and gate behavior. Historical `hub-tools-01.2` marking records, rubric `gdd-0.8.2`, preparation and retry records replay/import exactly; do not convert a prior mark into a new set-aside action or silently grant that action.
 
 The supplied circuit on the wall is **decorative workshop scenery** on a brown wooden backing that suits the brown patches in its source asset. It is not a tutorial target or assessed circuit. Camera teaching and safety inspection focus on the actual disconnected tabletop trainer. Decorative geometry and brown backing must not obstruct the player's current workpiece or attract a task highlight.
+
+Latest owner visual correction, **2026-10-05**: replace solid operation-target circles with blue, semi-transparent, softly glowing and gently pulsing highlights on the actual screw head, wire band, clamp or contact. Show a matching directional arrow when a held wire needs pulling/positioning and a clockwise arc arrow around the locked screw during tightening. Clear movement guidance after locking/completion and clear all operation guidance on cancellation, pause or leaving the lesson. These effects guide input and cannot create completion evidence. Keep the gold tool-selection outline distinct from blue operation guidance.
+
+Wire stripping uses a magnified live presentation of the selected stripper and its actual wire/sleeve geometry against a slightly blurred workshop background. Enlarge the work presentation without a forward camera zoom; keep the room camera stable while gripping/pulling. Pointer aim in this view maps back to the same real work plane. Grip, movement, separate Confirm and release remain required, including with controller input. The view closes on cancellation, completion and pause, leaving the existing side tool rail and short cue readable. Do not introduce another dialogue, choice menu or automatic operation.
+
+Improve Ohmar using a more detailed derivative of his supplied source design, retaining the existing body rig, animations, placement and tutor behavior. This owner request permits an Ohmar-specific close-view exception to Section 19's initial character budget: approximately 18,000 / 6,000 / 2,800 triangles with distance LODs and 2K desktop maps capped at 1K on Android. This is a presentation revision subject to phone profiling, not a validated mobile performance claim. Add actual plaster color and normal textures to the workshop walls; retain the flush bench and decorative brown wall-circuit backing.
+
+Latest owner feedback correction, **2026-10-07**: show the current location and part before any tools. Open the introduction on Manong Ohmar introducing the job in one brief line, then move to the tools. Remove the separate unknown-state box, disconnected-board inspection, set-aside decision, report to Ohmar and handover tasks from the active reduced first location. They do not contribute to this trainer's learning goal. Preserve their original historical assessment evidence and evaluators. Keep distinct guidance, demonstration and player-task labels and short start/end notices.
+
+Every accepted selection, target lock, clockwise screw turn, grip, strip movement, wire seating, meter clip, meter activation and rocker switch receives short audible feedback. Operation completion and mission start/end use separate cues. Rejected actions and cancellation receive brief feedback as well; movement sounds are bounded so aim events cannot create a continuous wall of clicks. Respect the existing sound preference and mixer buses.
+
+Owner audio correction, **2026-10-07**: each semantic UI type uses one consistent clip and fixed pitch. Ordinary buttons share the button sound, tool-selection controls share the selection sound, and error feedback shares its error sound. Pointer hover and controller focus on the same control must not play twice. Mechanical screw, grip, strip, clip and switch sounds remain appropriate to their physical actions. Disabled controls are silent.
+
+The scored task result shows **score / 100 and Competent or Not Yet Competent together**, plus **Next mission**, **Replay/Retry**, **Back to missions** and optional **Details**. Retry must complete any required unscored physical refresher. Workshop lamp continues to Tools and circuit basics after a valid completed submitted task regardless of competency. The introduction has no numeric score, competency rating or stars; show practice complete and one primary continuation to Madame Short. Enable Next only for implemented, unlocked content. After Madame Short, indicate the residential location is coming soon until its two parts are playable. Use ordinary mission names everywhere in player UI; do not expose research assessment labels.
 
 Owner hardware correction, 2026-10-03, retained under the newer controls above: reduce the oversized screws and use a believable panel-mounted rocker switch. Route wires around the battery, lamp holder and meter body; exposed copper must visibly curve around the terminal screw between its head and washer. Keep that prepared hook visible after positioning and tightening. Remove the large floating STOP and paperwork labels. The former small contextual red tag is superseded by the October 4 set-aside interaction above. These hardware changes do not introduce new electrical specifications or dexterity measures.
 
@@ -196,62 +215,183 @@ Later missions must combine new learning with relevant prior learning. These rel
 
 ## 9 World and curriculum structure
 
-The complete planned game contains five locations, six competency modules, eighteen regular missions, six competency checkpoint bosses, and one unscored qualification refresher before the final boss.
+**Owner scope, 2026-10-06, revised twice on 2026-10-08:** retain five locations. Location 1 (Ohmar's house and garage) has **Tool basics → First connection → Madame Short → Madame Short's revenge**, rebuilt on a TESDA-style 230 V AC wiring board. Locations 2-5 each have **Introduction (guided) → Solo job (no guidance) → Boss (an upgraded version of the solo job that also uses earlier locations' skills)**. There are **sixteen parts: six unscored lessons and ten scored missions**. A part opens only after the previous one is cleared: lessons completed, scored missions passed with 60 or more. The six curriculum topics remain content groupings, not separate mission chains. The previous eighteen regular missions, separate Phantom Phase encounter and standalone qualification refresher remain removed from the active route.
+
+Introductions follow explain briefly → demonstrate controls → successful player practice. Teach only what the next boss uses. Bosses are practical electrical tasks on simulated fixtures, with one objective at a time; no quiz grids, repeated dialogue choices or separate sub-mission result screens. A boss may have several steps but remains one encounter, one attempt and one saved result. The final location's introduction includes the needed cumulative review; targeted retry practice stays inside the relevant location and does not add campaign parts.
+
+| Active ID | Location | Part | Content | Scored |
+|---|---|---|---|---|
+| HUB-BASICS-01 | Ohmar's house and garage | Tool basics | On the wiring board, one tool at a time: Ohmar shows it on his end of the lamp holder, the learner uses it on theirs (strip, hook, tighten, test) | No |
+| HUB-CONNECT-01 | Ohmar's house and garage | First connection | Board symbols, guided lamp build, short-circuit cinematic and guided fix on the 230 V trainer board | No |
+| HUB-MADAME-01 | Ohmar's house and garage | Madame Short | Unguided board repair: isolate, prove dead, fix, test and restore the lamp; HP is the score | Yes |
+| HUB-MADAME-02 | Ohmar's house and garage | Madame Short's revenge | Upgraded unguided repair with a hidden open circuit and a hidden short; final Location 1 test | Yes |
+| RES-INTRO-01 | Residential house | Introduction | Terminal roles and wire termination, demonstrated on one practice connection | No |
+| RES-SOLO-01 | Residential house | Solo job | The introduction's termination job without guidance | Yes |
+| RES-BOSS-01 | Residential house | Revvy | Correct one simulated outlet connection with reversed polarity using the supplied diagram | Yes |
+| SCH-INTRO-01 | School building | Introduction | Position conduit/supports and connect a grounding bond on a short sample | No |
+| SCH-SOLO-01 | School building | Solo job | The introduction's conduit and bonding job without guidance | Yes |
+| SCH-BOSS-01 | School building | The Floater | Complete one short conduit run and correct its missing grounding connection | Yes |
+| FAC-INTRO-01 | Industrial factory | Introduction | Read one lighting layout, connect a branch and recognize its supplied load/protection indicators | No |
+| FAC-SOLO-01 | Industrial factory | Solo job | The introduction's branch connection without guidance | Yes |
+| FAC-BOSS-01 | Industrial factory | Lord Overload | Complete and correct one small lighting branch using the taught load/protection information | Yes |
+| PWR-INTRO-01 | Power plant | Introduction | Protective-device purpose and reviewed simulated checks, with only the cumulative skills needed next | No |
+| PWR-SOLO-01 | Power plant | Solo job | The introduction's protective-device check without guidance | Yes |
+| PWR-BOSS-01 | Power plant | Archibald the Arc | Resolve one protective-device fault on an isolated simulated panel and verify the safe final state | Yes |
+
+These are new encounter IDs. Section 29's existing task ideas, reusable parts and reviewed rules are source material; they do not silently supply the new encounters' scores or prerequisites. Define the exact observable objectives, versioned rubric and permitted fixture parameters for each boss before binding its evaluator. Retain the current 100-point presentation and Competent/Not Yet Competent gate, with a 60-point minimum plus required safety gates. No new boss may assess a control, symbol or concept absent from its introduction or already completed supported teaching.
 
 ### 9.1 Manong Ohmar's house and garage
 
-Spaces are the Tool Workshop, Blueprint Room, and Hub Lobby.
+Tutor: Manong Ohmar. Reuse the authored Main workshop and workbench. A separate Blueprint Room is not required to finish this reduced location.
 
-Basic Tools maps to ELC311205 Use Hand Tools:
+#### Wiring-board route (owner decision, 2026-10-08)
 
-1. Tool identification and selection
-2. Light the bulb — use the learned tools on one simulated battery-lamp connection
-3. Tool use and maintenance
-4. Boss Madame Short representing short-circuit risk
+Location 1 is rebuilt on a TESDA-style 230 V AC wiring board and has four missions. It is the only location with four, because it also teaches the tools. Tools maps to ELC311205 and Symbols to ELC311202.
 
-Electrical Symbols maps to ELC311202 Prepare and Interpret Technical Drawing:
+| Mission | Title | Guidance | Scored | Opens after |
+|---|---|---|---|---|
+| `HUB-BASICS-01` | Tool basics | Full tutorial on the board: meet the tool, watch Ohmar, use it | No (recorded) | Nothing |
+| `HUB-CONNECT-01` | First connection | Ohmar guides each step; symbols; short-circuit cinematic; guided fix | No (recorded) | Tool basics complete |
+| `HUB-MADAME-01` | Madame Short | None | Yes, HP is the score | First connection complete |
+| `HUB-MADAME-02` | Madame Short's revenge | None | Yes, HP is the score | Madame Short passed |
 
-1. Symbol identification
-2. Diagram interpretation
-3. Schematic sketch
-4. Boss The Phantom Phase representing open-neutral diagnosis
+**The board (fixture `tesda-board-230v-1`).** A wall-mounted trainer supply panel (two-pole C15 breaker with a tied handle, a POWER pilot lamp and the rating 230 V AC · 60 Hz) feeds an N/L output terminal block on a plywood board. A one-way switch and a lamp holder are joined by solid, fixed-route cables in the approved colours: line red, switch leg yellow, return white; green is reserved for ground in later locations. The terminal screws keep the original workshop's bevelled slotted head, washer and visible thread. The low-poly multimeter has a working OFF / V~ / Ω dial, a live LCD and red and black probes on draped leads. There is no separate disconnect plug: the breaker isolates the board.
+
+**Right and wrong come from the circuit graph.** Every action is a recorded observation replayed into a `WiringBoard`, which is rebuilt as a `CircuitTopology` in the shared `CircuiTrain.Circuits` assembly (also used by the scene's `CircuitGraph`) and judged by the same BFS and PEC rule subset (1, 2, 4, 5 and 6). A phase edge propagates; reaching neutral before passing a device is a short; reaching it after a device is a safe return. A wire run conducts only when both ends are stripped, hooked clockwise, seated and tight. Over-stripped copper or stray strands add a phase-typed bridge to the neighbouring screw, so they become a short only when the graph can reach neutral through them. A counter-clockwise hook is squeezed out when tightened and opens the circuit. Meter readings come from the same graph: V~ reads 230 between opposite live potentials and 0.0 otherwise; Ω reads OL with no path, 0.2 with a beep for a device-free path (a short) and 176 per lamp in the path; Ω on a live board reads Err (meter misuse). Ohmar's guidance (`BoardCoach`) is also derived from the replayed state, so any order the learner chooses still leads to a sensible next step.
+
+**Desktop controls.** Tool rack 1-4 (screwdriver, meter, pliers, stripper) or click a bench tool. Click a device to work on it close-up; right click steps back or puts the tool down. With empty hands, clicking a terminal gives a close look at its screw, hook and copper. Stripper: press on a wire end and drag; the pull is measured on screen (30 percent of the screen height is the full 4 cm), so it feels the same at every zoom. The bare copper length shows beside the pointer while pulling, and releasing cuts and confirms it (for example "Stripped 2.2 cm"); 1.6 to 2.8 cm is a good end, longer leaves too much copper, and under 1.6 cm nothing is cut. Pliers: circle the screw; the copper bends round it as the hand goes, a ring fills, and the hook closes by itself after 240 degrees in the circling direction. On a loose seated wire, drag the pliers away to pull the hook off, so a stray click never undoes a hook. Screwdriver: one full circle clockwise tightens and counter-clockwise loosens, with the same ring; turning the wrong way says which way works. Meter: Q/E, the wheel or a click on the meter turns the dial, and a reading counts once the dial rests for 0.6 seconds, so turning past Ω on a live board is not a measurement; clicking terminals places the black probe, then the red. Click the breaker or the switch rocker to flip them. Arrow-key circling, W/S/Space stripping and W to pull a hook off are keyboard fallbacks. Each action is confirmed in a short note beside the terminal, in every mission including the bosses; in First connection the note and the live strip length also say whether it is right, while the bosses only state what was done. Held tools are shown at the board's scale and wait just beside the target until the hand grips, so the screw and wire stay visible.
+
+**Controller.** The board can be played with one stick and four to six buttons, such as a small Bluetooth VR remote switched to its gamepad mode. The stick moves a highlight between the parts in view (in the overview: the three devices, the breaker and the switch) and, while Ohmar guides, the highlight follows his next target until the learner steers it. A, held, works the highlighted part: with no tool it zooms in, flips the breaker or switch, or takes a close look; with the stripper, push the stick up to pull (down eases back) and let go of A to cut; with the pliers or screwdriver, circle the stick clockwise or counter-clockwise; on a loose hook, push the stick away to pull it off; with the meter, A places the next probe. X turns the meter dial, Y (or the right shoulder) picks the next tool and the left shoulder the previous one, B steps back or puts the tool down. Menus use the stick and A as usual. The ring, readouts and confirmations are the same as with the mouse, and the recorded actions are identical. Whichever was used last, mouse or controller, is in control. Typing the login still needs the phone's keyboard.
+
+**Mission 1, Tool basics (`hub-tool-basics-2`).** Played on the same wiring board and with the same hands-on controls as the missions after it, so nothing has to be learned twice. The board starts with the breaker off and proven dead by Ohmar, the switch on, and both lamp-holder ends unprepared: Ohmar works the N end, the learner the L end. Four lessons follow the order a wire end is connected and checked: wire stripper (strip about 2 cm), lineman's pliers (hook clockwise around the screw), insulated screwdriver (one turn clockwise to tighten) and multimeter (dial to Ω, black probe on N, red on L, about 176 Ω is the lamp). Each lesson opens with one line naming the tool and its job while the rack shows it, then Ohmar demonstrates it on his end with the same tool motion, live readout and progress ring the learner gets, then it is the learner's turn with Ohmar's blue guidance. A lesson finishes only when the learner's end is right (good strip length, clockwise hook, tight contact, a lamp reading on Ω); a long strip or a wrong-way hook is redone, and only the lesson's own tool works, only on the learner's end, with the breaker kept off. Recorded as `basics-lesson-*` learning evidence, replayed on import, never scored. A learner who finished Tool basics in an earlier route (`hub-tool-basics-1`) keeps it, and the done screen offers Play again, an unrecorded replay of the four board lessons.
+
+**Mission 2, First connection (`hub-first-connection-1`).** Symbols: Ohmar highlights the supply (a circle with a wave), the switch, the lamp and a wire on the real board, and the learner finds and clicks each part. Guided build, from a board with the supply side wired, the switch line end and both lamp ends unprepared, and the breaker ON: blue guidance shows the next safe step, its tool and its target (breaker OFF, prove dead with V~ on N and L, strip, hook clockwise, tighten, switch ON, Ω test reading 176, breaker ON). Mistakes show their real consequence but nothing is scored. Short-circuit cinematic (21 seconds, letterboxed, HUD hidden, close-ups with depth of field and slow motion): Ohmar switches off, over-strips the lamp holder's L wire, hooks it so the extra copper touches N, skips the test and switches on; sparks, flash, smoke and a scorch mark appear at the bridge, the lamp dies and the breaker trips. Guided fix from that tripped state: breaker fully OFF (a trip is not isolation), prove dead, loosen, unhook, strip again shorter, hook, tighten, test and power. Recorded as unscored learning evidence and replayed on import. Once finished, Play again replays the whole mission unrecorded, and its symbols and demonstration can then be skipped (see Replays).
+
+**Mission 3, Madame Short (`hub-madame-board-1`).** No guidance and no instruction text. The HUD shows only the learner's HP at the top left, Madame Short's live miniature and health at the top right, and a pause button. Start state: breaker ON, the switch's line wire unprepared, and stray strands from the lamp holder's L terminal touching N. An entrance cinematic (skippable only on a replay) shows her and a close-up of the fault.
+
+**Mission 4, Madame Short's revenge (`hub-madame-revenge-1`).** The final Location 1 test, upgraded from Mission 3. Two hidden faults that only testing separates: the supply L wire is hooked counter-clockwise and squeezed out (open circuit), and the lamp holder's N wire is over-stripped (short). Four more ends need full preparation.
+
+**HP is the score.** Both bosses start at 100 HP:
+
+| Mistake | Severity | HP |
+|---|---|---:|
+| A tool touches a terminal while the breaker is ON (shock) | Dangerous | -40 |
+| Switching power into a short (the breaker trips) | Dangerous | -40 |
+| Tightening over-stripped copper or a counter-clockwise hook | Workmanship | -15 |
+| Working with the breaker tripped instead of OFF, once per isolation | Small | -5 |
+| Touching the wiring before proving it dead, once per isolation | Small | -5 |
+| Switching on without an Ω test since the last wiring change, once per change | Small | -5 |
+| Using Ω on a live board, once per energization | Small | -5 |
+
+Below 60 HP is an immediate Game Over: Madame Short's victory cinematic, saved as Failed with gate `BOARD-HP`. Restoring the lamp with clean, tested wiring ends the mission, and the score is the HP left. The standard twenty items (`HUB-MADAME-0n-T1..S5`, rubric `gdd-0.10-board-hp-1`, feedback `board-coaching-1`) record where the points went through a ledger: dangerous mistakes take 25 from Safety and 15 from Procedure, workmanship 15 from Accuracy, small mistakes 5 from Procedure (Ω misuse from Accuracy), and anything beyond a category spills over so the total always equals HP. An unfinished attempt keeps only the earned share of Task and fails gate `BOARD-INCOMPLETE`. Madame Short's health falls only with verified milestones (Mission 3: isolated, switch line connected, no bare copper, lamp restored; Mission 4: isolated, supply L connected, no bare copper, all four device ends good, lamp restored). Mistakes make her laugh; milestones hurt her. The coaching cards name each mistake, how often and its HP cost.
+
+**Retry rule (owner, 2026-10-08).** A result below 60 means the learner must retry that mission; the next mission and the next location stay locked until it is passed. Board bosses are retried directly with Retry, without a refresher gate, and every attempt is kept in history.
+
+**Cinematics.** Every cinematic hides the HUD and tool rack, adds black bars top and bottom with one caption line, and moves the camera through authored close-ups with depth of field. The First connection demonstration slows the sparks for the short itself. Madame Short's entrance, defeat and Game Over use her six performances and her own electricity (violet arcs between her hands and head, spark showers, a flickering glow). Watching creates no evidence; the demonstration's completion is recorded only when it ends.
+
+**Madame Short's defeat (owner, 2026-10-09).** When the lamp comes on she is beaten in an 11.6-second cinematic: the lit lamp; the current she lives on turns on her and she convulses in slowed sparks and flashes ("No... not my short circuits!"); she topples sideways where she stands, hits the floor with a burst and a shake, bounces and lies there fizzing, her body resting on the floor rather than floating above it; she flickers faster and faster and vanishes in one last discharge with a white flash; then MADAME SHORT DEFEATED over the lit board. She stays gone on the result screen and stands again for the next attempt. The camera shake follows the Camera shake setting. The workshop set continues past its open front, so no shot of her defeat shows where the room ends.
+
+**Replays (owner, 2026-10-09).** The first time through a mission, its cinematics and Ohmar's explanations always play in full and cannot be skipped. Once the learner has played it before, they can: Play again of Tool basics or First connection (both unrecorded), and a boss with an earlier saved attempt (its entrance, defeat and Game Over). A chip in the corner says HOLD A TO SKIP (Space or Enter on a keyboard, or a click on the chip); a short press does nothing, so nothing is skipped by accident. On a Tool basics replay, holding skips the tool's introduction and Ohmar's demonstration and goes straight to the learner's turn; on a First connection replay it skips the symbols and goes straight to the wiring. Skipping records nothing: a lesson replay is practice, and a cinematic is presentation only.
+
+**Pause menu.** Like any game: Resume, Restart, Controls, Settings, Mission select and Main menu, with the mission's state beside them (a boss shows the current HP and the pass mark; a lesson shows its step). It opens with Esc, Start, the pause button at the top right, or B on the board when there is nothing left to step back from, and by itself when the game loses focus during a scored attempt. While it is open the world stops: the attempt's clock, Ohmar's demonstrations, cinematics, animation and input. Restart is offered for bosses and for replays. Leaving or restarting a scored attempt asks first, because it is saved as unfinished. Controls lists the controller and the mouse and keyboard side by side; Settings holds Volume, Room sound, Menu sounds and Camera shake, kept on the device.
+
+**End screens.** A mission ends on a card in the menus' style instead of the bottom dialogue. A boss card shows the title (MADAME SHORT DEFEATED, GAME OVER, NOT YET), the HP score as a large number with its bar and the 60 pass mark, a verdict chip, tiles for time, mistakes, HP lost and faults fixed, the three mistakes that cost the most (or a clean-run line), and what opens next; then Next mission, Replay or Retry, Back to missions, Details and History. A lesson card lists what was learned, with the tools' pictures, then Next mission (or Face Madame Short), Play again and Back to missions. With a controller the main action is selected first.
+
+**Progress page (History).** Headline numbers (missions cleared, best boss score, boss attempts, pass rate), Location 1's four missions with Cleared, Open or Locked and each boss's best score, every saved boss attempt as a card (date, attempt number, Passed, Game Over or Unfinished, time, mistakes, faults fixed, score) with View result, the lesson steps on request, and Export my progress file. Everything is read back from saved records.
+
+**Verification.** `CircuiTrain/Training/Run Location 1 Board Walkthrough` (or `Temp/circuitrain-board-playmode.request`) creates an internal account in the real Main scene and plays all four missions: synthetic mouse input clicks the breaker, picks tools from the rack, turns the meter dial, places probes, strips, hooks and tightens; recorded board actions finish the remaining steps. It checks the meter readings, HP, Game Over, the unlock rules, that first plays cannot be skipped and replays can (holding A), the pause menu and its pages, Madame Short's defeat (she must lie on the floor), the end cards, the progress page, the Location 2 reveal on the map, and an instructor import that replays every attempt and lesson, and it saves screenshots to `Docs/Validation/BoardPlayMode/`. Phone VR, testing with a real remote and Locations 2-5 remain unfinished.
+
+#### Historical battery-trainer route (superseded on 2026-10-08)
+
+The following describes the earlier October 8 route and its frozen evidence (`HUB-LAMP-01`, `HUB-INTRO-01`, `HUB-SHORT-01`). Their IDs, versions and saved results keep their original meaning, but they are no longer in the catalog and do not unlock the wiring-board missions.
+
+Tools maps to ELC311205 and Symbols to ELC311202. These are topics within the same three-part location:
+
+1. **Workshop lamp:** Ohmar welcomes the learner before tools appear, the normal mission name is visible and the necessary controls are explained without demonstrating the task's answers. Reuse the former bridge-and-lamp challenge without Madame Short, boss HP, character effects or an introduction prerequisite. The player removes the harmless bridge, prepares and seats two wires, tightens the connections, checks the contacts and explicitly powers the simulated lamp. Save its own new result. Any valid submitted completed task unlocks the lessons, even if its competency outcome is Not Yet Competent; abandonment or a technical interruption cannot unlock them.
+2. **Tools and circuit basics:** retain explain → actual demonstration with controls → successful player operation for all four tools, the four symbol/physical-part matches, controlled bridge practice and guided lamp. Add a close-up animated short-circuit demonstration: show the normal path through the bulb, exposed copper touching an adjacent terminal, the unintended low-resistance path bypassing the load and the simulated protective trip. Then show disconnecting the simulated supply, checking its state, correcting the contact and verifying before restoring power. One caption per visible action explains the cause and effect. Demonstration never grants manual practice credit; the player repeats the isolation, diagnosis, repair and check. This is unscored durable preparation. No unknown box, tag, disconnected-board/report/handover, quiz or schematic-sketch task returns.
+3. **Madame Short:** a new final encounter personifies the unwanted electrical shortcut. A short skippable menacing entrance shows the fault in a close-up, the boss moving/laughing beside the bench, then returns to the workpiece with the goal “Find the short. Repair the connection. Restore the lamp safely.” Use one plausible lamp trainer with fault-capable work. Excessive stripping or wrong positioning can cause exposed copper contact; loose and open connections retain separate states and feedback. Switching on a shorted trainer trips simulated protection and requires deliberate isolation, repair and recheck. A protective trip alone is not proof of isolation. The diagram remains available between operations and hides while a tool is controlled or the boss cinematic is playing so it cannot cover the workpiece or meter readout; requested help is distinct from independently observed work.
+
+**Cinematics and reactions:** the demonstration uses animated workpiece close-ups that make the copper contact, changed current path and trip visible. The fault copper has bent ends seated against the contacts; a simulated heat glow during the short makes the danger visible without claiming measured temperature or current. Its 32 seconds show the normal lamp path (0–4), unwanted contact/current shortcut (4–10), protective trip (10–12), physical plug disconnection (12–16), meter contact check (16–20), pliers gripping/carrying the copper clear (20–25), corrected-contact check with both clips on the repair terminals (25–29) and restoration (29–32). The skippable boss entrance is nine seconds. Main desktop may cut between at most two purposeful close views per operation; phone VR uses a stationary close-up window with no forced head-camera movement, spin or shake. Watching either scene creates no player-use evidence.
+
+Madame has six authored skeletal performances: entrance, idle, laugh/triumph on mistakes, hurt/recoil on verified progress, anger near defeat and defeat. Her supplied Generic body rig has fourteen animated joints and no facial, jaw or finger controls; the laugh is a body performance with a fixed electronic chuckle, not recorded speech or a lip animation. A small live rendered Madame at the top right mirrors the same motion with her HP above; player HP occupies the opposite top left. The location label hides while boss HP is displayed to keep the player HP clear. The miniature is silent so it cannot duplicate character audio. Both begin at 100. Player HP is `max(0, 100 − 20 × safety incidents − 10 × committed player-created faults)`, representing the attempt's safety reserve, not measured physical injury. Slow play, browsing and pointer misses do not reduce it. Boss HP falls in three equal observed milestones: isolated fault diagnosis, corrected and assembled connection, then verified safe lamp restoration. Repeated actions cannot farm damage and a newly created fault invalidates dependent repair/check state. HP never overrides competency gates. Keep one fixed clip and pitch per UI type; mechanical and character events have their own coherent sound cues.
+
+#### Historical first-location implementation contract (battery trainer)
+
+`HUB-LAMP-01` uses `hub-lamp-first-1`, rubric `gdd-0.9-first-lamp-1`, fixture `isolated-battery-lamp-bridge-1`, feedback `workshop-lamp-coaching-1` and its own frozen assessment result. Its replayed bridge/lamp actions retain the earlier twenty-item task semantics, with new mission/item IDs and ordinary lamp feedback; no old result points are copied. A completed valid submitted attempt is the first-task prerequisite. `HUB-INTRO-01` now uses `hub-introduction-2`, requiring the existing supported manual lessons plus newly observed fault teaching/practice. `hub-introduction-1` remains valid historical evidence, but cannot supply completion of unseen new fault instruction. `HUB-SHORT-01` uses `hub-madame-short-2`, rubric `gdd-0.9-short-2`, fixture `protected-battery-fault-trainer-2` and feedback `madame-short-coaching-2`; its own actions, validated completion and safety events determine the saved outcome. Only successful player input advances manual practice; watching, idle time, selection and highlighting grant no operation credit.
+
+**Physical selection and controls:** the fault practice/final encounter has seven targets in one controller selection cycle: the four side-rack tools, supply plug, unwanted contact and rocker switch. Pointer hover or arrows/D-pad/stick changes the highlighted target; the separate Confirm commits it. While selecting a physical target, including before isolation, controller Confirm belongs to that selection and cannot also activate a focused Pause button. Pause retains its separate input/control. The same manual tool controls remain in force: pointer/left-stick movement, A/Enter/left-click Confirm, RT/right-mouse held Grip, ordered clockwise screw rotation and B/Esc tool cancellation. The meter retains its four focused controls and separately attached black COM/red positive clips. Source and fault targets are actual highlighted parts, not extra task-answer buttons. Intro fault practice uses a preassembled lamp so the player repeats isolation, diagnosis, controlled contact removal and meter recheck; the final boss also requires both wire preparation/position/tightening sequences.
+
+**Source, switch and protection:** retain separate recorded source-disconnection and rocker `SwitchOn` states. Switching off never proves isolation; a trip never disconnects the plug. Moving the rocker while the plug is disconnected supplies no current and creates no powered-short incident. Reconnecting an unchecked fixture physically reconnects its source and retains a safety incident/gate: with the rocker off there is no simulated fault current or protective trip; with it on and a short present protection trips. The safe restoration sequence is completed repair/check → switch off if necessary → reconnect supply → switch on. A checked fixture with its rocker still on asks the player to switch off before reconnection. Controlled meter verification depicts a simulated `0.0 V` trainer-side contact state; it is not a real measurement or certification of an actual electrical installation. Recovery resets the fixture's tripped state only after manual isolation verification and never erases unsafe-action evidence.
+
+The new boss has twenty items worth at most five points each, 25 per category and 100 total. Item IDs use `HUB-SHORT-01-T1..T5`, `P1..P5`, `A1..A5` and `S1..S5`:
+
+| Category | Five observable items in order |
+|---|---|
+| Task | Find the unwanted contact with supply isolated; remove it with controlled pliers; prepare/position/tighten both wires; meter-check the repair; restore the checked lamp |
+| Procedure | Disconnect the actual simulated supply; verify isolation using controlled contacts; locate the fault before repair; repair/check before reconnection; reconnect and operate the switch after checks |
+| Accuracy | Select/grip the fault accurately; grip/pull/lock/release stripped ends; hold/position/lock/release wires; lock/turn terminal screws; independently attach both clips and activate each check |
+| Safety | Keep source isolated during repair; avoid energizing an unchecked/shorted trainer; avoid exposed/crossed contacts; leave no short/loose/open connection; complete safe restoration |
+
+Task/procedure/safety items use recorded state and incident history. Each completed accuracy item earns 5 for correct execution or 2.5 after observed corrections. Incomplete work cannot pass even with a subtotal above 60 (`SHORT-REPAIR-INCOMPLETE`). An unsafe energization or unsafe repair observation retains the internal `SHORT-UNSAFE-ENERGIZATION` gate after recovery. Final competency requires at least 60 and no failed gates; HP cannot promote the result. These are internal protected-trainer requirements, not approved PEC limits or certification criteria.
+
+Persist all three identities, ordered prerequisites, active observations, frozen results and retry permissions. Repeated-failure recovery for the new boss requires replayable unscored manual fault correction rather than a completion boolean. Preserve existing `HUB-TOOLS-*` and `HUB-BOSS-01` IDs, versions and scores under their historical meanings; they do not unlock or satisfy newly unseen tasks. The catalog has eleven parts; the three hub definitions are playable in desktop Main and the later eight remain coming soon. The previous 248-test/1,330-check pass applies only to the October 7 two-part source state.
+
+October 8 desktop verification passed **262/262 Unity EditMode tests** (ending `2026-10-08 04:50:00Z`) and **1,661 actual Main checks with zero failures** at `2026-10-08T05:05:42.4098745Z`, including both Retry and a fully operated Replay, four independent saved results and exact instructor transfer. Four current assembly compilations, GDD structure, whitespace, reviewed captures and final saved/out-of-Play Main inspection passed. See the [dated implementation and verification record](Validation/MainShortCircuit_2026-10-08.md). The unchanged EditMode assembly's result is retained across the final presentation fixes; the final Main replay verifies those fixes. Android/Cardboard/gyroscope/recenter, physical Bluetooth-controller and target-phone acceptance remain unfinished; this is not whole-campaign completion or curriculum/electrical approval.
+
+Replay and Retry start a fresh selected mission before the entrance. The ready screen restores the fixture, clears the new attempt's incident counters, returns both HP values to 100 and puts the world boss and miniature in idle. A previous defeated/laughing pose, depleted HP or lamp state cannot carry into the new entrance. Preserve every original frozen result; repeated-failure refresher requirements still apply before a new assessed attempt. Verify both entrance routes and a second complete safe boss replay, including independent history and exact transfer.
+
+First-task and final-boss results remain separate in history and exports. Their total scores are not interchangeable because the final encounter adds fault diagnosis and isolation. Any learning comparison must explicitly map shared tool/lamp observations and show extra final-boss criteria separately; do not infer a measured gain from subtracting the two totals.
+
+#### Historical October 7 two-part assessment contract
+
+The following describes frozen `HUB-BOSS-01` / `hub-introduction-1` evidence only. It is not the active route or the new fault-capable boss specification.
+
+`HUB-BOSS-01` uses content `hub-madame-short-1`, rubric `gdd-0.9-location-one-1`, fixture `isolated-battery-lamp-bridge-1` and feedback `madame-short-coaching-1`. Boss integrity has nine observed segments: bridge removal, strip/seat/tighten each of two wires, both-contact meter check and deliberate switch-on. Only validated objective completion reduces integrity. A fresh attempt resets the fixture and integrity. The symbol diagram stays visible as the connection reference; the decorative wall circuit is never a target.
+
+The twenty items are five points each, totaling 100 (25 per category). IDs are `HUB-BOSS-01-T1..T5`, `P1..P5`, `A1..A5`, and `S1..S5`:
+
+| Category | Five observable items in order |
+|---|---|
+| Task | Remove bridge and strip both wire ends; position both wires; tighten both terminals; check both meter contacts; light the completed bulb |
+| Procedure | Remove bridge before assembly; select each required tool; finish each observed control sequence; check before switching on; switch on after assembly |
+| Accuracy | Grip/pull/lock/release the stripper; grip/move/lock/release the pliers; lock and turn the screwdriver clockwise; attach both clips and activate the meter; choose suitable tools and control the bridge with pliers |
+| Safety | First wire with output off; second wire with output off; meter check with output off; keep output off until correction/checking complete; complete and verify before power |
+
+Completion items use actual operation state; accuracy items award 5 for correct first execution and 2.5 after recorded operation corrections. Appropriate-tool accuracy includes wrong bridge/lamp selections and incorrect bridge actions. Premature switch requests are recorded and blocked: procedure switch timing awards 2.5 instead of 5 after such a request, and the fourth safety item awards 0. The completion requirement `SHORT-TRAINER-INCOMPLETE` prevents passing an unfinished correction/build/check/switch even if the numeric subtotal reaches 60. Otherwise preserve the common 60-point Competent gate. Interrupted runs remain Invalid and excluded from averages. This is an internal battery-simulation completion requirement, not a new PEC rule or certification claim.
+
+Persist preparation, active observations, frozen results and retry permission. Retry after the existing repeated-failure requirement uses the same unscored bridge and lamp operations. Transfer import replays the introduction and boss inputs with their exact versions and rejects invented completion. Legacy `HUB-TOOLS-*` results remain under their original IDs and never unlock Madame Short. The production catalog has ten parts; only the two hub parts are currently implemented, and later pairs remain visibly unavailable.
 
 ### 9.2 Residential house
 
 NPC Aling Kuryenta. Wire Termination maps to ELC311206 and embeds measurement practice from ELC311201.
 
-1. Sari-sari store outlet and tap wiring with an illegal jumper scenario
-2. Bedroom switch-loop wiring
-3. Garage junction-box wiring
-4. Boss Revvy representing reverse polarity
+1. **Introduction:** briefly explain the terminal roles shown in the supplied diagram, show one wire termination, then require a successful guided practice connection. Reuse the taught tool controls.
+2. **Solo job:** the same termination job without guidance. Scored; never labelled a test in game.
+3. **Revvy:** an upgraded job that also uses Location 1's skills: correct one simulated outlet's reversed connection using that diagram and taught testing procedure. One fixture replaces the store, bedroom and garage mission chain; no separate illegal-jumper, switch-loop or junction-box missions are required.
 
 ### 9.3 School building
 
 NPC Ma'am Amparo. Conduit Installation maps to ELC741301 and embeds measurement, wire-way, and cable-tray work.
 
-1. Hallway EMT conduit run
-2. Classroom PVC conduit run
-3. Laboratory conduit installation and grounding bond
-4. Boss The Floater representing missing ground
+1. **Introduction:** explain and demonstrate placing a conduit section, its required support and the grounding bond on a small sample; the learner repeats the needed actions.
+2. **Solo job:** the same conduit and bonding job without guidance. Scored.
+3. **The Floater:** complete one short conduit run and its missing grounding connection. One work area replaces the separate hallway, classroom and laboratory missions. Do not add a second conduit-material workflow unless the boss actually requires it.
 
 ### 9.4 Industrial factory
 
 NPC Kuya Jouel. Lighting Circuit maps to ELC741303 LO 3.3.
 
-1. Control-room track lighting installation
-2. Warehouse perimeter or floodlighting installation
-3. Machine-floor task lighting installation
-4. Boss Lord Overload representing overloaded circuits
+1. **Introduction:** show one lighting layout, a branch connection and the meaning of its supplied load/protection indicators, then let the learner practise the required operation.
+2. **Solo job:** the same branch connection without guidance. Scored.
+3. **Lord Overload:** complete/correct one small lighting branch and resolve the indicated overload using only taught, reviewed choices and physical operations. Separate track, floodlighting and task-lighting missions are removed from the active route.
 
 ### 9.5 Power plant
 
 NPC Engr. Voltaire De Guzman. Protective Devices maps to ELC741302 LO 2.2 and embeds distribution-panel work from ELC741301 LO 1.3.
 
-1. Main-panel-room breaker installation
-2. Wet-utility-room GFCI installation
-3. Substation-yard grounding and lightning-protection inspection
-4. Qualification Refresher covering the major tools, signs, symbols, procedures, and safety concepts from the complete route
-5. Final boss Archibald the Arc representing arc flash
+1. **Introduction:** teach the protective-device roles and simulated checks used in the final encounter. Fold essential cumulative review into this introduction instead of adding a qualification-refresher mission.
+2. **Solo job:** the same protective-device check without guidance. Scored.
+3. **Archibald the Arc:** resolve one protective-device fault on an isolated simulated panel and verify its final state. Retain the safe stop/report response for hazardous or unsupported conditions. No separate GFCI room, substation mission or live high-voltage servicing sequence is required.
 
 ## 10 Mission anatomy
 
@@ -340,7 +480,7 @@ Module Average is the equal-weight mean of the Mission Averages for attempted sc
 
 ### 12.5 Progression and targeted refreshers
 
-A valid passing attempt unlocks the next connected mission. A low lifetime Mission Average does not revoke that unlock, and a later failure does not erase a previous pass.
+A valid passing attempt unlocks the next connected mission. A low lifetime Mission Average does not revoke that unlock, and a later failure does not erase a previous pass. Owner rule, 2026-10-08: a result below 60 keeps the next mission and the next location locked; the learner retries the same mission until it is passed. Location 1's board bosses are retried directly (Retry) without the refresher gate below; their guided practice is First connection.
 
 A targeted refresher becomes mandatory before another attempt when either condition is met:
 
@@ -351,7 +491,7 @@ The refresher is selected from the failed rubric items and the mission's Require
 
 ### 12.6 Final qualification refresher
 
-The Qualification Refresher is a mandatory, unscored sequence before Archibald the Arc. It revisits the major tools, signs, symbols, hazard controls, diagram-reading tasks, termination and testing steps, conduit and wiring practices, protective devices, and cumulative mission knowledge. It uses short explanations, guided practice, and targeted stations informed by the learner's history. Completion unlocks the final boss; refresher activity does not enter score averages.
+Under the October 6 reduced campaign, the required review is part of **PWR-INTRO-01**, not a standalone qualification-refresher mission. Revisit only the prior tools, symbols, hazard controls, connection and testing skills actually used by Archibald the Arc. Use short demonstrations and successful guided practice for missing supported concepts. Completing that introduction unlocks the final boss; its activity does not enter score averages. The former PWR-REF-01 card is historical source material.
 
 ### 12.7 Electrical Integrity and boss health
 
@@ -363,9 +503,10 @@ Mission difficulty is descriptive metadata and does not change assessment arithm
 
 ## 13 Progression and saving
 
-- Missions unlock sequentially within a module after a valid passing attempt and completion of any required refresher.
-- A module boss unlocks after all regular missions in that module have at least one valid passing attempt.
-- The next location unlocks when its required preceding module or boss has at least one valid passing attempt.
+- Each part unlocks after the previous part is cleared: an unscored lesson completed, or a scored mission passed with 60 or more.
+- Location 1: Tool basics, First connection, Madame Short, Madame Short's revenge. Locations 2-5: introduction, solo job, boss.
+- A valid passing boss attempt unlocks the next location's introduction. There are no regular-mission or separate module-boss prerequisites in the reduced route.
+- Any required targeted retry practice is completed within that location before another assessed attempt.
 - The best, latest, and average scores are retained separately.
 - A later failed attempt never removes an earlier passing progression result.
 - Every valid, failed, invalid, and refresher attempt remains in learner, research, and instructor history.
@@ -406,6 +547,10 @@ The UI style uses near-black navy backgrounds, slate panels, warm amber primary 
 World-space VR UI must remain readable without fine pointer precision. Buttons require large hit targets, obvious focus states, and controller navigation. Critical information must not sit at extreme peripheral angles.
 
 The mission map uses five spatial location nodes, segmented illuminated paths, and purple corruption on locked areas. It is a navigation layer, not a substitute for mission content.
+
+**Map presentation (owner, 2026-10-09).** Every location carries a name plate with its number and progress (Start here, 2 of 4 cleared, Cleared, Coming soon, Locked). The next place to play sits larger, breathes with an amber halo, pings a ring from its base and has a bouncing numbered pin; cleared locations glow green; locked ones stay dark with a padlock and a dim plate. The stick (or the arrow keys) moves a highlight between locations, locked ones included, A opens one and B goes back; inside a location the stick moves between the mission cards, which start on the next mission. Mission cards have no stars; their badge is a play mark when open, a check when cleared and a padlock when locked. When a location opens for the first time (finishing Location 1 opens Location 2, whose missions are still coming soon), the next visit to the map plays its reveal once: black bars, the camera flies to the cleared location (LOCATION CLEARED), then to the new one, whose padlock rattles and bursts into sparks while the silhouette fills with colour, under NEW LOCATION UNLOCKED. A mission card that has just opened plays a small reveal of its own, with a NEW tag. Reveals are remembered per learner on the device.
+
+**One look everywhere (owner, 2026-10-09).** The mission HUD, tool rack, board readouts, pause menu, end cards and progress page use the Login, Dashboard and map style: navy panels with the cut top-right corner, a hairline border and the amber corner tick, amber primary buttons with dark text, bold upper-case labels. Boss bars are panels with an icon tile, the HP number and a bar coloured from green through amber to red. Madame Short's portrait sits on a violet backdrop of drifting circuit traces and a glow that flares with her sparks, instead of a flat dark background.
 
 The coded UI is the canonical production UI. Previously supplied bitmap UI compositions and decorative art must not be stretched into runtime screens. Remove their production references after an audit and retain them only as archived visual reference until the owner approves deletion.
 
@@ -583,7 +728,7 @@ The folder currently contains PNG and JPG wordmarks and two MP4 logo-animation c
 9. Keep the raw source in its named `Art/Environment/<Location>` folder, then publish optimized approved content and create a prefab under `Assets/_CircuiTrain/Prefabs`.
 10. Record source prompt, Tripo task ID, generation date, model version, license, triangle count, texture size, and approval status in the asset register.
 
-Initial mobile targets are under 500 triangles for small props, under 2,000 for medium props, under 5,000 per environment piece, and under 3,000 for gameplay character LODs. Higher source meshes are allowed only as bake sources. Default textures are 1K or lower; use 2K only for a justified hero asset and profile on the target phone.
+Initial mobile targets are under 500 triangles for small props, under 2,000 for medium props, under 5,000 per environment piece, and under 3,000 for gameplay character LODs. The October 5 owner request permits Ohmar's specific close-view exception in Section 8.1; keep distance LODs and profile it on the target phone. Higher raw source meshes remain bake/derivative sources. Default textures are 1K or lower; use 2K only for a justified hero asset and profile on the target phone.
 
 ### 19.1 Supplied character and boss conversion
 
@@ -718,6 +863,18 @@ An asset is done only when its source and licensing are recorded, scale and pivo
 
 24. Owner presentation correction recorded 2026-10-04: enlarge the current workpiece and use one or two purposeful close operation angles; put four supplied-tool previews/names in a workshop-styled side rail and show only the active full-size 3D tool during use. Keep M1's overhead identification row. Remove the red-tag step in favor of an explicit set-aside/report observation with new M1 content/rubric versions and exact historical replay. The wall circuit is decorative on brown wood and receives no gameplay focus (Sections 8.1, 29.1 and 29.2).
 
+25. Owner feedback correction recorded 2026-10-05: audible selection, locking, manipulation and completion SFX; an upper mission title/phase and brief start/end notices; distinct guidance/task labels; a clear missing-safety-check cue for the disconnected unknown box. Show the saved score and competency status by default, with Next mission, Replay/Retry, Back to missions and optional Details. Preserve required refreshers and enable Next only for implemented content (Section 8.1).
+
+26. Owner visual correction recorded 2026-10-05: blue translucent pulsing highlights on the actual operation parts, matching pull and clockwise screw arrows, a magnified live stripping presentation with blurred background rather than a camera zoom, a more detailed same-design Ohmar with distance LODs, and textured workshop walls. Preserve existing controls, evidence, camera/selection distinctions and the authored Main route (Sections 8.1 and 19).
+
+27. Owner teaching clarification recorded 2026-10-06: name and explain each tool, visibly demonstrate its use with matching controls, then require the learner to operate it before moving to the next tool. Keep introductions readable, show the actual model, distinguish pliers from the wire stripper, and provide optional unscored review for prepared learners without altering saved evidence or retry requirements (Section 8.1).
+
+28. Owner campaign reduction recorded 2026-10-06: retain five locations with only two parts each, Introduction then one main mission/boss. Combine Tools and Symbols in Ohmar's introduction and Madame Short encounter; remove separate regular mission chains, the standalone Phantom Phase encounter and standalone final refresher from the active route. Reuse completed tool/lamp gameplay as first-location teaching and boss building blocks. Sections 9 and 27 override old mission counts, unlock chains and production catalogs. Preserve historical results; a documentation change does not make the reduced campaign implemented.
+
+29. Owner implementation refinement recorded 2026-10-07: finish the active first-location introduction and Madame Short in authored Main; indicate the current part before play and frame Ohmar introducing the job before showing tools. Remove the unknown box, disconnected-board inspection, set-aside/report and handover tasks from this route. Use one consistent clip and fixed pitch per UI type, without duplicate hover/focus/click sounds. Keep historical evaluators and results under their original IDs. This supersedes those mechanics in decisions 24 and 25 for the reduced route.
+
+30. Owner boss refinement approved 2026-10-08: first-location order is Workshop lamp → Tools and circuit basics → a new final Madame Short encounter. The former simple boss task becomes the first practical mission without the boss; all saved results retain their old identities. Teaching explicitly demonstrates a short circuit through animated cinematic close-ups, its unintended current path and protective trip, then requires safe simulated isolation, fault repair and checking. The new boss permits consequential player-created faults, has a short menacing introduction, movement and laugh/hurt/angry/defeat reactions, top-right animated miniature with HP above and opposite top-left player HP. Player-facing mission names never include research assessment labels. Keep minimal cues, existing manual controls, coherent UI sound types and no removed box/report tasks. This supersedes decision 28 only for location one; the other locations retain introduction/boss pairs.
+
 ### 25.2 Remaining decisions and external requirements
 
 1. Exact Android phone model used for performance and research testing.
@@ -732,11 +889,11 @@ The remaining hardware, package-name, and environment decisions do not block mis
 
 ### 26.1 Fixed scope and proposed specifics
 
-Keep the five locations, six modules, eighteen regular missions, six named bosses, one qualification refresher, default male identity, hands-only player view, coded UI, offline Android delivery and the 60-point plus safety-gate pass rule. Do not add combat, crafting economies, multiplayer, online authentication, generated final rooms or new curriculum units to finish this design.
+Keep the five locations and six curriculum topics inside the reduced **eleven-part** campaign defined in Section 9: a first workshop task, five introductions and five final boss tasks. Preserve default male identity, hands-only player view, coded UI, offline Android delivery and the 60-point plus safety-gate pass rule. The eighteen regular missions, sixth boss and standalone qualification refresher are superseded content-library entries. Boss HP is practical fault-resolution feedback, not unrelated combat. Do not add crafting economies, multiplayer, online authentication or new curriculum units to finish this design.
 
 The following are proposed production defaults, not previously confirmed owner choices: per-mission task quantities, assessment variants, rubric item wording and partial-credit behavior, guided-phase boundaries, expected durations, room dimensions, reward display adjustments and narrative lines. They may be built and tested as reviewable internal prototypes. Promoting them into the study build requires the approvals in Sections 34-35.
 
-The full route is content scope, not a promise that one participant can finish it in one sitting. The mission-card estimates sum to 272-402 minutes (about 4.5-6.7 hours), before orientation, breaks and repeated failures. Allow roughly 5-8 hours across multiple sessions as an initial planning estimate, not a measured completion time. The research lead must choose the study mission subset, session duration and comparison protocol separately; this GDD does not change research methodology.
+The old cards' 272-402-minute sum is historical and does not describe the reduced campaign. Measure the new introduction/boss timings through actual play before setting a total duration or delivery estimate. The research lead must choose the study scope and session protocol separately; shortening the campaign does not itself revise research methodology or establish coverage of all former assessed tasks.
 
 ### 26.2 Educational and electrical boundaries
 
@@ -750,32 +907,32 @@ Before those parameters are approved, use clearly labeled internal training fixt
 
 ### 26.3 Learning before assessment
 
-A new concept always receives a short demonstration and successful guided application before contributing scored evidence. Teaching-phase mistakes are practice events, not hidden point losses. In the hub, the full SEE → LEARN → DO → PROVE sequence precedes a separate short independent check. Later missions use a smaller just-in-time introduction followed by the mission task.
+A new concept receives a short demonstration and successful guided application before contributing to the final scored boss. Teaching-phase mistakes are practice events, not hidden point losses. The owner's October 8 exception places the independent Workshop lamp task before hub teaching to record initial tool/lamp work; basic controls remain visible and no new fault-safety concept is assessed there. The full SEE → LEARN → DO → PROVE sequence then precedes the new fault-capable Madame Short encounter. Later missions use a smaller just-in-time introduction followed by the mission task.
 
-The two hub bosses remain knowledge/checkpoint encounters, not advanced wiring repairs. Madame Short checks selection and safe decisions using an isolated visual example. The Phantom Phase provides a guided line/neutral-path primer and supplied test evidence before asking the learner to annotate a fault on a diagram; it does not require residential termination skills that unlock later.
+The final first-location Madame Short encounter applies Tools, Symbols and taught fault correction on the simulated lamp trainer. It introduces no residential termination skill before that skill is taught. The separate Phantom Phase knowledge checkpoint is retained only as historical source material.
 
-The final boss introduces no new tool, symbol, scored rule or surprise interaction. Any concept missing from the learner's supported content version is taught in the qualification refresher first.
+The final boss introduces no new tool, symbol, scored rule or surprise interaction. Any required concept missing from supported earlier teaching is taught in the power-plant introduction first.
 
 ## 27 Campaign and session flow
 
 ### 27.1 Complete critical path
 
-Orientation is an unscored onboarding sequence, not a nineteenth regular mission. It teaches profile privacy, looking, recentering, selection, back/pause, tool cycling, safe simulated interaction and reading hazard labels.
+Startup orientation/calibration is brief onboarding before the first workshop task, not another campaign part. Ohmar introduces the job before tools; onboarding teaches looking, recentering and the controls needed to attempt it without demonstrating the task's answers.
 
 The first-time route is:
 
 ```text
-Local learner profile → orientation → Hub Lobby
-  → HUB-TOOLS-01 → HUB-TOOLS-02 → HUB-TOOLS-03 → HUB-TOOLS-B01
-  → HUB-DRAW-01  → HUB-DRAW-02  → HUB-DRAW-03  → HUB-DRAW-B01
-  → RES-TERM-01  → RES-TERM-02  → RES-TERM-03  → RES-TERM-B01
-  → SCH-ROUGH-01 → SCH-ROUGH-02 → SCH-ROUGH-03 → SCH-ROUGH-B01
-  → FAC-LIGHT-01 → FAC-LIGHT-02 → FAC-LIGHT-03 → FAC-LIGHT-B01
-  → PWR-PROT-01  → PWR-PROT-02  → PWR-PROT-03
-  → PWR-REF-01 → PWR-PROT-B01 → epilogue → statistics/export
+Existing account/startup
+  → HUB-LAMP-01 → HUB-INTRO-01 → HUB-SHORT-01
+  → RES-INTRO-01 → RES-BOSS-01
+  → SCH-INTRO-01 → SCH-BOSS-01
+  → FAC-INTRO-01 → FAC-BOSS-01
+  → PWR-INTRO-01 → PWR-BOSS-01 → epilogue → statistics/export
 ```
 
-Each arrow requires a saved valid pass for the previous scored entry; the refresher arrow instead requires its saved completion. Bosses additionally check all three regular missions in their module, not just the latest one. The first Symbols mission requires the Tools boss, and leaving the hub requires both hub bosses. Save prerequisite IDs explicitly; never infer them from display order.
+HUB-LAMP-01 → HUB-INTRO-01 requires a completed, normally submitted valid first-task result; Not Yet Competent does not block teaching. Each introduction-to-boss arrow requires saved successful practice completion, including current short-circuit practice for HUB-SHORT-01. Each boss-to-next-location arrow requires a saved valid passing result. Save these exact prerequisite IDs explicitly. Tools and Symbols do not unlock through separate bosses in the reduced campaign.
+
+**Conversion contract:** preserve all old attempt IDs, content/rubric versions, scores and instructor-transfer evidence. Existing M1/M2 and HUB-BOSS-01 results remain historical and must not be renamed as passes for HUB-LAMP-01 or HUB-SHORT-01. Reuse compatible tool-learning evidence only through explicit supported-version checks; old introduction completion cannot fabricate new fault instruction. New tasks require new versioned evaluators and observed actions. Change the real Main catalog, mission map, unlocks, results/Next routing and exports together, with end-to-end validation. Current implementation and verification status is recorded in the development checkpoint, not inferred from this design change.
 
 Earlier unlocked missions remain accessible. A later failure never revokes an earlier pass or downstream unlock. A learner may return to the hub between missions without losing the active module. Replaying a full mission is scored and labeled as such before starting; a targeted refresher is always unscored.
 
@@ -884,6 +1041,8 @@ Existing rank names and thresholds are cosmetic legacy content, not a license or
 
 ## 29 Complete mission specifications
 
+**Superseded active route as of 2026-10-06.** The 25 cards below are retained as a historical content library and for exact old-result/source traceability. Their Next/Unlock chains, separate mission quantities and pacing are not requirements for the reduced campaign. Section 9 specifies the eleven active parts. Reuse only the practical tasks, assets and reviewed rules that those tasks need; author new encounter rubrics rather than combining old scores or treating these cards as implemented new content.
+
 All mission cards below are **proposed detailed specifications** within the agreed route. Their item rubrics and electrical fixtures require the Section 34 approvals. Durations are pacing estimates, not countdown limits. Each scored card inherits the attempt, evidence, partial-credit and safety behavior in Section 28; the qualification refresher is explicitly unscored.
 
 ### 29.1 HUB-TOOLS-01 Tool identification and selection
@@ -967,7 +1126,7 @@ Owner clarity refinement, October 3: show coloured insulation before stripping, 
 4. Select the screwdriver, move to terminal A's screw, confirm to lock and rotate clockwise until tight.
 5. Repeat the same tool-specific controls for wire B and terminal B: strip, position, tighten.
 6. Select the meter, independently select/move/attach both clips to the separate contacts, then confirm Meter to activate the check. Both contacts are required after assembly. This simplified check is not proof that an unknown circuit is safe.
-7. Operate the trainer's physical switch. The bulb lights only when both prepared connections, terminal securing and the contact check are complete. Show the visible result first, then a short Competent or Try again outcome with optional Details.
+7. Operate the trainer's physical switch. The bulb lights only when both prepared connections, terminal securing and the contact check are complete. Show the visible result and the saved score/competency outcome with the October 5 navigation controls in Section 8.1; full evidence remains optional Details.
 
 The seven tool-operation stages are strip A, position A, tighten A, strip B, position B, tighten B and the two-contact meter check; switching on is the final deliberate world action. One short contextual cue and a highlighted target accompany Section 8.1's held grip, separate lock, clockwise rotation and independent clip controls. Selecting a tool only readies it; a menu answer or elapsed animation cannot provide operation credit.
 
@@ -2127,7 +2286,7 @@ Preserve the current coded visual language and reusable screen/provider interfac
 | Briefing | Objectives, taught/reused knowledge, rubric overview, applicable safety-stop rules, tool/PPE list, pacing estimate | Review lesson, Start, Back; unavailable fixture shows blocker |
 | Teaching | One concept, readable explanation, demo and guided action | Next after practice, repeat, pause; no scored-attempt counter |
 | Task HUD | Current objective, focus/tool, circuit/work state, active-time display if enabled, hint and pause access | Act, inspect, request hint, submit |
-| Results | Brief outcome, one contextual correction when needed, saved/pending indicator; score/category/item evidence and attempt ID through optional Details | One primary Continue/Practice action plus Details; further history/retry actions remain inside the relevant detail view |
+| Results | Saved score / 100, competency outcome, one contextual correction when needed, saved/pending indicator; category/item evidence and attempt ID through optional Details | Next mission when implemented/unlocked, Replay/Retry through the existing refresher gate, Back to missions and optional Details; short focus/activation SFX |
 | Learner history | Averages, attempt counts, rates, coverage and chronological evidence | Mission filter, attempt details, Share Progress |
 | Instructor roster | Local consenting student associations and import freshness | Add student, select student, Import Progress |
 | Instructor student view | Imported overview, graphs, history, evidence and separate notes | Filter, annotate, inspect import provenance, export allowed research fields |
@@ -2137,6 +2296,8 @@ Preserve the current coded visual language and reusable screen/provider interfac
 Phone profiles, statistics, file sharing and instructor dashboards use a readable flat-screen mode outside the viewer. VR task mode uses large world-space panels and reticle/controller navigation. The transition must pause safely and explain when the phone should be removed from the viewer; never require reading a dense instructor table stereoscopically.
 
 ### 31.2 Statistics definitions and presentation
+
+For the active reduced campaign, show coverage against six scored tasks (the first lamp plus five bosses) and eleven total parts; the five introductions use an unscored completion state. Retained historical attempts remain readable under their exact mission/version meanings and do not supply new-part unlocks or completion. The 24-mission and qualification-refresher denominators below describe the archived 25-card campaign only, not the active dashboard.
 
 Show both achievement and exposure: Overall Average with attempted scored missions out of 24, missions passed out of 24, and qualification-refresher completion separately. A high average over one mission must not look like full-route mastery.
 
@@ -2181,7 +2342,7 @@ Migrate away from the existing plaintext prototype password field before partici
 
 Opening: a brief, skippable, non-graphic memory fragment, then Ohmar's welcome and the player's chosen local name/pseudonym. Do not require legal identity to support the amnesia story.
 
-Hub: Ohmar establishes patient repetition and the habit of asking for evidence before trusting a circuit. Madame Short and Phantom Phase are small symbolic encounters; passing them demonstrates readiness for the next lesson, not professional qualification.
+Hub: Ohmar welcomes the learner to Workshop lamp, then teaches Tools and circuit basics. In close-up demonstrations, unwanted copper contact changes the visible current path and trips the simulated protection; the learner practises correction. Madame Short's final encounter personifies that fault with a brief menacing entrance and reactive movement. Phantom Phase is historical content, not a separate active encounter. Completing the workshop demonstrates these internal simulation skills, not professional qualification.
 
 Residential: Aling's concern is keeping the shop and home working. The player learns that convenience shortcuts have consequences and that out-of-scope utility work should be referred. Revvy closes the difference between apparent function and correct installation.
 
@@ -2231,7 +2392,7 @@ This is a source inspection snapshot, not a fresh full-game test result.
 |---|---|---|
 | Scripts/Missions/MissionManager.cs | FSM-based objectives and Competent/NotYetCompetent result; optional time limit | Add/compose event-driven task evaluators and versioned four-category result; retain rating adapter and safety gate |
 | Scripts/UI/Data/ProgressRules.cs | Stars from competency, hazards and time; XP constants and rank thresholds | Separate reward policy from score; review proposed untimed score-based mapping |
-| Scripts/UI/Mock/MockMissionDataProvider.cs | Ten visible mission records: three Tools, three Symbols and one for each later module | Production catalog must contain all 25 stable route IDs, not assume this mock represents content completion |
+| Scripts/UI/Mock/MockMissionDataProvider.cs | Older ten visible mission records: three Tools, three Symbols and one for each later module | Replace with the eleven active IDs in Section 9; neither this mock nor the old 25-card library represents runtime completion |
 | Scripts/UI/Mock/MockPlayerProgressProvider.cs | In-memory seeded progress | Persistent provider derived from immutable attempts and refreshers |
 | Scripts/UI/Mock/MockSessionStateProvider.cs | Simulated live session state and debug outcomes | Production session adapter using real graph, actions, rubric and save lifecycle |
 | Scripts/Session/PlayerProfileStore.cs | PlayerPrefs profile JSON including raw pw field | Local role/profile migration with protected PIN handling and pseudonymous exports |
@@ -2418,7 +2579,7 @@ Suggested concise result examples:
 
 ### 36.4 Think-first disclosure ladder
 
-Owner clarifications, 2026-09-28 and 2026-09-29: Main's mission ending uses a compact saved result with Continue (or Practice after a failed/invalid attempt) and optional Details. Show a brief Competent or Try again outcome; place the numeric score and full rubric in Details/history. Do not require a reflection question, hint ladder, paragraphs or a series of choices to proceed. M1 selection/refresher actions use highlight plus Confirm without dragging; M2 practice uses the actual lamp operations. The disclosure ladder below remains optional reference material inside Details and must not interrupt practical play.
+Owner correction, 2026-10-05: Main's compact saved result shows the numeric score and competency status directly, with Next mission, Replay/Retry, Back to missions and optional Details under Section 8.1. This supersedes the September 28/29 hidden-score/one-action presentation. Do not require a reflection question, hint ladder, paragraphs or a series of choices to proceed. M1 selection/refresher actions use highlight plus Confirm without dragging; M2 practice uses the actual lamp operations. The disclosure ladder below remains optional reference material inside Details and must not interrupt practical play.
 
 The optional detail view may use this disclosure ladder:
 
@@ -2447,7 +2608,7 @@ These are coaching states, not labels of personal ability. Avoid `You are wrong`
 
 ### 36.6 Learner, hub and instructor surfaces
 
-The learner result screen keeps the coded UI style and shows a brief outcome, any necessary safety/completion reason, one Continue/Practice action and optional Details. Score/category bars, evidence and further coaching are available only when requested; do not add the older reflection/hint/action list to the default result screen.
+The learner result screen keeps the coded UI style and shows the saved score, brief competency outcome, any necessary safety/completion reason, Next mission, Replay/Retry, Back to missions and optional Details. Category bars, evidence and further coaching remain optional; do not add the older reflection/hint/action list to the default result screen. Apply the October 5 controls and availability rules in Section 8.1.
 
 The hub adds `My Progress`, `Mission History`, `Review Mistakes`, `Recommended Refreshers` and `Continue Training`. `Review Mistakes` groups repeated weak knowledge tags rather than displaying a wall of individual errors.
 

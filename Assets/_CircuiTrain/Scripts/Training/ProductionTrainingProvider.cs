@@ -37,11 +37,14 @@ namespace CircuiTrain.Training
                 if(catalog==null) throw new InvalidOperationException("Training catalog is not assigned.");
                 repository=new TrainingRepository(Path.Combine(Application.persistentDataPath,"InternalDevelopment","circuitrain-v1.sqlite3"));
                 training=new HubTrainingSession(repository);
-                missions=catalog.missions.Select(m=>new MissionInfo {MissionId=m.id,Title=m.title,BriefingText=m.briefing,CompetencyUnit=m.competency,DifficultyStars=1,
-                    Objectives=(m.id==LampAssemblyAssessment.MissionId ? LampAssemblyAssessment.Descriptions[0]:HubToolsAssessment.Jobs).Select((description,i)=>new ObjectiveInfo {Id=m.id+"-T"+(i+1),Description=description,RequiredState=CircuitState.PowerOff}).ToArray(),
+                training.EnableBoardCampaign();
+                missions=catalog.missions.Select(m=>new MissionInfo {MissionId=m.id,Title=m.title,BriefingText=m.briefing,CompetencyUnit=m.competency,DifficultyStars=0,
+                    BossId=m.bossId,BossDisplayName=m.bossName,
+                    Objectives=(m.objectives ?? Array.Empty<string>()).Select((description,i)=>new ObjectiveInfo {Id=m.id+"-O"+(i+1),Description=description,RequiredState=CircuitState.PowerOff}).ToArray(),
                     RequiredTools=tools.Select(t=>new ChecklistItemInfo {Id=t.ToolId,DisplayName=t.DisplayName}).ToArray(),
                     RequiredPpe=Array.Empty<ChecklistItemInfo>()}).ToArray();
-                modules=catalog.missions.GroupBy(m=>m.moduleId).Select(g=>new ModuleInfo {ModuleId=g.Key,Title=g.First().moduleTitle,CompetencyUnit=g.First().competency,MissionIds=g.Select(m=>m.id).ToArray()}).ToArray();
+                modules=catalog.missions.GroupBy(m=>m.moduleId).Select(g=>new ModuleInfo {ModuleId=g.Key,Title=g.First().moduleTitle,CompetencyUnit=g.First().competency,
+                    BossId=g.Last().bossId,BossDisplayName=g.Last().bossName,MissionIds=g.Select(m=>m.id).ToArray()}).ToArray();
                 training.Finished+=OnFinished;
                 training.Changed+=ProgressChanged;
             } catch(Exception ex) { StartupError="Training storage could not start. No progress was reset. "+ex.Message; Debug.LogException(ex); }
@@ -84,15 +87,32 @@ namespace CircuiTrain.Training
         public int RankLevel=>TotalXp>=1500 ? 3 : TotalXp>=800 ? 2 : TotalXp>=300 ? 1 : 0;
         public string RankTitle=>new[]{"Trainee","Apprentice Electrician","Journeyman","Master Electrician"}[RankLevel];
         public float RankProgress01 { get { var levels=new[]{0,300,800,1500}; return RankLevel==3 ? 1 : (TotalXp-levels[RankLevel])/(float)(levels[RankLevel+1]-levels[RankLevel]); } }
-        public int GetStars(string id)=>History().Where(a=>a.missionId==id).Select(Stars).DefaultIfEmpty(0).Max();
-        public CompetencyRating? GetRating(string id) { var rows=History().Where(a=>a.missionId==id && a.IsValid).ToArray(); return rows.Length==0 ? (CompetencyRating?)null : rows.Any(a=>a.outcome==AttemptOutcome.Passed) ? CompetencyRating.Competent : CompetencyRating.NotYetCompetent; }
-        public MissionLockState GetLockState(string id)=>GetRating(id)==CompetencyRating.Competent ? MissionLockState.Completed : GetUnlockRequirement(id)!=null ? MissionLockState.Locked : MissionLockState.Unlocked;
+        static bool Unscored(string id)=>id.EndsWith("-INTRO-01",StringComparison.Ordinal) || id==BoardAssessment.BasicsMissionId || id==BoardAssessment.ConnectMissionId;
+        public int GetStars(string id)=>Unscored(id) ? 0:History().Where(a=>a.missionId==id).Select(Stars).DefaultIfEmpty(0).Max();
+        public CompetencyRating? GetRating(string id) { if(Unscored(id)) return null; var rows=History().Where(a=>a.missionId==id && a.IsValid).ToArray(); return rows.Length==0 ? (CompetencyRating?)null : rows.Any(a=>a.outcome==AttemptOutcome.Passed) ? CompetencyRating.Competent : CompetencyRating.NotYetCompetent; }
+        public MissionLockState GetLockState(string id)
+        {
+            var definition=catalog?.missions.FirstOrDefault(m=>m.id==id);
+            if(definition==null || !definition.implemented) return MissionLockState.Locked;
+            if(BoardAssessment.IsLocationOne(id) && training?.LearnerId!=null && training.BoardMissionCleared(id)) return MissionLockState.Completed;
+            if(id==LocationOneAssessment.IntroMissionId && training?.LearnerId!=null && repository.CurrentLocationIntroductionComplete(training.LearnerId))
+                return MissionLockState.Completed;
+            if(id==LocationOneAssessment.FirstMissionId && training?.LearnerId!=null && repository.FirstLampComplete(training.LearnerId))
+                return MissionLockState.Completed;
+            return GetRating(id)==CompetencyRating.Competent ? MissionLockState.Completed : GetUnlockRequirement(id)!=null ? MissionLockState.Locked : MissionLockState.Unlocked;
+        }
         public string GetUnlockRequirement(string id)
         {
             var definition=catalog?.missions.FirstOrDefault(m=>m.id==id);
-            if(definition==null || !definition.implemented) return "This mission is not implemented in this development slice yet.";
+            if(definition==null) return "This mission is not on the current route.";
+            if(!definition.implemented) return "This location is coming soon.";
             if(training?.Learner==null) return "Select a learner profile.";
-            if(id==ToolSafetyAssessment.MissionId && !History().Any(a=>a.missionId==HubToolsAssessment.MissionId && a.IsValid && a.outcome==AttemptOutcome.Passed)) return "Pass Tool Identification and Selection first.";
+            // A mission opens only once the one before it is cleared: lessons completed, scored missions passed (60+).
+            var previous=catalog.missions.FirstOrDefault(m=>m.nextMission==id);
+            if(previous!=null && BoardAssessment.IsLocationOne(previous.id) && !training.BoardMissionCleared(previous.id))
+                return previous.scored ? "Pass "+previous.title+" first (60 or more).":"Finish "+previous.title+" first.";
+            if(id==LocationOneAssessment.IntroMissionId && !repository.FirstLampComplete(training.LearnerId)) return "Finish Workshop lamp first.";
+            if(id==ShortCircuitAssessment.MissionId && !repository.CurrentLocationIntroductionComplete(training.LearnerId)) return "Finish Tools and circuit basics first.";
             // Unlocking a preparation route is not permission to start scoring. The durable
             // session enforces orientation, teaching and any refresher when Ready is confirmed.
             return null;
@@ -105,13 +125,42 @@ namespace CircuiTrain.Training
         public float ElapsedSeconds=>training?.Snapshot?.activeSeconds ?? training?.Result?.activeSeconds ?? 0;
         public float TimeLimitSeconds=>0;
         public CircuitState CircuitState=>CircuitState.PowerOff;
-        public int HazardIncidentCount=>training?.Result?.failedGates.Length ?? 0;
+        public int HazardIncidentCount=>training?.IsBoardBoss==true ? training.BoardState.Mistakes.Count:training?.IsShortCircuitMission==true ? training.ShortState.SafetyViolations+training.ShortState.FaultsCreated:training?.Result?.failedGates.Length ?? 0;
         public ViolationInfo ActiveViolation=>null;
-        public float ElectricalIntegrity01=>1;
-        public float BossHealth01=>0;
-        public string BossDisplayName=>null;
+        public float ElectricalIntegrity01=>training?.IsBoardBoss==true ? training.BoardState.HP01:training?.IsShortCircuitMission==true ? 1-training.ShortState.BossHealth01:1;
+        public float BossHealth01=>training?.IsBoardBoss==true ? training.BoardState.BossHealth01:training?.IsShortCircuitMission==true ? training.ShortState.BossHealth01:0;
+        public string BossDisplayName=>training?.IsBoardBoss==true || training?.IsShortCircuitMission==true ? "Madame Short":null;
         public IReadOnlyList<ObjectiveStatus> Objectives {
             get {
+                if(training?.IsBoardMission==true || training?.IsBasicsMission==true) {
+                    var definition=GetMission(training.MissionId);
+                    if(definition==null) return Array.Empty<ObjectiveStatus>();
+                    bool[] complete;
+                    if(training.IsBasicsMission) complete=Enumerable.Range(0,4).Select(i=>training.BasicsComplete && !training.ReplayingBasics || training.BasicsLesson.Lesson>i).ToArray();
+                    else if(training.IsConnectMission) {
+                        var lesson=training.BoardLesson;
+                        complete=new[]{lesson.SymbolsDone,lesson.Build.Complete,lesson.Demonstrated,lesson.Complete};
+                    } else {
+                        var state=training.BoardState; var milestones=state.Milestones;
+                        complete=new[]{state.EverIsolated,milestones.Length>1 && milestones[milestones.Length-2],state.Complete};
+                    }
+                    int current=Array.FindIndex(complete,x=>!x);
+                    return definition.Objectives.Select((o,i)=>new ObjectiveStatus {Info=o,IsComplete=i<complete.Length && complete[i],IsCurrent=i==current}).ToArray();
+                }
+                if(training?.IsShortCircuitMission==true) {
+                    var state=training.ShortState;
+                    bool[] complete={state.SourceDisconnected || state.Complete,state.IsolationVerified,state.FaultIdentified,state.Repaired || state.Complete,state.Checked,state.Complete};
+                    int current=Array.FindIndex(complete,x=>!x);
+                    return GetMission(training.MissionId)?.Objectives.Select((o,i)=>new ObjectiveStatus {Info=o,IsComplete=complete[i],IsCurrent=i==current}).ToArray() ?? Array.Empty<ObjectiveStatus>();
+                }
+                if(training?.IsLocationOne==true) {
+                    var state=training.LocationState;
+                    bool[] complete=training.MissionId==LocationOneAssessment.IntroMissionId
+                        ? new[]{training.Learner.teachingComplete,state.SymbolIndex>=4,state.Complete,training.IntroductionComplete}
+                        : new[]{state.BridgeComplete,state.Lamp.Step>=1,state.Lamp.Step>=4,state.Lamp.Step>=6,state.Lamp.Lit};
+                    int current=Array.FindIndex(complete,x=>!x);
+                    return GetMission(training.MissionId)?.Objectives.Select((o,i)=>new ObjectiveStatus {Info=o,IsComplete=complete[i],IsCurrent=i==current}).ToArray() ?? Array.Empty<ObjectiveStatus>();
+                }
                 if(training?.MissionId==ToolSafetyAssessment.MissionId) {
                     if(training.IsLampMission) {
                         var lamp=training.LampState;
@@ -130,10 +179,27 @@ namespace CircuiTrain.Training
         public IReadOnlyList<ToolSlotInfo> ToolSlots=>tools;
         public int SelectedToolIndex=>training?.SelectedTool ?? -1;
         public MissionResultInfo Result {
-            get { var a=training?.Result; return a==null ? null : new MissionResultInfo {MissionId=a.missionId,Rating=a.outcome==AttemptOutcome.Passed ? CompetencyRating.Competent : CompetencyRating.NotYetCompetent,
-                Reason=a.IsValid ? a.outcome+" · "+a.score.ToString("0.#")+" / 100" : "Invalid technical interruption — not scored",StarsEarned=Stars(a),XpEarned=0,FinalIntegrity01=1,ElapsedSeconds=a.activeSeconds,HazardIncidentCount=a.failedGates.Length,ObjectivesCompleted=a.items.Count(x=>x.id.Contains("-T") && x.points==5),ObjectivesTotal=5}; }
+            get { var a=training?.Result; if(a==null) return null;
+                if(BoardAssessment.IsBoss(a.missionId) && a.contentVersion==BoardAssessment.Version(a.missionId)) {
+                    var board=BoardAssessment.State(a.missionId,a.events); var milestones=board.Milestones;
+                    return new MissionResultInfo {MissionId=a.missionId,Rating=a.outcome==AttemptOutcome.Passed ? CompetencyRating.Competent:CompetencyRating.NotYetCompetent,
+                        Reason=a.IsValid ? a.outcome+" · "+a.score.ToString("0.#")+" / 100":"Invalid technical interruption · not scored",StarsEarned=Stars(a),XpEarned=0,
+                        FinalIntegrity01=board.HP01,ElapsedSeconds=a.activeSeconds,HazardIncidentCount=board.Mistakes.Count,
+                        ObjectivesCompleted=milestones.Count(x=>x),ObjectivesTotal=milestones.Length};
+                }
+                bool bridgeLamp=(a.missionId==LocationOneAssessment.BossMissionId && a.contentVersion==LocationOneAssessment.Version)
+                    || (a.missionId==LocationOneAssessment.FirstMissionId && a.contentVersion==LocationOneAssessment.FirstVersion);
+                var location=bridgeLamp ? LocationOneAssessment.State(a.events):null;
+                var fault=a.missionId==ShortCircuitAssessment.MissionId && a.contentVersion==ShortCircuitAssessment.Version ? ShortCircuitAssessment.State(a.events):null;
+                int faultObjectives=fault==null ? 0:(fault.SourceDisconnected || fault.Complete ? 1:0)+(fault.IsolationVerified ? 1:0)+(fault.FaultIdentified ? 1:0)+(fault.Repaired || fault.Complete ? 1:0)+(fault.Checked ? 1:0)+(fault.Complete ? 1:0);
+                return new MissionResultInfo {MissionId=a.missionId,Rating=a.outcome==AttemptOutcome.Passed ? CompetencyRating.Competent : CompetencyRating.NotYetCompetent,
+                Reason=a.IsValid ? a.outcome+" · "+a.score.ToString("0.#")+" / 100" : "Invalid technical interruption · not scored",StarsEarned=Stars(a),XpEarned=0,
+                FinalIntegrity01=fault!=null ? 1-fault.BossHealth01:location==null ? 1:1-location.BossHealth01,ElapsedSeconds=a.activeSeconds,
+                HazardIncidentCount=fault!=null ? fault.SafetyViolations+fault.FaultsCreated:a.failedGates.Length,
+                ObjectivesCompleted=fault!=null ? faultObjectives:location==null ? a.items.Count(x=>x.id.Contains("-T") && x.points==5):location.ObjectivesCompleted,
+                ObjectivesTotal=fault!=null ? 6:location==null ? 5:9}; }
         }
-        public void BeginSession(string id) { training.SelectMission(id); training.Begin(); }
+        public void BeginSession(string id) { training.SelectMission(id); if(!training.IsFirstLampMission && !training.IsShortCircuitMission && !training.IsBoardCampaign) training.Begin(); }
         public void AbortSession()=>training.Submit(EndReason.Abandoned);
         public void SelectTool(int slot) { if(slot>=0 && slot<4) training.Act(TrainingAction.PickUp,value:HubToolsAssessment.ToolIds[slot]); }
         public IReadOnlyList<DailyDrillInfo> GetTodaysDrills()=>Array.Empty<DailyDrillInfo>();

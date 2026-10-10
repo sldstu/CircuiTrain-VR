@@ -1,5 +1,7 @@
 # CircuiTrain mobile character pipeline
 
+Ohmar's October 5 close-view revision is a separate, owner-requested exception to the initial budget below. Run `build_ohmar_detail.py -- --project <root>` with Blender's background Python runner to produce the 18K/6K/2.8K skinned derivative and 2K maps in his `Detailed` folder. It reuses this pipeline's body-rig functions without publishing over the original Mobile files. In a saved Main, **CircuiTrain > Training > Polish Main Mentor and Walls** assigns the new meshes to the existing skeleton/prefab, keeps the controller and camera poses, applies 1K Android texture overrides and adds procedural plaster textures. Its file-request equivalent is `Temp/circuitrain-main-presentation.request`. Target-phone profiling is still required; the rest of this pipeline retains its initial character budget.
+
 Run these scripts with Blender 5.1.2. The repository's source GLBs are never overwritten.
 Example from the repository root in PowerShell:
 

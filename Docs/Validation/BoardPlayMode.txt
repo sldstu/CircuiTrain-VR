@@ -1,0 +1,218 @@
+Started 2026-10-09T18:18:02.0878190Z
+PASS Main's durable training provider started
+PASS Internal account signs in
+PASS Main runs the wiring-board campaign
+PASS Catalog has 16 missions: Location 1 four, the rest three each
+PASS A new learner can open only Tool basics
+LOG Locked message: Finish Tool basics first.
+PASS The real Main workshop opened
+PASS Mission 1 opens on the wiring board with Ohmar's welcome
+PASS The Start button stays inside Ohmar's dialogue box (340 px wide)
+PASS The first tool is the wire stripper
+PASS The first time through, Ohmar's explanation shows no skip prompt
+PASS and pressing Space does not skip it
+PASS Ohmar demonstrates the wire stripper on his own end
+PASS Then it is the learner's turn with the wire stripper
+PASS Ohmar's end is stripped
+PASS The learner picks up the stripper from the rack
+PASS Stripping about 2 cm finishes the stripper lesson
+PASS The stripper confirms the strip: ✓ Stripped 2.2 cm
+LOG Mission card picture rendered for HUB-BASICS-01
+PASS Ohmar demonstrates the lineman's pliers on his own end
+PASS Then it is the learner's turn with the lineman's pliers
+PASS Ohmar's end is hooked
+PASS The learner picks up the pliers from the rack
+PASS Circling the screw with the pliers finishes the pliers lesson
+PASS The wire is hooked clockwise
+PASS Ohmar demonstrates the insulated screwdriver on his own end
+PASS Then it is the learner's turn with the insulated screwdriver
+PASS Ohmar's screw is tight
+PASS Controller: Y picks up the screwdriver
+PASS The controller highlight starts on the learner's screw, where Ohmar points
+PASS Pushing the stick right moves the highlight to the next screw
+PASS Pushing it left moves it back
+PASS Controller: holding A and circling the stick clockwise tightens the screw
+PASS The learner's screw is tight
+PASS Ohmar demonstrates the multimeter on his own end
+PASS Then it is the learner's turn with the multimeter
+PASS Controller: Y picks up the first tool in the rack
+PASS Controller: Y again moves on to the meter
+PASS Controller: X turns the dial to V~
+PASS Controller: X again turns it to Ω
+PASS The highlight goes to N for the black probe
+PASS Controller: A puts the black probe on N
+PASS Then the highlight follows Ohmar's advice to L
+PASS Controller: A puts the red probe on L
+PASS Controller: A puts the red probe on L and the meter reads 176 Ω, the lamp
+PASS Mission 1 completes after the four tools on the board
+PASS Tool basics ends on its completion card
+PASS Finishing Tool basics opens only First connection
+PASS Play again replays Tool basics
+PASS On a replay, Ohmar's explanation shows a hold-to-skip prompt
+PASS Holding A skips the explanation and the demonstration on a replay
+PASS Esc opens the pause menu and stops the world
+PASS The pause menu offers Resume, Restart, Controls, Settings, Mission select and Main menu
+PASS Controls lists the controller and the mouse controls
+PASS B steps back to the pause menu
+LOG Volume setting before the test: stored=False value=10
+PASS Settings change the volume
+PASS and set it back
+PASS B closes the menu and the world runs again
+PASS Leaving the replay returns to the finished lesson; nothing was recorded
+PASS Next mission opens First connection
+PASS The wiring board, panel and multimeter stand on Main's bench
+PASS Ohmar starts with the four symbols
+PASS The first time through, the symbols show no skip prompt
+PASS Symbol 1 demonstrated, then the learner finds it
+PASS A wrong part does not count
+PASS Clicking the supply on the board confirms it
+PASS Symbol 2 demonstrated, then the learner finds it
+PASS A wrong part does not count
+PASS Clicking the switch on the board confirms it
+PASS Symbol 3 demonstrated, then the learner finds it
+PASS A wrong part does not count
+PASS Clicking the lamp on the board confirms it
+PASS Symbol 4 demonstrated, then the learner finds it
+PASS A wrong part does not count
+PASS Clicking the wire on the board confirms it
+PASS The guided build follows the symbols
+LOG Ohmar: Breaker OFF first. Never work on a live board.
+PASS Ohmar's first advice is to switch the breaker off
+PASS Clicking the breaker switches it OFF
+PASS Clicking the rack picks up the meter
+PASS Clicking the meter turns its dial to V~
+PASS Clicking N places the black probe
+PASS Clicking L places the red probe
+PASS The meter reads 0.0 V and the board is proven dead
+PASS Right click puts the meter down
+PASS The stripper is picked up from the rack
+PASS Dragging the stripper cuts the insulation
+PASS Pulling the stripper too far leaves too much bare copper
+PASS The stripper confirms the cut and its length: Stripped 3.8 cm · too much bare copper
+PASS Ohmar asks for a shorter strip: Too much bare copper. Strip it again, shorter: about 2 cm.
+PASS Stripping again, about 2 cm, gives a good end
+PASS The stripper confirms a good strip: ✓ Stripped 2.2 cm
+PASS The pliers are picked up from the rack
+PASS Letting go of the pliers early says to keep circling
+PASS Letting go early leaves the wire unhooked
+PASS Circling the screw with the pliers closes the hook by itself
+PASS The hook is clockwise
+PASS The pliers confirm the hook: ✓ Hooked clockwise
+PASS The screwdriver is picked up from the rack
+PASS Turning a loose screw the wrong way says which way tightens
+PASS The wrong way does not tighten it
+PASS Circling clockwise with the screwdriver tightens the terminal
+PASS The terminal makes contact
+PASS The screwdriver confirms it: ✓ Tightened
+PASS Right click puts the screwdriver down
+PASS Clicking a terminal with empty hands takes a close look
+PASS Right click steps back from the close look
+LOG TestCircuit reading 176 (Ohms)
+PASS The guided lamp works, then Ohmar's demonstration starts
+PASS The guided build had no mistakes
+PASS Ohmar's short-circuit demonstration plays
+PASS Ohmar's short-circuit demonstration cannot be skipped the first time
+PASS 12-m2-short-demo cinematic started
+LOG 12-m2-short-demo shot 1 at 2.6s: OHMAR: Watch what one careless strip does. | 
+LOG 12-m2-short-demo shot 2 at 8.6s: He strips far too much insulation off... | 
+LOG 12-m2-short-demo shot 3 at 10.7s: ...and the extra bare copper now touches the N screw. | 
+LOG 12-m2-short-demo shot 4 at 13.0s: SHORT CIRCUIT! The current takes the copper shortcut instead of the lamp. | 
+LOG 12-m2-short-demo shot 5 at 15.9s: The breaker trips. That's its job: it saves the wire from overheating. | 
+LOG 12-m2-short-demo shot 6 at 19.1s: Never switch on before you test. Your turn: make it safe and fix it. | 
+PASS After the short-circuit cinematic the learner fixes it
+LOG Ohmar: Breaker OFF first. Never work on a live board.
+LOG ProveDead reading 0.0 (AcVolts)
+LOG TestCircuit reading 176 (Ohms)
+PASS First connection completes after the guided fix
+PASS First connection ends on its completion card
+LOG Mission card picture rendered for HUB-CONNECT-01
+PASS Play again replays First connection
+PASS On a replay, the symbols show a hold-to-skip prompt
+PASS Holding A skips the symbols straight to the wiring on a replay
+PASS Leaving the replay returns to the finished lesson; nothing was recorded
+PASS First connection opens only Madame Short
+PASS Missions 1 and 2 are recorded but not scored
+PASS Madame Short's mission waits for Start
+PASS Madame Short's entrance plays
+PASS Madame Short's entrance cannot be skipped the first time
+PASS 16-m3-entrance cinematic started
+LOG 16-m3-entrance shot 1 at 1.6s: She lives in bad connections. | MADAME SHORT
+LOG 16-m3-entrance shot 2 at 4.3s: She's been at the trainer board. | 
+LOG 16-m3-entrance shot 3 at 7.1s: No help this time. Make it safe. Fix it. Light the lamp. | 
+PASS The entrance cinematic starts the boss fight
+PASS No guidance during the boss
+PASS Turning the dial past Ω on a live board is not a measurement
+PASS Touching a live terminal is refused
+PASS Working live costs 40 HP
+PASS The shock is shown beside the terminal in the boss too
+LOG ProveDead reading 0.0 (AcVolts)
+LOG TestCircuit reading 176 (Ohms)
+PASS Finishing with 60 HP passes with a score of 60
+PASS Madame Short's defeat plays
+PASS Madame Short's defeat cannot be skipped the first time
+PASS 19-m3-victory cinematic started
+LOG 19-m3-victory shot 1 at 1.5s: The lamp is on, and every connection is clean. | 
+LOG 19-m3-victory shot 2 at 3.0s:  | 
+LOG 19-m3-victory shot 3 at 5.0s:  | 
+LOG 19-m3-victory shot 4 at 6.5s:  | 
+LOG 19-m3-victory shot 5 at 8.9s:  | 
+LOG 19-m3-victory shot 6 at 10.7s:  | MADAME SHORT DEFEATED
+PASS Madame Short falls, lies fizzing and vanishes in a last discharge
+LOG Her lowest point while lying: 0.000 to 0.000 m above the floor
+PASS She lies on the floor, neither floating nor sunk into it
+PASS The result card shows the win with its HP score
+PASS Passing Madame Short opens her revenge
+PASS Replay brings Madame Short back for the fight
+LOG Mission card picture rendered for HUB-MADAME-01
+PASS Madame Short's entrance shows a hold-to-skip prompt on a replay
+PASS Holding A skips madame short's entrance on a replay
+PASS Replay starts a fresh attempt after the skipped entrance
+PASS Start opens the pause menu in a fight
+PASS The fight is paused while the menu is open
+PASS Leaving a scored fight asks first
+PASS Cancel returns to the pause menu
+PASS B closes the pause menu
+PASS and the fight goes on
+LOG ProveDead reading 0.0 (AcVolts)
+PASS Madame Short's board needs an end stripped
+PASS The boss strip is cut by mouse
+PASS The boss confirms the cut without judging it: Stripped 2.0 cm
+LOG TestCircuit reading 176 (Ohms)
+PASS A clean run keeps all 100 HP
+PASS 21-m3-clean-victory cinematic started
+PASS Next mission opens Madame Short's revenge
+PASS The revenge's first entrance plays
+PASS The revenge's first entrance cannot be skipped the first time
+PASS 22-m4-entrance cinematic started
+LOG 22-m4-entrance shot 1 at 1.6s: She lives in bad connections. | MADAME SHORT'S REVENGE
+LOG 22-m4-entrance shot 2 at 4.9s: This time she hid more than one fault. | 
+PASS First live touch: 60 HP left
+PASS Below 60 HP is Game Over and saved as failed
+LOG Mission card picture rendered for HUB-MADAME-02
+PASS 24-m4-game-over cinematic started
+LOG 24-m4-game-over shot 1 at 3.6s: Your HP fell below 60. Madame Short wins this round. | GAME OVER
+LOG 24-m4-game-over shot 2 at 4.7s: Your HP fell below 60. Madame Short wins this round. | GAME OVER
+PASS The result card shows the Game Over
+PASS Game Over keeps the next mission locked until a pass
+PASS The revenge's entrance shows a hold-to-skip prompt on a replay
+PASS Holding A skips the revenge's entrance on a replay
+LOG ProveDead reading 0.0 (AcVolts)
+LOG TestCircuit reading 176 (Ohms)
+PASS Retrying the revenge cleanly passes with 100
+PASS 26-m4-victory cinematic started
+LOG 26-m4-victory shot 1 at 3.1s:  | 
+LOG 26-m4-victory shot 2 at 7.1s:  | 
+PASS HUB-BASICS-01 shows as completed
+PASS HUB-CONNECT-01 shows as completed
+PASS HUB-MADAME-01 shows as completed
+PASS HUB-MADAME-02 shows as completed
+PASS The result card's History opens the progress page
+PASS The progress page lists the four boss attempts
+PASS Back on the map, the new location's reveal plays
+PASS The reveal opens Location 2
+PASS Location 1 shows as cleared and Location 2 as open
+PASS Four scored attempts saved: 60, 100, game over, 100
+LOG Scores: HUB-MADAME-01=60 Passed, HUB-MADAME-01=100 Passed, HUB-MADAME-02=20 Failed, HUB-MADAME-02=100 Passed
+PASS Instructor import replays and accepts every board attempt and lesson
+LOG Retained internal learner: BOARD-SMOKE-20261009-181811
+PASSED 2026-10-09T18:21:44.3720437Z

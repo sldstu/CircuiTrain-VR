@@ -34,6 +34,15 @@ namespace CircuiTrain.UI.Map
 
             /// <summary>True for the location holding the learner's next module.</summary>
             public bool Recommended;
+
+            /// <summary>The location's number on the route, shown on its plate.</summary>
+            public int Number;
+
+            /// <summary>Progress shown on the plate, such as "Start here" or "2 of 4 cleared".</summary>
+            public string Status;
+
+            /// <summary>Open, but none of its missions are built yet.</summary>
+            public bool ComingSoon;
         }
 
         [Header("Scene")]
@@ -71,7 +80,17 @@ namespace CircuiTrain.UI.Map
         /// <summary>Raised immediately when a locked location is tapped.</summary>
         public event Action<string> LockedLocationTapped;
 
+        /// <summary>Raised when the controller's highlight moves to another location, locked ones included.</summary>
+        public event Action<MapLocationNode> PadFocusChanged;
+
+        /// <summary>The location under the controller's highlight, or null.</summary>
+        public MapLocationNode PadFocused => padFocused;
+
+        /// <summary>False while the map is zooming, a popup is open or a reveal plays.</summary>
+        public bool InteractionEnabled => interactionEnabled;
+
         private MapLocationNode focused;
+        private MapLocationNode padFocused;
         private Coroutine zoom;
         private bool interactionEnabled = true;
         private bool isSubscribed;
@@ -104,6 +123,7 @@ namespace CircuiTrain.UI.Map
                     continue;
                 }
 
+                node.SetPlate(binding.Number, binding.Status, binding.ComingSoon);
                 node.Bind(binding.LocationId, binding.DisplayName, binding.State, binding.Recommended);
             }
 
@@ -131,6 +151,7 @@ namespace CircuiTrain.UI.Map
         public void Deactivate()
         {
             SetFocused(null);
+            SetPadFocus(null);
             ClearHover();
             interactionEnabled = false;
 
@@ -149,8 +170,118 @@ namespace CircuiTrain.UI.Map
             if (!enabled)
             {
                 SetFocused(null);
+                SetPadFocus(null);
                 ClearHover();
             }
+        }
+
+        // -- Controller ------------------------------------------------------------------------------
+
+        /// <summary>
+        /// Moves the controller's highlight to the nearest location in that direction, locked
+        /// locations included so their names and requirements can be read. The first move starts
+        /// on the location to play next.
+        /// </summary>
+        public void MovePadFocus(Vector2Int direction)
+        {
+            if (!interactionEnabled || nodes == null) return;
+            if (padFocused == null)
+            {
+                SetPadFocus(DefaultNode());
+                return;
+            }
+
+            Vector2 from = padFocused.transform.position;
+            Vector2 wanted = new Vector2(direction.x, direction.y);
+            MapLocationNode best = null;
+            float bestScore = float.MaxValue;
+            foreach (var node in nodes)
+            {
+                if (node == null || node == padFocused || !node.isActiveAndEnabled) continue;
+                Vector2 offset = (Vector2)node.transform.position - from;
+                float distance = offset.magnitude;
+                if (distance < .001f) continue;
+                float alignment = Vector2.Dot(offset / distance, wanted);
+                if (alignment < .2f) continue;
+                float score = distance * (2f - alignment);
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    best = node;
+                }
+            }
+
+            if (best == null)
+            {
+                // Nothing that way: step along the route instead, so every location is reachable.
+                int index = Array.IndexOf(nodes, padFocused);
+                int step = direction.x + direction.y > 0 ? 1 : -1;
+                for (int i = index + step; i >= 0 && i < nodes.Length; i += step)
+                {
+                    if (nodes[i] != null && nodes[i].isActiveAndEnabled)
+                    {
+                        best = nodes[i];
+                        break;
+                    }
+                }
+            }
+
+            if (best != null) SetPadFocus(best);
+        }
+
+        /// <summary>Opens the highlighted location, exactly as clicking it would.</summary>
+        public void ActivatePadFocus()
+        {
+            if (padFocused == null)
+            {
+                SetPadFocus(DefaultNode());
+                return;
+            }
+
+            HandleNodeClicked(padFocused);
+        }
+
+        /// <summary>Moves the highlight to a location, or clears it with null.</summary>
+        public void SetPadFocus(MapLocationNode node)
+        {
+            if (padFocused == node) return;
+            if (padFocused != null) padFocused.SetPadFocused(false);
+            padFocused = node;
+            if (padFocused != null) padFocused.SetPadFocused(true);
+            PadFocusChanged?.Invoke(padFocused);
+        }
+
+        /// <summary>The location to play next, else the first open one, else the first.</summary>
+        public MapLocationNode DefaultNode()
+        {
+            if (nodes == null) return null;
+            foreach (var node in nodes) if (node != null && node.IsRecommended) return node;
+            foreach (var node in nodes) if (node != null && node.IsInteractive) return node;
+            foreach (var node in nodes) if (node != null) return node;
+            return null;
+        }
+
+        /// <summary>The node for a location id, or null.</summary>
+        public MapLocationNode NodeFor(string locationId) => FindNode(locationId);
+
+        /// <summary>
+        /// Pushes the camera in on a location without opening it, for reveals. Calls
+        /// <paramref name="arrived"/> when the move ends.
+        /// </summary>
+        public void FrameNode(MapLocationNode node, float scale, float seconds, Action arrived)
+        {
+            if (mapRoot == null || node == null)
+            {
+                arrived?.Invoke();
+                return;
+            }
+
+            if (zoom != null) StopCoroutine(zoom);
+            Vector3 local = mapRoot.InverseTransformPoint(node.transform.position + (Vector3)(node.transform.lossyScale.y * 80f * Vector2.up));
+            var offset = new Vector2(-local.x, -local.y) * scale;
+            float previous = zoomSeconds;
+            zoomSeconds = seconds;
+            zoom = StartCoroutine(ZoomTo(offset, scale, () => { zoomSeconds = previous; arrived?.Invoke(); }));
         }
 
         /// <summary>
@@ -216,6 +347,9 @@ namespace CircuiTrain.UI.Map
             }
 
             SetFocused(node != null && node.IsInteractive ? node : null);
+
+            // The pointer took over: the controller's highlight follows it.
+            if (node != null && padFocused != null && padFocused != node) SetPadFocus(null);
         }
 
         private void HandleNodeExited(MapLocationNode node)

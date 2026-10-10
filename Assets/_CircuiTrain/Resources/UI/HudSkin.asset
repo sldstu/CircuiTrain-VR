@@ -1,0 +1,48 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e0c68914d2c3dcd4aa353599414bb654, type: 3}
+  m_Name: HudSkin
+  m_EditorClassIdentifier: Assembly-CSharp::CircuiTrain.UI.Style.HudSkin
+  style: {fileID: 11400000, guid: 998552897aeef3245a2fcb16b0fc5c18, type: 2}
+  panelFill: {fileID: 21300000, guid: 8f458fcc1db89b044a1405cc9cd352d0, type: 3}
+  panelBorder: {fileID: 21300000, guid: 8fb2cf307e87ef847aac376c4195d286, type: 3}
+  panelCornerAccent: {fileID: 21300000, guid: 101fcded3bc103b49904bc444722d943, type: 3}
+  panelGrid: {fileID: 21300000, guid: 9dc217f4188fb4b47a8e90fc57aab0d5, type: 3}
+  pillFill: {fileID: 21300000, guid: 27d228c0a46fea14991758fea6e1e669, type: 3}
+  pillBorder: {fileID: 21300000, guid: ffc2b33462834da4c8d360f3380fe994, type: 3}
+  buttonFill: {fileID: 21300000, guid: 2d388ef0775a2ab4b82c4a7dd298bfd7, type: 3}
+  squareFill: {fileID: 21300000, guid: 67ad5e3eac1a9154ca24c8a4d4028c6b, type: 3}
+  squareBorder: {fileID: 21300000, guid: 4bf6d3fe3dcde0f47b05de3bb4046606, type: 3}
+  rectBorder: {fileID: 21300000, guid: dddedf0eec8105346806f10227fd8676, type: 3}
+  glow: {fileID: 21300000, guid: 753d85e7277e0d543be32a4d10c08080, type: 3}
+  barTrack: {fileID: 21300000, guid: 403ee0a1114973c4e85e7d7a1f7a38f9, type: 3}
+  barFill: {fileID: 5409304166802046486, guid: 108693d6d4b1d7f4a80860f4ad334ad4, type: 3}
+  iconBolt: {fileID: 21300000, guid: 48b8a9f1e5e0f3a44a944aa4fc47a8ac, type: 3}
+  iconCheck: {fileID: 21300000, guid: 93336d04ac0ea48409379ea3db544c56, type: 3}
+  iconChevron: {fileID: 21300000, guid: 8a55960900f2a8747b69a9129fc8b514, type: 3}
+  iconPlay: {fileID: 21300000, guid: 42ba0f531b302ea4f8b1eac92c6a0641, type: 3}
+  iconGear: {fileID: 21300000, guid: 2bdbf2c2af09fd34da4ee7666315dd70, type: 3}
+  iconExit: {fileID: 21300000, guid: 780c7e02a3c1173479e49a9335360152, type: 3}
+  iconShield: {fileID: 21300000, guid: dec1aac903edfb942a56a5ca5e2e462e, type: 3}
+  iconPulse: {fileID: 21300000, guid: 0e21db9146764cf4c8353a46a7ec5796, type: 3}
+  iconLock: {fileID: 21300000, guid: 769be407643b9f54b928858580562cc1, type: 3}
+  iconBook: {fileID: 21300000, guid: 3d9f7c14263c9a541ab4096ee1720a13, type: 3}
+  iconPause: {fileID: 21300000, guid: f9c205907a350c44ab0c93cb752c804a, type: 3}
+  iconWarning: {fileID: 21300000, guid: b7353f3d08891b843b201822d18206bf, type: 3}
+  circle: {fileID: 21300000, guid: 52db14a666cba1b4a8ca501acbc7fe8d, type: 3}
+  circleRing: {fileID: 21300000, guid: 7ea0e566e2d707948b22f9b130c178d5, type: 3}
+  mapPin: {fileID: 21300000, guid: 7491d799cdb45dd4bb7a2960b226090d, type: 3}
+  nodeGlow: {fileID: 21300000, guid: c970c905d61c4ee448f1c013f1c354a3, type: 3}
+  lockClosed: {fileID: 21300000, guid: aa1c76cf05245c94cbd7ceb87452dd0e, type: 3}
+  lockOpen: {fileID: 21300000, guid: 5c79b1490338eb04c849e32710d0db61, type: 3}
+  backdropGrid: {fileID: 2800000, guid: 9c8d6aaa2e8a3ac408a28744a5e03de7, type: 3}
+  backdropTraces: {fileID: 2800000, guid: 124d609ad72257e4b8edfaa928c5886b, type: 3}

@@ -13,7 +13,13 @@ namespace CircuiTrain.Training
         ReadRequirements, InspectCondition, RotateItem, ClassifyTool, TagTool, QuarantineTool, ReplaceTool, EquipPpe, ReportRating, UseTool, ReadyCheck,
         MarkUnknownState, ReportUnknownState, AttemptUnverifiedUse,
         LampSelectTool, LampInput, LampPower, LampCancel,
-        SetAsideUnknownState }
+        SetAsideUnknownState,
+        LocationSymbolShow, LocationSymbolMatch, LocationBridgeDemo, LocationBridgeSelect, LocationBridgeInput, LocationBridgeCancel,
+        ShortDisconnectSource, ShortReconnectSource, ShortSelectIsolationMeter, ShortIsolationInput, ShortVerifyIsolation,
+        ShortIdentifyFault, ShortSetFault, ShortRepairFault, ShortDemonstration,
+        // Location 1 wiring board (append only: recorded values keep their meaning).
+        BoardWork, BoardStrip, BoardSeat, BoardTurn, BoardRemove, BoardBreaker, BoardSwitch, BoardMeasure, BoardInspect,
+        BoardDemonstration, BoardSymbolShow, BoardSymbolMatch }
 
     [Serializable] public sealed class EvidenceEvent
     {

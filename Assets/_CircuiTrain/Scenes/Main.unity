@@ -15916,7 +15916,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &524935810
 Transform:
   m_ObjectHideFlags: 0
@@ -17614,7 +17614,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &578198092
 Transform:
   m_ObjectHideFlags: 0
@@ -24168,6 +24168,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Disconnected practice board
       objectReference: {fileID: 0}
+    - target: {fileID: -7407112197998013117, guid: 3ad0d516094f82945893c22cb6433940, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: -2137407857349109942, guid: 3ad0d516094f82945893c22cb6433940, type: 3}
       propertyPath: m_LocalScale.x
       value: 0.7657745
@@ -24587,6 +24591,7 @@ MonoBehaviour:
   - {fileID: 1159001116}
   - {fileID: 958824005}
   tutorAnimator: {fileID: 1890785954}
+  madameShortPrefab: {fileID: 8529355596852293843, guid: d7af9399f1781fb458b6bd9a9dc57f26, type: 3}
 --- !u!4 &888221308
 Transform:
   m_ObjectHideFlags: 0
@@ -25953,7 +25958,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &958824005
 Transform:
   m_ObjectHideFlags: 0
@@ -31303,7 +31308,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &1159001116
 Transform:
   m_ObjectHideFlags: 0
@@ -37560,7 +37565,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 308, y: -264}
+  m_AnchoredPosition: {x: 308, y: -472}
   m_SizeDelta: {x: 616, y: 0}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!114 &1429177534

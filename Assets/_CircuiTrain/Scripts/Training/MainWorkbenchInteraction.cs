@@ -66,9 +66,9 @@ namespace CircuiTrain.Training
                     return purposes[job]+" · "+HubToolsAssessment.ToolNames[selected];
                 }
                 if(selected<8) return purposes[selected-4]+" · Confirm to begin.";
-                if(selected==8) return "Check this disconnected tabletop trainer.";
-                if(selected==9 || selected==12) return "Check your choices · Confirm to finish.";
-                return "Leave this unverified item aside; report to Ohmar.";
+                if(selected==8) return "Check: this trainer has no power source connected.";
+                if(selected==9 || selected==12) return "Tell Ohmar you left the unknown box disconnected. Confirm to finish.";
+                return "This test box has no safety check. Leave it disconnected and ask Ohmar.";
             }
         }
         public string Cue => !string.IsNullOrEmpty(feedback) ? feedback : SelectionLabel;
@@ -182,7 +182,7 @@ namespace CircuiTrain.Training
         void SelectTarget(int target)
         {
             if(target<0 || target>=4 && target!=selected || target<4 && !ChoosingTool) return;
-            if(selected!=target) UiSoundDirector.PlayGlobal(UiSoundKit.Cue.Hover);
+            if(selected!=target) WorkshopSoundPlayer.Play(WorkshopCue.Select);
             selected=target; feedback="";
             DrawHighlight(); Changed?.Invoke();
         }
@@ -211,7 +211,7 @@ namespace CircuiTrain.Training
                     if(!unknownMarked) Act(session.UnknownStateAction,"unknown-fixture");
                 } else ConfirmHandIn();
             }
-            finally { confirming=false; AdvanceContext(); UiSoundDirector.PlayGlobal(string.IsNullOrEmpty(feedback) ? UiSoundKit.Cue.Confirm:UiSoundKit.Cue.Error); DrawHighlight(); Changed?.Invoke(); }
+            finally { confirming=false; AdvanceContext(); WorkshopSoundPlayer.Play(string.IsNullOrEmpty(feedback) ? WorkshopCue.Lock:WorkshopCue.Error); DrawHighlight(); Changed?.Invoke(); }
         }
         void ConfirmTool(int tool)
         {

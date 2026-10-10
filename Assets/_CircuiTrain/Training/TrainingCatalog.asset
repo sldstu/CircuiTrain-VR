@@ -12,206 +12,212 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b76107df915b88e47979caac229411e2, type: 3}
   m_Name: TrainingCatalog
   m_EditorClassIdentifier: Assembly-CSharp::CircuiTrain.Training.TrainingCatalog
-  designVersion: GDD-0.8
+  designVersion: GDD-0.10
   missions:
-  - id: HUB-TOOLS-01
-    title: Tool identification and selection
-    briefing: 'Choose a tool for each job. Select it on the bench, then confirm.'
+  - id: HUB-BASICS-01
+    title: 'Tool basics'
+    briefing: 'Ohmar shows you each tool on the trainer board. Watch him use it, then try it yourself on your end.'
     moduleId: HUB-TOOLS
-    moduleTitle: Basic Tools
-    competency: ELC311205
-    nextMission: HUB-TOOLS-02
+    moduleTitle: 'Ohmar''s workshop'
+    competency: ELC311205 / ELC311202
+    nextMission: HUB-CONNECT-01
+    bossId:
+    bossName:
+    objectives:
+    - Strip a wire end about 2 cm
+    - Hook it clockwise around the screw
+    - Tighten the screw
+    - Test the circuit with the meter
     implemented: 1
-  - id: HUB-TOOLS-02
-    title: Light the bulb
-    briefing: 'Connect one battery-powered bulb using the tools you just learned. Prepare both wires, tighten the terminals, check the contacts and switch it on.'
+    scored: 0
+  - id: HUB-CONNECT-01
+    title: 'First connection'
+    briefing: 'Meet the 230 V trainer board. Learn its symbols, wire the lamp with Ohmar, and see what one bad connection does.'
     moduleId: HUB-TOOLS
-    moduleTitle: Basic Tools
-    competency: ELC311205
-    nextMission: HUB-TOOLS-03
+    moduleTitle: 'Ohmar''s workshop'
+    competency: ELC311205 / ELC311202
+    nextMission: HUB-MADAME-01
+    bossId:
+    bossName:
+    objectives:
+    - 'Find the four symbols on the board'
+    - 'Wire, test and light the lamp'
+    - 'Watch the short circuit'
+    - 'Fix the bad connection'
     implemented: 1
-  - id: HUB-TOOLS-03
-    title: Tool use and maintenance
-    briefing: Planned GDD content; gameplay not implemented in this slice.
+    scored: 0
+  - id: HUB-MADAME-01
+    title: 'Madame Short'
+    briefing: 'Madame Short got to the trainer board. Make it safe, fix the wiring and light the lamp. You''re on your own now.'
     moduleId: HUB-TOOLS
-    moduleTitle: Basic Tools
-    competency: ELC311205
-    nextMission: HUB-TOOLS-B01
-    implemented: 0
-  - id: HUB-TOOLS-B01
-    title: Madame Short
-    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleTitle: 'Ohmar''s workshop'
+    competency: ELC311205 / ELC311202
+    nextMission: HUB-MADAME-02
+    bossId: madame-short
+    bossName: Madame Short
+    objectives:
+    - 'Make the board safe'
+    - 'Fix the wiring'
+    - 'Light the lamp'
+    implemented: 1
+    scored: 1
+  - id: HUB-MADAME-02
+    title: 'Madame Short''s revenge'
+    briefing: 'She''s back, and she hid more than one fault. Every mistake costs you. Make it safe, fix everything and light the lamp.'
     moduleId: HUB-TOOLS
-    moduleTitle: Basic Tools
-    competency: ELC311205
-    nextMission: HUB-DRAW-01
-    implemented: 0
-  - id: HUB-DRAW-01
-    title: Symbol identification
-    briefing: Planned GDD content; gameplay not implemented in this slice.
-    moduleId: HUB-DRAW
-    moduleTitle: Electrical Symbols
-    competency: ELC311202
-    nextMission: HUB-DRAW-02
-    implemented: 0
-  - id: HUB-DRAW-02
-    title: Diagram interpretation
-    briefing: Planned GDD content; gameplay not implemented in this slice.
-    moduleId: HUB-DRAW
-    moduleTitle: Electrical Symbols
-    competency: ELC311202
-    nextMission: HUB-DRAW-03
-    implemented: 0
-  - id: HUB-DRAW-03
-    title: Schematic sketch
-    briefing: Planned GDD content; gameplay not implemented in this slice.
-    moduleId: HUB-DRAW
-    moduleTitle: Electrical Symbols
-    competency: ELC311202
-    nextMission: HUB-DRAW-B01
-    implemented: 0
-  - id: HUB-DRAW-B01
-    title: The Phantom Phase
-    briefing: Planned GDD content; gameplay not implemented in this slice.
-    moduleId: HUB-DRAW
-    moduleTitle: Electrical Symbols
-    competency: ELC311202
-    nextMission: RES-TERM-01
-    implemented: 0
-  - id: RES-TERM-01
-    title: Sari-sari store outlet and tap wiring
-    briefing: Planned GDD content; gameplay not implemented in this slice.
+    moduleTitle: 'Ohmar''s workshop'
+    competency: ELC311205 / ELC311202
+    nextMission: RES-INTRO-01
+    bossId: madame-short
+    bossName: Madame Short
+    objectives:
+    - 'Make the board safe'
+    - 'Fix every bad connection'
+    - 'Light the lamp'
+    implemented: 1
+    scored: 1
+  - id: RES-INTRO-01
+    title: 'Introduction · Wire termination'
+    briefing: 'This location''s introduction is coming soon.'
     moduleId: RES-TERM
-    moduleTitle: Wire Termination
+    moduleTitle: 'Wire termination'
     competency: ELC311206
-    nextMission: RES-TERM-02
+    nextMission: RES-SOLO-01
+    bossId:
+    bossName:
+    objectives: []
     implemented: 0
-  - id: RES-TERM-02
-    title: Bedroom switch-loop wiring
-    briefing: Planned GDD content; gameplay not implemented in this slice.
+    scored: 0
+  - id: RES-SOLO-01
+    title: 'Solo job · Wire termination'
+    briefing: 'This location''s solo job is coming soon.'
     moduleId: RES-TERM
-    moduleTitle: Wire Termination
+    moduleTitle: 'Wire termination'
     competency: ELC311206
-    nextMission: RES-TERM-03
+    nextMission: RES-BOSS-01
+    bossId:
+    bossName:
+    objectives: []
     implemented: 0
-  - id: RES-TERM-03
-    title: Garage junction-box wiring
-    briefing: Planned GDD content; gameplay not implemented in this slice.
+    scored: 1
+  - id: RES-BOSS-01
+    title: 'Revvy'
+    briefing: 'This location''s boss mission is coming soon.'
     moduleId: RES-TERM
-    moduleTitle: Wire Termination
+    moduleTitle: 'Wire termination'
     competency: ELC311206
-    nextMission: RES-TERM-B01
+    nextMission: SCH-INTRO-01
+    bossId: revvy
+    bossName: Revvy
+    objectives: []
     implemented: 0
-  - id: RES-TERM-B01
-    title: Revvy
-    briefing: Planned GDD content; gameplay not implemented in this slice.
-    moduleId: RES-TERM
-    moduleTitle: Wire Termination
-    competency: ELC311206
-    nextMission: SCH-ROUGH-01
-    implemented: 0
-  - id: SCH-ROUGH-01
-    title: Hallway EMT conduit run
-    briefing: Planned GDD content; gameplay not implemented in this slice.
+    scored: 1
+  - id: SCH-INTRO-01
+    title: 'Introduction · Conduit and grounding'
+    briefing: 'This location''s introduction is coming soon.'
     moduleId: SCH-ROUGH
-    moduleTitle: Conduit Installation
+    moduleTitle: 'Conduit and grounding'
     competency: ELC741301
-    nextMission: SCH-ROUGH-02
+    nextMission: SCH-SOLO-01
+    bossId:
+    bossName:
+    objectives: []
     implemented: 0
-  - id: SCH-ROUGH-02
-    title: Classroom PVC conduit run
-    briefing: Planned GDD content; gameplay not implemented in this slice.
+    scored: 0
+  - id: SCH-SOLO-01
+    title: 'Solo job · Conduit and grounding'
+    briefing: 'This location''s solo job is coming soon.'
     moduleId: SCH-ROUGH
-    moduleTitle: Conduit Installation
+    moduleTitle: 'Conduit and grounding'
     competency: ELC741301
-    nextMission: SCH-ROUGH-03
+    nextMission: SCH-BOSS-01
+    bossId:
+    bossName:
+    objectives: []
     implemented: 0
-  - id: SCH-ROUGH-03
-    title: Laboratory conduit installation and grounding bond
-    briefing: Planned GDD content; gameplay not implemented in this slice.
+    scored: 1
+  - id: SCH-BOSS-01
+    title: 'The Floater'
+    briefing: 'This location''s boss mission is coming soon.'
     moduleId: SCH-ROUGH
-    moduleTitle: Conduit Installation
+    moduleTitle: 'Conduit and grounding'
     competency: ELC741301
-    nextMission: SCH-ROUGH-B01
+    nextMission: FAC-INTRO-01
+    bossId: the-floater
+    bossName: The Floater
+    objectives: []
     implemented: 0
-  - id: SCH-ROUGH-B01
-    title: The Floater
-    briefing: Planned GDD content; gameplay not implemented in this slice.
-    moduleId: SCH-ROUGH
-    moduleTitle: Conduit Installation
-    competency: ELC741301
-    nextMission: FAC-LIGHT-01
-    implemented: 0
-  - id: FAC-LIGHT-01
-    title: Control-room track lighting installation
-    briefing: Planned GDD content; gameplay not implemented in this slice.
+    scored: 1
+  - id: FAC-INTRO-01
+    title: 'Introduction · Lighting circuits'
+    briefing: 'This location''s introduction is coming soon.'
     moduleId: FAC-LIGHT
-    moduleTitle: Lighting Circuit
+    moduleTitle: 'Lighting circuits'
     competency: ELC741303
-    nextMission: FAC-LIGHT-02
+    nextMission: FAC-SOLO-01
+    bossId:
+    bossName:
+    objectives: []
     implemented: 0
-  - id: FAC-LIGHT-02
-    title: Warehouse perimeter or floodlighting installation
-    briefing: Planned GDD content; gameplay not implemented in this slice.
+    scored: 0
+  - id: FAC-SOLO-01
+    title: 'Solo job · Lighting circuits'
+    briefing: 'This location''s solo job is coming soon.'
     moduleId: FAC-LIGHT
-    moduleTitle: Lighting Circuit
+    moduleTitle: 'Lighting circuits'
     competency: ELC741303
-    nextMission: FAC-LIGHT-03
+    nextMission: FAC-BOSS-01
+    bossId:
+    bossName:
+    objectives: []
     implemented: 0
-  - id: FAC-LIGHT-03
-    title: Machine-floor task lighting installation
-    briefing: Planned GDD content; gameplay not implemented in this slice.
+    scored: 1
+  - id: FAC-BOSS-01
+    title: 'Lord Overload'
+    briefing: 'This location''s boss mission is coming soon.'
     moduleId: FAC-LIGHT
-    moduleTitle: Lighting Circuit
+    moduleTitle: 'Lighting circuits'
     competency: ELC741303
-    nextMission: FAC-LIGHT-B01
+    nextMission: PWR-INTRO-01
+    bossId: lord-overload
+    bossName: Lord Overload
+    objectives: []
     implemented: 0
-  - id: FAC-LIGHT-B01
-    title: Lord Overload
-    briefing: Planned GDD content; gameplay not implemented in this slice.
-    moduleId: FAC-LIGHT
-    moduleTitle: Lighting Circuit
-    competency: ELC741303
-    nextMission: PWR-PROT-01
-    implemented: 0
-  - id: PWR-PROT-01
-    title: Main-panel-room breaker installation
-    briefing: Planned GDD content; gameplay not implemented in this slice.
+    scored: 1
+  - id: PWR-INTRO-01
+    title: 'Introduction · Protective devices'
+    briefing: 'This location''s introduction is coming soon.'
     moduleId: PWR-PROT
-    moduleTitle: Protective Devices
+    moduleTitle: 'Protective devices'
     competency: ELC741302
-    nextMission: PWR-PROT-02
+    nextMission: PWR-SOLO-01
+    bossId:
+    bossName:
+    objectives: []
     implemented: 0
-  - id: PWR-PROT-02
-    title: Wet-utility-room GFCI installation
-    briefing: Planned GDD content; gameplay not implemented in this slice.
+    scored: 0
+  - id: PWR-SOLO-01
+    title: 'Solo job · Protective devices'
+    briefing: 'This location''s solo job is coming soon.'
     moduleId: PWR-PROT
-    moduleTitle: Protective Devices
+    moduleTitle: 'Protective devices'
     competency: ELC741302
-    nextMission: PWR-PROT-03
+    nextMission: PWR-BOSS-01
+    bossId:
+    bossName:
+    objectives: []
     implemented: 0
-  - id: PWR-PROT-03
-    title: Substation-yard grounding and lightning-protection inspection
-    briefing: Planned GDD content; gameplay not implemented in this slice.
+    scored: 1
+  - id: PWR-BOSS-01
+    title: 'Archibald the Arc'
+    briefing: 'This location''s boss mission is coming soon.'
     moduleId: PWR-PROT
-    moduleTitle: Protective Devices
+    moduleTitle: 'Protective devices'
     competency: ELC741302
-    nextMission: PWR-REF-01
+    nextMission:
+    bossId: archibald-the-arc
+    bossName: Archibald the Arc
+    objectives: []
     implemented: 0
-  - id: PWR-REF-01
-    title: Qualification Refresher
-    briefing: Planned GDD content; gameplay not implemented in this slice.
-    moduleId: PWR-PROT
-    moduleTitle: Protective Devices
-    competency: ELC741302
-    nextMission: PWR-PROT-B01
-    implemented: 0
-  - id: PWR-PROT-B01
-    title: Archibald the Arc
-    briefing: Planned GDD content; gameplay not implemented in this slice.
-    moduleId: PWR-PROT
-    moduleTitle: Protective Devices
-    competency: ELC741302
-    nextMission: 
-    implemented: 0
+    scored: 1
   instructorSetupCodeHash: ca8b60bade419a8d2f844f252459f189f0c1b2b39ee205f9da28e15bd0e016db

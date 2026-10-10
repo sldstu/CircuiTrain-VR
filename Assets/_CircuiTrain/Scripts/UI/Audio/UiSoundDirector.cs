@@ -55,10 +55,11 @@ namespace CircuiTrain.UI.Audio
         private AudioSource source;
         private ISessionStateProvider session;
         private bool isSubscribed;
-        private float lastPlay=-100f;
+        private readonly float[] playedAt = { -100f, -100f, -100f, -100f, -100f };
         public int PlaybackCount { get; private set; }
         public UiSoundKit.Cue LastCue { get; private set; }
         public AudioClip LastClip { get; private set; }
+        public float LastPitch { get; private set; } = 1f;
 
         /// <summary>Silences or unsilences every UI cue.</summary>
         public bool Muted
@@ -109,31 +110,36 @@ namespace CircuiTrain.UI.Audio
             }
         }
 
-        /// <summary>Plays one variant of <paramref name="cue"/>. Silent, without warning, if the bank is empty.</summary>
+        /// <summary>Plays the fixed sound for <paramref name="cue"/>.</summary>
         public void Play(UiSoundKit.Cue cue)
+        {
+            TryPlay(cue);
+        }
+
+        /// <summary>Returns true when the cue was played, respecting mute and duplicate feedback.</summary>
+        public bool TryPlay(UiSoundKit.Cue cue)
         {
             if (muted || kit == null || source == null)
             {
-                return;
+                return false;
             }
 
             AudioClip clip = kit.Pick(cue);
             if (clip == null)
             {
-                return;
+                return false;
             }
 
             // A world action and the provider can announce the same completion in one frame.
-            if(cue==LastCue && Time.unscaledTime-lastPlay<.07f) return;
+            int cueIndex = (int)cue;
+            if (Time.unscaledTime - playedAt[cueIndex] < .07f) return false;
 
-            // Jitter is applied to the shared source, so it colours this one-shot and any that
-            // overlap it. That is acceptable for short UI blips and avoids pooling a source per cue.
-            source.pitch = kit.PitchJitter > 0f
-                ? 1f + Random.Range(-kit.PitchJitter, kit.PitchJitter)
-                : 1f;
+            source.pitch = 1f;
 
             source.PlayOneShot(clip, Mathf.Clamp01(kit.VolumeFor(cue) * masterVolume));
-            LastCue=cue; LastClip=clip; lastPlay=Time.unscaledTime; PlaybackCount++;
+            LastCue = cue; LastClip = clip; LastPitch = source.pitch;
+            playedAt[cueIndex] = Time.unscaledTime; PlaybackCount++;
+            return true;
         }
 
         /// <summary>Plays <paramref name="cue"/> through the active director, if there is one.</summary>

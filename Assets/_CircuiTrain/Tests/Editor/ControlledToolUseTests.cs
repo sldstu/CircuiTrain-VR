@@ -158,6 +158,59 @@ namespace CircuiTrain.Tests
 
     public sealed partial class TrainingTests
     {
+        HubTrainingSession PreparedManualSession(string name)
+        {
+            var profile=db.CreateLearner(name); var session=new HubTrainingSession(db);
+            session.SelectProfile(profile.id); session.OrientationCompleted();
+            for(int tool=0;tool<4;tool++) {
+                session.BeginDemonstration(); session.DemonstrationCompleted(); session.PracticeChoice(tool);
+                ControlledToolTestDriver.Complete(()=>session.ToolPractice,(a,n)=>session.PracticeInput(a,n));
+                Assert.IsTrue(session.NextTool());
+            }
+            return session;
+        }
+        [Test] public void ToolReviewRequiresEachManualOperationWithoutChangingDurableTeachingOrScores()
+        {
+            var session=PreparedManualSession("REVIEW-TOOLS");
+            var before=db.LearningHistory(session.LearnerId).Select(JsonUtility.ToJson).ToArray();
+            Assert.IsTrue(session.ReviewTools()); Assert.IsTrue(session.ReviewingTools);
+            Assert.Throws<InvalidOperationException>(()=>session.Begin());
+            for(int tool=0;tool<4;tool++) {
+                Assert.AreEqual(tool,session.Lesson); Assert.AreEqual(TrainingStage.Teaching,session.Stage);
+                session.BeginDemonstration(); session.DemonstrationCompleted();
+                Assert.IsFalse(session.NextTool()); Assert.IsFalse(session.ToolPractice.Completed);
+                session.PracticeChoice(tool);
+                ControlledToolTestDriver.Complete(()=>session.ToolPractice,(a,n)=>session.PracticeInput(a,n));
+                Assert.IsTrue(session.NextTool());
+            }
+            Assert.IsFalse(session.ReviewingTools); Assert.AreEqual(TrainingStage.Ready,session.Stage);
+            CollectionAssert.AreEqual(before,db.LearningHistory(session.LearnerId).Select(JsonUtility.ToJson).ToArray());
+            Assert.IsTrue(db.CurrentToolTeaching(session.LearnerId).Complete); Assert.IsEmpty(db.History(session.LearnerId));
+        }
+        [Test] public void LeavingOrRestartingAReviewKeepsTheOriginalPreparedProgress()
+        {
+            var session=PreparedManualSession("REVIEW-CANCEL"); Assert.IsTrue(session.ReviewTools());
+            session.BeginDemonstration(); session.DemonstrationCompleted(); session.PracticeChoice(0);
+            session.PracticeInput(ToolPracticeAction.BeginControl);
+            ToolPracticeTestDriver.Aim(()=>session.ToolPractice,(a,n)=>session.PracticeInput(a,n),0,0);
+            session.PracticeInput(ToolPracticeAction.LockTarget); session.EndToolReview();
+            Assert.AreEqual(TrainingStage.Ready,session.Stage); Assert.AreEqual(4,session.Lesson);
+            Assert.IsTrue(session.ReviewTools());
+            var restarted=new HubTrainingSession(db); restarted.SelectProfile(session.LearnerId);
+            Assert.IsFalse(restarted.ReviewingTools); Assert.AreEqual(TrainingStage.Ready,restarted.Stage);
+            session.EndToolReview(); session.Begin(); Assert.IsFalse(session.ReviewTools());
+            Assert.AreEqual(TrainingStage.Assessment,session.Stage);
+        }
+        [Test] public void OptionalToolReviewCannotClearAnAssessmentRetryRequirementOrChangeItsResult()
+        {
+            var session=PreparedManualSession("REVIEW-RETRY");
+            session.Begin(); session.Submit(); session.Begin(); session.Submit();
+            Assert.IsTrue(session.NeedsRefresher); string saved=JsonUtility.ToJson(session.Result);
+            Assert.IsTrue(session.ReviewTools()); session.EndToolReview();
+            Assert.AreEqual(TrainingStage.Result,session.Stage); Assert.IsTrue(session.NeedsRefresher);
+            Assert.AreEqual(saved,JsonUtility.ToJson(session.Result));
+            Assert.AreEqual(2,db.History(session.LearnerId).Length);
+        }
         [Test] public void ManualTeachingSurvivesRestartAndSkipsDuplicateRehearsalWithoutClaimingSimpleUse()
         {
             var profile=db.CreateLearner("CONTROLLED-TEACHING"); var session=new HubTrainingSession(db); session.SelectProfile(profile.id); session.OrientationCompleted();

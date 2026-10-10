@@ -29,11 +29,24 @@ try {
         }
         foreach($file in $practiceFiles) { if((Test-Path -LiteralPath $file) -and !($lines | Where-Object { $_.Trim('"') -eq $file })) { $lines += ('"'+$file+'"') } }
         $controlledFiles = switch($assembly) {
-            'Assembly-CSharp' { @('Assets/_CircuiTrain/Scripts/Training/MainToolPractice.ControlledPresentation.cs','Assets/_CircuiTrain/Scripts/Training/MainToolPractice.ControlledMeter.cs','Assets/_CircuiTrain/Scripts/Training/MainToolPractice.ToolRail.cs','Assets/_CircuiTrain/Scripts/Training/MainOperationCamera.cs') }
+            'Assembly-CSharp' { @('Assets/_CircuiTrain/Scripts/Training/MainToolPractice.ControlledPresentation.cs','Assets/_CircuiTrain/Scripts/Training/MainToolPractice.ControlledMeter.cs','Assets/_CircuiTrain/Scripts/Training/MainToolPractice.ToolRail.cs','Assets/_CircuiTrain/Scripts/Training/MainOperationCamera.cs','Assets/_CircuiTrain/Scripts/Training/MainWorkshopExperience.MissionHud.cs','Assets/_CircuiTrain/Scripts/Training/WorkshopSoundBank.cs','Assets/_CircuiTrain/Scripts/Training/WorkshopSoundPlayer.cs') }
             'CircuiTrain.Training.Tests' { @('Assets/_CircuiTrain/Tests/Editor/ControlledToolUseTests.cs') }
-            'Assembly-CSharp-Editor' { @('Assets/_CircuiTrain/Editor/MainControlledPlayMode.cs','Assets/_CircuiTrain/Editor/MainToolRailIcons.cs','Assets/_CircuiTrain/Editor/MainWallDecorationPolish.cs') }
+            'Assembly-CSharp-Editor' { @('Assets/_CircuiTrain/Editor/MainControlledPlayMode.cs','Assets/_CircuiTrain/Editor/MainToolRailIcons.cs','Assets/_CircuiTrain/Editor/MainWallDecorationPolish.cs','Assets/_CircuiTrain/Editor/MainMissionAudioSetup.cs') }
         }
+        if($assembly -eq 'Assembly-CSharp') { $controlledFiles+=@('Assets/_CircuiTrain/Scripts/Training/MainToolPractice.Guidance.cs','Assets/_CircuiTrain/Scripts/Training/WorkshopOperationGuidance.cs','Assets/_CircuiTrain/Scripts/Training/MainStrippingFocus.cs','Assets/_CircuiTrain/Scripts/Training/MainToolPractice.Tutorial.cs') }
+        if($assembly -eq 'Assembly-CSharp-Editor') { $controlledFiles+=@('Assets/_CircuiTrain/Editor/MainPresentationPolish.cs') }
         foreach($file in $controlledFiles) { if((Test-Path -LiteralPath $file) -and !($lines | Where-Object { $_.Trim('"') -eq $file })) { $lines += ('"'+$file+'"') } }
+        $locationFiles = @(switch($assembly) {
+            'CircuiTrain.Training' { @('Assets/_CircuiTrain/Scripts/Training/Core/LocationOneAssessment.cs','Assets/_CircuiTrain/Scripts/Training/Core/LocationOneLearning.cs','Assets/_CircuiTrain/Scripts/Training/Core/LocationOneSession.cs') }
+            'Assembly-CSharp' { @('Assets/_CircuiTrain/Scripts/Training/MainToolPractice.LocationOne.cs','Assets/_CircuiTrain/Scripts/Training/MainWorkshopExperience.LocationOne.cs','Assets/_CircuiTrain/Scripts/Training/MainCircuitDiagram.cs') }
+            'CircuiTrain.Training.Tests' { @('Assets/_CircuiTrain/Tests/Editor/LocationOneTests.cs') }
+            'Assembly-CSharp-Editor' { @('Assets/_CircuiTrain/Editor/MainLocationOneSetup.cs','Assets/_CircuiTrain/Editor/MainLocationOnePlayMode.cs','Assets/_CircuiTrain/Editor/UiSoundConsistencyValidation.cs') }
+        })
+        if($assembly -eq 'CircuiTrain.Training') { $locationFiles+=@('Assets/_CircuiTrain/Scripts/Training/Core/ShortCircuitAssessment.cs','Assets/_CircuiTrain/Scripts/Training/Core/ShortCircuitSession.cs','Assets/_CircuiTrain/Scripts/Training/Core/ShortCircuitLearning.cs') }
+        if($assembly -eq 'Assembly-CSharp') { $locationFiles+=@('Assets/_CircuiTrain/Scripts/Training/MainToolPractice.ShortCircuit.cs','Assets/_CircuiTrain/Scripts/Training/MainWorkshopExperience.ShortCircuit.cs','Assets/_CircuiTrain/Scripts/Training/MainShortCircuitCinematic.cs','Assets/_CircuiTrain/Scripts/Training/MadameShortPerformance.cs','Assets/_CircuiTrain/Scripts/Training/MadameShortMotion.cs') }
+        if($assembly -eq 'CircuiTrain.Training.Tests') { $locationFiles+=@('Assets/_CircuiTrain/Tests/Editor/ShortCircuitTests.cs','Assets/_CircuiTrain/Tests/Editor/ShortCircuitTestDriver.cs') }
+        if($assembly -eq 'Assembly-CSharp-Editor') { $locationFiles+=@('Assets/_CircuiTrain/Editor/MadameShortAnimationBuilder.cs','Assets/_CircuiTrain/Editor/MainShortCircuitPlayMode.cs','Assets/_CircuiTrain/Editor/MainShortCircuitSetup.cs') }
+        foreach($file in $locationFiles) { if((Test-Path -LiteralPath $file) -and !($lines | Where-Object { $_.Trim('"') -eq $file })) { $lines += ('"'+$file+'"') } }
         $lines += ('-out:"'+(Join-Path $outputRoot ($assembly+'.dll'))+'"')
         $response=Join-Path $outputRoot ($assembly+'.rsp')
         # Mechanical derivative of Unity's response file; never modify its cached originals.

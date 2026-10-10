@@ -133,9 +133,7 @@ namespace CircuiTrain.Training
             Part(root,"Rear conductive cable lug",PrimitiveType.Cube,new Vector3(0,-.0145f,-.021f),new Vector3(.010f,.006f,.012f),metal);
             MeshPart(root,"Terminal washer with central bore",Revolve("Bevelled annular terminal washer",
                 new Vector2(.0055f,-.001f),new Vector2(.012f,-.001f),new Vector2(.013f,0),new Vector2(.012f,.0015f),new Vector2(.0055f,.0015f),new Vector2(.0055f,-.001f)),metal,Vector3.down*.0095f);
-            // A small U-shaped amber guide shows the copper-end destination without a label card.
-            Part(root,"Wire guide left",PrimitiveType.Cube,new Vector3(-.0145f,-.0115f,.028f),new Vector3(.0018f,.014f,.026f),amber);
-            Part(root,"Wire guide right",PrimitiveType.Cube,new Vector3(-.0015f,-.0115f,.028f),new Vector3(.0018f,.014f,.026f),amber);
+            // The destination is highlighted on its actual hardware, without an opaque guide prop.
             return root;
         }
         Transform BuildPreparedWire(Transform parent,string name,Vector3 position,Material jacketMaterial,out Transform jacket)
@@ -215,7 +213,7 @@ namespace CircuiTrain.Training
                 new Vector2(.002f,-ExposedWireLength),new Vector2(.0045f,-ExposedWireLength),new Vector2(.0045f,0),new Vector2(.002f,0),new Vector2(.002f,-ExposedWireLength)),material,position);
             sleeveRoot.localRotation=Quaternion.Euler(90,0,0);
             if(marked) MeshPart(sleeveRoot,"Cut position band",Revolve("Visible insulation cut band",
-                new Vector2(.0046f,-.007f),new Vector2(.0050f,-.007f),new Vector2(.0050f,-.002f),new Vector2(.0046f,-.002f),new Vector2(.0046f,-.007f)),amber,Vector3.zero);
+                new Vector2(.0046f,-.007f),new Vector2(.0050f,-.007f),new Vector2(.0050f,-.002f),new Vector2(.0046f,-.002f),new Vector2(.0046f,-.007f)),dark,Vector3.zero);
             return sleeveRoot;
         }
     }

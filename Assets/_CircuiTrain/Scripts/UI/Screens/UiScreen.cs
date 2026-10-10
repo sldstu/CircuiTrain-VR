@@ -94,6 +94,29 @@ namespace CircuiTrain.UI.Screens
         /// <summary>Called each time the screen is hidden. Unsubscribe from provider events here.</summary>
         protected virtual void OnHide() { }
 
+        /// <summary>
+        /// The button a controller lands on when it starts steering this screen. The first usable
+        /// one by default; screens with an obvious next step return that instead.
+        /// </summary>
+        public virtual UnityEngine.UI.Selectable DefaultSelection
+        {
+            get
+            {
+                foreach (var selectable in GetComponentsInChildren<UnityEngine.UI.Selectable>())
+                {
+                    if (selectable.IsInteractable() && selectable.gameObject.activeInHierarchy && !(selectable is UnityEngine.UI.InputField))
+                    {
+                        return selectable;
+                    }
+                }
+
+                return null;
+            }
+        }
+
+        /// <summary>B on a controller: go back one screen. Screens without a way back ignore it.</summary>
+        public virtual void OnPadBack() { }
+
         /// <summary>Convenience accessor for the mission catalog. Null if the provider failed to resolve.</summary>
         protected IMissionDataProvider Missions => Services != null ? Services.Missions : null;
 

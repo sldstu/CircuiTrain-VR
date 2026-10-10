@@ -7,11 +7,9 @@ namespace CircuiTrain.UI.Audio
     /// confirmation, and PEC violation feedback.
     ///
     /// <para>
-    /// Each slot is an array rather than a single clip because these are Kenney's numbered variant
-    /// sets (rollover1-6, click1-5, switch_001-007, confirmation_001-004, error_001-008). Playing a
-    /// random variant, never the same one twice running, is what stops a UI sound turning into a
-    /// machine-gun rattle when a learner clicks through a list. The alternative — one fixed clip —
-    /// is what makes menu audio grating.
+    /// Each UI type has one consistent sound. Arrays are retained so existing scene and asset
+    /// references remain compatible; only the first assigned clip is used, including in older
+    /// palettes that contain several variants.
     /// </para>
     ///
     /// <para>
@@ -43,20 +41,20 @@ namespace CircuiTrain.UI.Audio
             Error
         }
 
-        [Header("Banks (Kenney, CC0)")]
-        [Tooltip("Button hover. Kenney ui-audio/rollover1-6.")]
+        [Header("One clip per UI type (Kenney, CC0)")]
+        [Tooltip("Button hover. The first assigned clip is used for every hover.")]
         public AudioClip[] Hover;
 
-        [Tooltip("Button press. Kenney ui-audio/click1-5.")]
+        [Tooltip("Button press. The first assigned clip is used for every press.")]
         public AudioClip[] Press;
 
-        [Tooltip("Toggle / switch interactions. Kenney interface-sounds/switch_001-007.")]
+        [Tooltip("Toggle / tool selection. The first assigned clip is used for every change.")]
         public AudioClip[] Toggle;
 
-        [Tooltip("Objective complete / correct wiring. Kenney interface-sounds/confirmation_001-004.")]
+        [Tooltip("Objective complete / correct wiring. The first assigned clip is used every time.")]
         public AudioClip[] Confirm;
 
-        [Tooltip("PEC violation / incorrect wiring. Kenney interface-sounds/error_001-008.")]
+        [Tooltip("Rejected action / incorrect wiring. The first assigned clip is used every time.")]
         public AudioClip[] Error;
 
         [Header("Levels")]
@@ -76,13 +74,9 @@ namespace CircuiTrain.UI.Audio
         [Range(0f, 1f)]
         public float ErrorVolume = 0.9f;
 
-        [Header("Variation")]
-        [Tooltip("Random pitch spread applied to each play, widening the variant set further. 0 disables it.")]
-        [Range(0f, 0.3f)]
-        public float PitchJitter = 0.06f;
-
-        // Index of the variant played last per bank, so the next pick can avoid repeating it.
-        private readonly int[] lastPicked = new int[5];
+        // Retained for compatibility with previously serialized kits. UI playback is fixed at 1.
+        [HideInInspector]
+        public float PitchJitter;
 
         /// <summary>The clips backing <paramref name="cue"/>, or null when that bank is empty.</summary>
         public AudioClip[] BankFor(Cue cue)
@@ -113,8 +107,8 @@ namespace CircuiTrain.UI.Audio
         }
 
         /// <summary>
-        /// A random clip from <paramref name="cue"/>'s bank, never the same one twice in a row when
-        /// the bank has more than one entry. Returns null if the bank is empty or unassigned.
+        /// The same first assigned clip for <paramref name="cue"/> on every call. Returns null
+        /// when the cue has no assigned clip.
         /// </summary>
         public AudioClip Pick(Cue cue)
         {
@@ -124,21 +118,14 @@ namespace CircuiTrain.UI.Audio
                 return null;
             }
 
-            if (bank.Length == 1)
+            for (int i = 0; i < bank.Length; i++)
             {
-                return bank[0];
+                if (bank[i] != null)
+                {
+                    return bank[i];
+                }
             }
-
-            int index;
-            int guard = 0;
-            do
-            {
-                index = Random.Range(0, bank.Length);
-            }
-            while (index == lastPicked[(int)cue] && ++guard < 8);
-
-            lastPicked[(int)cue] = index;
-            return bank[index];
+            return null;
         }
     }
 }

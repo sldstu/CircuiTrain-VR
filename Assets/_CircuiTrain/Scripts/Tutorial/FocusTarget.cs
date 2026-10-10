@@ -25,6 +25,8 @@ namespace CircuiTrain.Tutorial
         public string Label => string.IsNullOrEmpty(label) ? name : label;
         public bool ShowCallout { get; private set; } = true;
 
+        public void SetCalloutVisible(bool visible) => ShowCallout = visible;
+
         public void Configure(string title, Transform pose, Vector3 offset, bool showCallout = true)
         {
             label = title; framingPose = pose; lookAtOffset = offset; ShowCallout = showCallout;

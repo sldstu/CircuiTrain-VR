@@ -95,7 +95,7 @@ namespace CircuiTrain.UI.Screens
 
         [Header("Audio")]
         [SerializeField]
-        [Tooltip("Plays the confirm cue on resume and the toggle cue when the overlay opens.")]
+        [Tooltip("Plays the same button press cue for pause, resume, and retry.")]
         [Style.OptionalReference("falls back to UiSoundDirector.Instance")]
         private Audio.UiSoundDirector sound;
 
@@ -176,7 +176,7 @@ namespace CircuiTrain.UI.Screens
 
             RefreshOverlayContents();
             SetOverlayVisible(true);
-            Play(Audio.UiSoundKit.Cue.Toggle);
+            Play(Audio.UiSoundKit.Cue.Press);
         }
 
         /// <summary>Closes the overlay and lets the attempt continue exactly where it was.</summary>
@@ -190,7 +190,7 @@ namespace CircuiTrain.UI.Screens
             IsPaused = false;
             RestoreTimeScale();
             SetOverlayVisible(false);
-            Play(Audio.UiSoundKit.Cue.Confirm);
+            Play(Audio.UiSoundKit.Cue.Press);
         }
 
         /// <summary>
@@ -343,7 +343,7 @@ namespace CircuiTrain.UI.Screens
             Audio.UiSoundDirector.PlayGlobal(cue);
         }
 
-        private static void Bind(Button button, UnityEngine.Events.UnityAction action, string fieldName)
+        private void Bind(Button button, UnityEngine.Events.UnityAction action, string fieldName)
         {
             if (button == null)
             {
@@ -352,6 +352,8 @@ namespace CircuiTrain.UI.Screens
             }
 
             button.onClick.AddListener(action);
+            var sfx = button.GetComponent<Audio.UiButtonSfx>() ?? button.gameObject.AddComponent<Audio.UiButtonSfx>();
+            sfx.Configure(sound, false);
         }
     }
 }
