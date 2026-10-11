@@ -39,6 +39,11 @@ namespace CircuiTrain.Training
         public WireWrap Wrap;
         public bool Seated;
         public bool StrayStrands;
+        /// <summary>
+        /// Old copper, blackened and brittle from years of heat under its screw: it still conducts,
+        /// but the job is not done until it has been taken off, stripped fresh and landed again.
+        /// </summary>
+        public bool Old;
         public BoardWireEnd Copy() => (BoardWireEnd)MemberwiseClone();
     }
 
@@ -213,6 +218,9 @@ namespace CircuiTrain.Training
         public WiringBoard Unprepared(BoardPoint point) => Termination(point,StripLength.None,WireWrap.None,false,false);
         /// <summary>An old, frayed end hanging out of the box: bare copper with loose strands, not landed.</summary>
         public WiringBoard Frayed(BoardPoint tail) => Termination(tail,StripLength.Good,WireWrap.None,false,false,true);
+        /// <summary>Marks an end as old copper that must be redone (see <see cref="BoardWireEnd.Old"/>).</summary>
+        public WiringBoard Aged(BoardPoint end) { ends[(int)end].Old=true; return this; }
+        public bool HasOldEnds => Ends.Any(e=>ends[(int)e].Old);
         public WiringBoard Power(BreakerState breaker,bool switchOn) { BreakerState=breaker; SwitchOn=switchOn; return this; }
         /// <summary>The outlet screwed into its box (fitted) or pulled out on its wires.</summary>
         public WiringBoard Fit(char outlet,bool value) { fitted[outlet=='B' ? 1:0]=value; return this; }

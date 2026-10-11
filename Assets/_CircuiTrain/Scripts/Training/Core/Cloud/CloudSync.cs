@@ -1,0 +1,193 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using UnityEngine;
+
+namespace CircuiTrain.Training
+{
+    public enum CloudSignIn { SignedIn, WrongPassword, NotAStudent, Offline, Failed }
+
+    /// <summary>
+    /// Keeps the class's Supabase project up to date with what this device records: each finished
+    /// attempt (with its mistakes and full evidence), each tutorial step, tutorial progress, and a
+    /// completed row when a tutorial is finished. Results are always saved on the device first;
+    /// uploads happen after each result and every minute, survive being offline, and never send
+    /// the same thing twice (the database ignores a client id it already has).
+    /// </summary>
+    public sealed class CloudSync : MonoBehaviour
+    {
+        TrainingRepository repository;
+        HubTrainingSession training;
+        SupabaseClient client;
+        CloudSession session;
+        string learnerId;
+        readonly Dictionary<string,string> levels=new Dictionary<string,string>();
+        bool busy, again;
+        float nextPump;
+        public bool SignedIn => session!=null;
+        public int Pending { get; private set; }
+        public string LastError { get; private set; } = "";
+        public DateTime LastUpload { get; private set; }
+
+        public void Initialize(TrainingRepository repository,HubTrainingSession training,CloudSettings settings)
+        {
+            this.repository=repository; this.training=training; client=new SupabaseClient(settings);
+        }
+
+        // ---------------------------------------------------------------- signing in
+        [Serializable] sealed class StudentRow { public string id, first_name, last_name, student_number; }
+        [Serializable] sealed class Rows<T> { public T[] items; }
+        static T[] Parse<T>(string body) => JsonUtility.FromJson<Rows<T>>("{\"items\":"+(string.IsNullOrEmpty(body) ? "[]":body)+"}")?.items ?? Array.Empty<T>();
+
+        /// <summary>Checks the email and password with Supabase and finds the class-list student behind them.</summary>
+        public async Task<(CloudSignIn result,string first,string last)> SignIn(string email,string password)
+        {
+            var (reply,signed)=await client.SignIn(email.Trim().ToLowerInvariant(),password);
+            if(reply.Offline) return (CloudSignIn.Offline,null,null);
+            if(reply.Code==400 || reply.Code==401) return (CloudSignIn.WrongPassword,null,null);
+            if(!reply.Ok || signed==null) { LastError="Sign-in: "+reply; return (CloudSignIn.Failed,null,null); }
+            var rows=await client.Get("students?select=id,first_name,last_name,student_number&auth_user_id=eq."+signed.userId,signed.accessToken);
+            if(rows.Offline) return (CloudSignIn.Offline,null,null);
+            var student=rows.Ok ? Parse<StudentRow>(rows.Body).FirstOrDefault():null;
+            if(student==null) return (CloudSignIn.NotAStudent,null,null);
+            signed.studentId=student.id;
+            session=signed; learnerId=null;
+            return (CloudSignIn.SignedIn,student.first_name,student.last_name);
+        }
+        /// <summary>The device learner now playing is this signed-in student: remember the link and start uploading.</summary>
+        public void Bind(string learner)
+        {
+            learnerId=learner;
+            if(session!=null) { repository.SetCloudValue("session:"+learner,JsonUtility.ToJson(session)); repository.SetCloudValue("student:"+learner,session.studentId); }
+            Kick();
+        }
+        /// <summary>Signed in offline: resume the student's saved session, if they ever signed in online on this device.</summary>
+        public void ResumeOffline(string learner)
+        {
+            learnerId=learner;
+            string saved=repository.CloudValue("session:"+learner);
+            session=string.IsNullOrEmpty(saved) ? null:JsonUtility.FromJson<CloudSession>(saved);
+            Kick();
+        }
+        public void SignOut() { session=null; learnerId=null; }
+
+        // ---------------------------------------------------------------- uploading
+        /// <summary>Upload whatever is new, now (or as soon as the current upload finishes).</summary>
+        public void Kick() { if(busy) again=true; else Pump(); }
+        void Update()
+        {
+            if(session==null || busy || Time.unscaledTime<nextPump) return;
+            Pump();
+        }
+        async void Pump()
+        {
+            if(session==null || learnerId==null || CloudSettings.LocalOnly) return;
+            busy=true; nextPump=Time.unscaledTime+60;
+            try {
+                do { again=false; await Upload(); } while(again);
+            } catch(Exception ex) { LastError=ex.Message; Debug.LogWarning("CircuiTrain cloud: "+ex.Message); }
+            finally { busy=false; }
+        }
+        async Task<bool> Fresh()
+        {
+            if(!session.Expiring) return true;
+            var (reply,renewed)=await client.Refresh(session.refreshToken);
+            if(reply.Offline) return false;
+            if(renewed==null) { LastError="Sign in again to upload ("+reply.Code+")."; return false; }
+            renewed.studentId=session.studentId; session=renewed;
+            repository.SetCloudValue("session:"+learnerId,JsonUtility.ToJson(session));
+            return true;
+        }
+        async Task<bool> Levels()
+        {
+            if(levels.Count>0) return true;
+            var reply=await client.Get("circuit_levels?select=id,mission_id",session.accessToken);
+            if(!reply.Ok) { LastError="Levels: "+reply; return false; }
+            foreach(var row in Parse<LevelRow>(reply.Body)) if(!string.IsNullOrEmpty(row.mission_id)) levels[row.mission_id]=row.id;
+            return levels.Count>0;
+        }
+        [Serializable] sealed class LevelRow { public string id, mission_id; }
+        [Serializable] sealed class IdRow { public string id; }
+
+        async Task Upload()
+        {
+            string learner=learnerId, student=session.studentId;
+            if(!await Fresh() || !await Levels()) return;
+            var attempts=repository.History(learner).Where(a=>BoardAssessment.IsBoardCampaign(a.missionId) && levels.ContainsKey(a.missionId)).ToArray();
+            var learning=repository.LearningHistory(learner).Where(r=>r.missionId!=null && levels.ContainsKey(r.missionId) && CloudRows.Lessons.Any(l=>l.missionId==r.missionId)).OrderBy(r=>r.sequence).ToArray();
+            var waiting=attempts.Where(a=>repository.CloudValue("attempt:"+a.id)!="done").ToList();
+            Pending=waiting.Count;
+            foreach(var a in waiting) {
+                if(learner!=learnerId || !await UploadAttempt(a,student)) return;
+                Pending--;
+            }
+            if(!await UploadLearning(learner,student,learning)) return;
+            LastError=""; LastUpload=DateTime.Now;
+        }
+
+        /// <summary>An attempt in three retry-safe steps: the attempt row, its mistakes, its evidence.</summary>
+        async Task<bool> UploadAttempt(AttemptRecord a,string student)
+        {
+            string key="attempt:"+a.id;
+            string remote=await EnsureAttempt(CloudRows.FromAttempt(a,student,levels[a.missionId]));
+            if(remote==null) return false;
+            var mistakes=CloudRows.Mistakes(a,remote);
+            if(mistakes.Length>0 && repository.CloudValue(key)!="mistakes") {
+                var existing=await client.Get("attempt_mistakes?select=id&limit=1&attempt_id=eq."+remote,session.accessToken);
+                if(!existing.Ok) return Fail("Mistakes check",existing);
+                if(Parse<IdRow>(existing.Body).Length==0) {
+                    var sent=await client.Post("attempt_mistakes",CloudRows.JsonArray(mistakes),session.accessToken,"return=minimal");
+                    if(!sent.Ok) return Fail("Mistakes",sent);
+                }
+            }
+            repository.SetCloudValue(key,"mistakes");
+            var evidence=await client.Post("attempt_evidence?on_conflict=attempt_id",JsonUtility.ToJson(CloudRows.FromEvidence(a,remote)),session.accessToken,"resolution=ignore-duplicates,return=minimal");
+            if(!evidence.Ok) return Fail("Evidence",evidence);
+            repository.SetCloudValue(key,"done");
+            return true;
+        }
+        /// <summary>Inserts the attempt once (its client id is unique) and returns its database id either way.</summary>
+        async Task<string> EnsureAttempt(CloudRows.Attempt row)
+        {
+            var sent=await client.Post("student_attempts?on_conflict=client_attempt_id",JsonUtility.ToJson(row),session.accessToken,"resolution=ignore-duplicates,return=representation");
+            if(!sent.Ok) { Fail("Attempt "+row.mission_id,sent); return null; }
+            var id=Parse<IdRow>(sent.Body).FirstOrDefault()?.id;
+            if(id!=null) return id;
+            var found=await client.Get("student_attempts?select=id&client_attempt_id=eq."+Uri.EscapeDataString(row.client_attempt_id),session.accessToken);
+            if(!found.Ok) { Fail("Attempt lookup",found); return null; }
+            return Parse<IdRow>(found.Body).FirstOrDefault()?.id;
+        }
+        /// <summary>Tutorial steps, tutorial progress, and a completed row for each finished tutorial.</summary>
+        async Task<bool> UploadLearning(string learner,string student,LearningRecord[] learning)
+        {
+            int sent=int.TryParse(repository.CloudValue("learning:"+learner),out var s) ? s:0;
+            var fresh=learning.Where(r=>r.sequence>sent).ToArray();
+            if(fresh.Length==0) return true;
+            var events=await client.Post("learning_events?on_conflict=client_record_id",CloudRows.JsonArray(fresh.Select(r=>CloudRows.FromLearning(r,student,levels[r.missionId]))),
+                session.accessToken,"resolution=ignore-duplicates,return=minimal");
+            if(!events.Ok) return Fail("Learning",events);
+            foreach(var (missionId,startedKind,completedKind) in CloudRows.Lessons) {
+                var mine=learning.Where(r=>r.missionId==missionId).ToArray();
+                if(mine.Length==0 || !fresh.Any(r=>r.missionId==missionId)) continue;
+                var started=mine.FirstOrDefault(r=>r.kind==startedKind); var completed=mine.LastOrDefault(r=>r.kind==completedKind);
+                int steps=mine.Count(r=>r.kind.EndsWith("-action") && r.outcome=="correct");
+                string now=DateTime.UtcNow.ToString("O"), begun=started?.utc ?? mine[0].utc;
+                string json=completed!=null
+                    ? JsonUtility.ToJson(new CloudRows.CompletedLesson {student_id=student,level_id=levels[missionId],mission_id=missionId,content_version=completed.contentVersion ?? "",current_step=steps,started_at=begun,completed_at=completed.utc,updated_at=now})
+                    : JsonUtility.ToJson(new CloudRows.Lesson {student_id=student,level_id=levels[missionId],mission_id=missionId,content_version=mine[0].contentVersion ?? "",current_step=steps,started_at=begun,updated_at=now});
+                var progress=await client.Post("lesson_progress?on_conflict=student_id,level_id",json,session.accessToken,"resolution=merge-duplicates,return=minimal");
+                if(!progress.Ok) return Fail("Lesson progress",progress);
+                if(completed!=null && await EnsureAttempt(CloudRows.LessonCompleted(started,completed,student,levels[missionId],repository.InstallationId))==null) return false;
+            }
+            repository.SetCloudValue("learning:"+learner,fresh.Max(r=>r.sequence).ToString());
+            return true;
+        }
+        bool Fail(string what,CloudResponse reply)
+        {
+            LastError=what+": "+reply;
+            if(!reply.Offline) Debug.LogWarning("CircuiTrain cloud upload stopped. "+LastError);
+            return false;
+        }
+    }
+}

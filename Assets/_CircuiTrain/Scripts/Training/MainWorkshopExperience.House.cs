@@ -65,13 +65,15 @@ namespace CircuiTrain.Training
             float t=Time.unscaledTime-houseDemoAt;
             var learner=session.BoardState?.Board ?? WiringBoard.Completed(BoardLayout.Outlet);
             if(houseDemo==HouseDemo.Ground) {
-                // The ground is stripped, hooked clockwise onto the green screw and tightened, the screws named.
+                // Why the old outlet died, then the ground redone: the wrong-way hook off, fresh copper, clockwise, tight.
                 if(HouseBeat(0,0,t)) { boardStation.Focus(BoardZone.OutletANeutral); houseDemoLine="Three screws, three wires. Brass is for the red line, silver for the white neutral, green for the green ground."; }
-                if(HouseBeat(1,4.5f,t)) { boardStation.ShowOverride(learner.Copy().Termination(BoardPoint.AGround,StripLength.Good,WireWrap.None,false,false),0); houseDemoLine="Ground first. Strip about 2 cm off the green wire."; WorkshopSoundPlayer.Play(WorkshopCue.Strip); }
-                if(HouseBeat(2,7.5f,t)) { boardStation.ShowOverride(learner.Copy().Termination(BoardPoint.AGround,StripLength.Good,WireWrap.Clockwise,true,false),0); houseDemoLine="Hook it clockwise round the green screw..."; WorkshopSoundPlayer.Play(WorkshopCue.Seat); }
-                if(HouseBeat(3,10f,t)) { boardStation.ShowOverride(learner.Copy().Terminated(BoardPoint.AGround),0); houseDemoLine="...and tighten it. If anything ever goes wrong, the ground keeps metal parts safe."; WorkshopSoundPlayer.Play(WorkshopCue.Done); }
-                if(HouseBeat(4,14f,t)) { boardStation.Focus(BoardZone.OutletALine); houseDemoLine="Now you: red line to the brass screw, white neutral to the silver one."; }
-                if(t>=17.5f) { houseDemo=HouseDemo.None; boardStation.ClearOverride(); Command(session.BoardDemonstrationCompleted); }
+                if(HouseBeat(1,4.5f,t)) houseDemoLine="Look at the copper under the screws: black and brittle from years of heat. That is why it sparks. Old copper can break or arc, so every connection gets redone.";
+                if(HouseBeat(2,10f,t)) { boardStation.ShowOverride(learner.Copy().Termination(BoardPoint.AGround,StripLength.Good,WireWrap.None,false,false,true),0); houseDemoLine="Ground first. Loosen the green screw and take the old wire off."; WorkshopSoundPlayer.Play(WorkshopCue.Clip); }
+                if(HouseBeat(3,13.5f,t)) { boardStation.ShowOverride(learner.Copy().Termination(BoardPoint.AGround,StripLength.Good,WireWrap.None,false,false),0); houseDemoLine="Cut the old copper off and strip about 2 cm fresh: bright copper makes a good, cool connection."; WorkshopSoundPlayer.Play(WorkshopCue.Strip); }
+                if(HouseBeat(4,17f,t)) { boardStation.ShowOverride(learner.Copy().Termination(BoardPoint.AGround,StripLength.Good,WireWrap.Clockwise,true,false),0); houseDemoLine="Hook it clockwise round the green screw: the way the screw turns, so tightening pulls the hook in..."; WorkshopSoundPlayer.Play(WorkshopCue.Seat); }
+                if(HouseBeat(5,21f,t)) { boardStation.ShowOverride(learner.Copy().Terminated(BoardPoint.AGround),0); houseDemoLine="...and tighten. If anything ever goes wrong, the ground keeps the metal parts safe."; WorkshopSoundPlayer.Play(WorkshopCue.Done); }
+                if(HouseBeat(6,25f,t)) { boardStation.Focus(BoardZone.OutletALine); houseDemoLine="Now you: take the red and white wires off, strip them fresh, then red to the brass screw and white to the silver one."; }
+                if(t>=29f) { houseDemo=HouseDemo.None; boardStation.ClearOverride(); Command(session.BoardDemonstrationCompleted); }
             } else {
                 // The practice outlet, with line and neutral swapped on purpose: a lamp would light, the meter tells the truth.
                 var demo=WiringBoard.Completed(BoardLayout.TwoOutlets)
@@ -114,9 +116,9 @@ namespace CircuiTrain.Training
             if(session.IsResidentialIntro) {
                 switch(stage) {
                     case TrainingStage.Orientation:
-                        if(HomeownerFirst("Ay, salamat at dumating kayo! The outlet in my sala stopped working. I don't know anything about wiring, so I'll leave it to you.")) return true;
+                        if(HomeownerFirst("Ay, salamat at dumating kayo! The outlet in my sala gets warm and sparks when I plug in the electric fan. I don't know anything about wiring, so I'll leave it to you.")) return true;
                         speaker.text="GUIDE";
-                        Say("Before her real outlet, practise on the trainer board on her wall. It is fed from her house panel. First rule with outlets: breaker off at the panel, then prove it dead.");
+                        Say("Practise first on the trainer board on her wall: an old outlet like hers, in its box, fed from her house panel. First rule with outlets: breaker off at the panel, then prove it dead before you touch anything.");
                         Button("Start",session.OrientationCompleted).interactable=stageElapsed>=1f; return true;
                     case TrainingStage.BoardGuided:
                         speaker.text=session.OutletLesson.GroundShown ? "GUIDE · WIRE THE OUTLET":"GUIDE · MAKE IT SAFE";
@@ -133,10 +135,10 @@ namespace CircuiTrain.Training
             switch(stage) {
                 case TrainingStage.Ready:
                     if(HomeownerFirst(revvy ? "Something is wrong again. The electric fan still runs, but my hand tingled on its metal cover. And I keep seeing a wiry little thing near the plugs!"
-                        :"So that's what's inside an outlet! The old one is out, and now three wires are just hanging from the wall. Is that safe?")) return true;
+                        :"My sala outlet smells burnt now, and the plug sparks every time. Please fix it before something catches fire.")) return true;
                     speaker.text="GUIDE";
                     Say(revvy ? "That's Revvy. He reverses things. Find every fault, fix it and check every outlet. No help this time: every mistake costs HP."
-                        :"Not until it's done right. Install the new outlet yourself. No help this time: every mistake costs HP, and under 60 you start over.");
+                        :"Old, burnt copper inside. Take the outlet out of the wall, redo every connection with fresh copper, put it back and check it. No help this time: every mistake costs HP, and under 60 you start over.");
                     Button("Start",StartHouseJob);
                     Button("Back to missions",()=>MissionsRequested?.Invoke()); return true;
                 case TrainingStage.Assessment: Say(""); return true;

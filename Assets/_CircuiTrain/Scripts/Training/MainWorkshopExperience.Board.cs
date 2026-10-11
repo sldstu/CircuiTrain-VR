@@ -19,6 +19,7 @@ namespace CircuiTrain.Training
         float boardResultAt=-1, damageAlpha;
         int lastBoardMistakes=-1, lastBoardMilestones=-1;
         bool boardStartReady;
+        CanvasGroup dialogueFade;
         Vector3 lastBoardEffect;
         public MainBoardStation BoardStation => boardStation;
         public MainBoardCinematic BoardCinematic => boardCinematic;
@@ -43,6 +44,22 @@ namespace CircuiTrain.Training
             "Watch. Dial to Ω, black probe on N, red probe on L. About 176 Ω is the lamp: the circuit is complete."
         };
         int BasicsNumber => Mathf.Clamp(session.BasicsLesson.Lesson,0,3)+1;
+        /// <summary>
+        /// Before Ohmar shows the multimeter: why we measure, what each dial setting is for and why the
+        /// probes are black and red. The learner reads each at their own pace; the bench meter turns
+        /// to the setting being explained.
+        /// </summary>
+        static readonly string[] MeterWhyLines={
+            "Multimeter. Electricity can't be seen until it hurts you, so we never guess: we measure. The meter tells you if power is there, and if a circuit is complete.",
+            "The dial picks what it measures. V~ reads AC voltage: is there power in the wires, and how much? Here that's 230 V. Use it to prove a circuit dead before you touch it.",
+            "Ω (ohms) reads resistance: is there a path through the wiring? Only with the power off, or the meter can be damaged. About 176 Ω is the lamp, 0 is a short, OL means open: no path. OFF saves the battery.",
+            "Black probe goes in COM, the common reference: on neutral (or ground), never on line. Red goes in VΩ, the side being measured: on line. Same colours every time, so every reading means the same thing."
+        };
+        static readonly MeterMode[] MeterWhyDial={MeterMode.Off,MeterMode.AcVolts,MeterMode.Ohms,MeterMode.Off};
+        static readonly string[] MeterWhyNotes={"The workshop multimeter","V~ · AC voltage: is power there?","Ω · resistance: is there a path? Power off","Black → COM · Red → VΩ"};
+        int meterWhy;
+        float meterWhyAt;
+        bool meterWhyLocked;
         // Confirmations and warnings appear beside the work itself; this line keeps the controls.
         string BoardHint => boardStation.ControlsHint;
 
@@ -124,6 +141,9 @@ namespace CircuiTrain.Training
             bool startReady=stageElapsed>=1f;
             if(startReady!=boardStartReady) { boardStartReady=startReady; dirty=true; }
             damageAlpha=Mathf.MoveTowards(damageAlpha,0,Time.unscaledDeltaTime*1.6f);
+            // While a strip or a circle is under way the dialogue fades, so the hand's path stays visible.
+            if(dialogueFade==null) { dialogueFade=dialogue.gameObject.GetComponent<CanvasGroup>(); if(dialogueFade==null) dialogueFade=dialogue.gameObject.AddComponent<CanvasGroup>(); }
+            dialogueFade.alpha=Mathf.MoveTowards(dialogueFade.alpha,boardStation.Gesturing ? .15f:1f,Time.unscaledDeltaTime*6f);
             damageFlash.color=new Color(.85f,.05f,.03f,damageAlpha*.38f);
             UpdateHousePresentation();
             if(boardCinematic.Active) {
@@ -147,7 +167,14 @@ namespace CircuiTrain.Training
             }
             if(session.IsBasicsMission) {
                 // Meet the tool, then Ohmar shows it on his end, then it is the learner's turn.
-                if(session.Stage==TrainingStage.BasicsTeaching && !session.Paused && stageElapsed>=4.5f) Command(session.BeginBasicsDemonstration);
+                // The meter's explanation is read beat by beat (Next); the other tools' run straight into the demonstration.
+                bool meterWhyNow=session.Stage==TrainingStage.BasicsTeaching && session.BasicsLesson.Lesson==3;
+                if(!meterWhyNow && meterWhy!=0) meterWhy=0;
+                // While the meter is explained it is shown big on screen, so the dial can be seen turning.
+                boardStation.MeterCloseUp=meterWhyNow ? MeterWhyNotes[meterWhy]:null;
+                // Next unlocks a moment after each beat appears, so a double click can't skip one.
+                if(meterWhyNow && meterWhyLocked && Time.unscaledTime-meterWhyAt>=1f && stageElapsed>=1f) dirty=true;
+                if(session.Stage==TrainingStage.BasicsTeaching && !meterWhyNow && !session.Paused && stageElapsed>=4.5f) Command(session.BeginBasicsDemonstration);
                 else if(session.Stage==TrainingStage.BasicsDemonstration && !boardStation.BasicsDemoPlaying && !session.Paused)
                     boardStation.PlayBasicsDemo(session.BasicsLesson.Lesson,()=>Command(session.BasicsDemonstrationCompleted));
                 if(session.Stage==TrainingStage.BasicsPractice && line.text!=boardStation.GuideLine) dirty=true;
@@ -208,6 +235,17 @@ namespace CircuiTrain.Training
                         speaker.text="MANONG OHMAR";
                         Say("This is the trainer board we wire on. The breaker is off and I proved it dead, so it is safe. Meet your four tools: watch me use each one, then you try.");
                         Button("Start",session.OrientationCompleted).interactable=stageElapsed>=1f; return true;
+                    case TrainingStage.BasicsTeaching when index==3: {
+                        speaker.text="MANONG OHMAR · MULTIMETER · WHY "+(meterWhy+1)+" OF "+MeterWhyLines.Length; Say(MeterWhyLines[meterWhy]);
+                        boardStation.ShowMeter(MeterWhyDial[meterWhy],null,null,session.BoardState.Board);
+                        bool last=meterWhy==MeterWhyLines.Length-1;
+                        var next=Button(last ? "Show me":"Next",()=> {
+                            if(last) { boardStation.ShowMeter(MeterMode.Off,null,null,session.BoardState.Board); Command(session.BeginBasicsDemonstration); }
+                            else { meterWhy++; meterWhyAt=Time.unscaledTime; dirty=true; }
+                        });
+                        next.interactable=Time.unscaledTime-meterWhyAt>=1f && stageElapsed>=1f; meterWhyLocked=!next.interactable;
+                        return true;
+                    }
                     case TrainingStage.BasicsTeaching: speaker.text="MANONG OHMAR · "+tool; Say(BasicsIntroLines[index]); return true;
                     case TrainingStage.BasicsDemonstration: speaker.text="WATCH OHMAR · "+tool; Say(BasicsWatchLines[index]); return true;
                     case TrainingStage.BasicsPractice: speaker.text="YOUR TURN · "+tool; Say(boardStation.GuideLine); return true;

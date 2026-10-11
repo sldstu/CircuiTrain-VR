@@ -21,7 +21,9 @@ namespace CircuiTrain.Training
             if(!outletLessons.TryGetValue(learnerId,out var state)) outletLessons[learnerId]=state=ReplayOutletLesson(LearningHistory(learnerId));
             return state.Copy();
         }
-        public bool OutletLessonComplete(string learnerId) => OutletLesson(learnerId).Complete;
+        /// <summary>The introduction is finished, in this version or (before the old-outlet start) in an earlier one.</summary>
+        public bool OutletLessonComplete(string learnerId) => OutletLesson(learnerId).Complete
+            || LearningHistory(learnerId).Any(r=>r.missionId==BoardAssessment.ResIntroMissionId && r.kind=="res-lesson-completed");
         public void StartOutletLesson(string learnerId)
         {
             var p=RequiredProfile(learnerId);
@@ -60,7 +62,8 @@ namespace CircuiTrain.Training
         static OutletLessonProgress ReplayOutletLesson(IEnumerable<LearningRecord> records)
         {
             var state=new OutletLessonProgress(); bool completed=false;
-            foreach(var r in records.Where(r=>r.missionId==BoardAssessment.ResIntroMissionId).OrderBy(r=>r.sequence)) {
+            // Only this version's records replay; an earlier version started from a different board.
+            foreach(var r in records.Where(r=>r.missionId==BoardAssessment.ResIntroMissionId && r.contentVersion==BoardAssessment.ResIntroVersion).OrderBy(r=>r.sequence)) {
                 ValidateOutletLearning(r);
                 if(r.kind=="res-lesson-started") { if(state.Started) throw new InvalidDataException("Residential introduction was replaced."); state.Started=true; }
                 else if(r.kind=="res-lesson-action") {
@@ -81,12 +84,12 @@ namespace CircuiTrain.Training
             var attempts=preview.attempts.Values.ToArray();
             bool PassedBefore(string missionId,string utc) => attempts.Any(a=>a.missionId==missionId && a.IsValid && a.outcome==AttemptOutcome.Passed
                 && DateTimeOffset.Parse(a.endedUtc)<=DateTimeOffset.Parse(utc));
-            var started=learning.SingleOrDefault(r=>r.kind=="res-lesson-started");
+            var started=learning.Where(r=>r.kind=="res-lesson-started").OrderBy(r=>r.sequence).FirstOrDefault();
             if(started!=null && !PassedBefore(BoardAssessment.RevengeMissionId,started.utc))
                 throw new InvalidDataException("The residential house requires an earlier passed Madame Short's revenge.");
             var residential=attempts.Where(a=>BoardAssessment.IsResidentialScored(a.missionId)).ToArray();
-            if(residential.Length>0 && !lesson.Complete) throw new InvalidDataException("Residential missions require the outlet introduction.");
-            var completion=learning.SingleOrDefault(r=>r.kind=="res-lesson-completed");
+            if(residential.Length>0 && !lesson.Complete && !learning.Any(r=>r.kind=="res-lesson-completed")) throw new InvalidDataException("Residential missions require the outlet introduction.");
+            var completion=learning.Where(r=>r.kind=="res-lesson-completed").OrderBy(r=>r.sequence).FirstOrDefault();
             if(completion!=null && residential.Any(a=>DateTimeOffset.Parse(a.startedUtc)<DateTimeOffset.Parse(completion.utc)))
                 throw new InvalidDataException("The solo outlet job cannot start before the introduction is completed.");
             foreach(var revvy in residential.Where(a=>a.missionId==BoardAssessment.RevvyMissionId))

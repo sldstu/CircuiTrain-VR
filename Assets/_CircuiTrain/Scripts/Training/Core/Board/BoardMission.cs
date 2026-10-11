@@ -108,7 +108,7 @@ namespace CircuiTrain.Training
         public bool GameOver => Scored && HP<60;
         public bool IsOutletJob => Layout!=BoardLayout.LampTrainer;
         public bool Complete => IsOutletJob
-            ? Board.BreakerState==BreakerState.On && Analysis.ReadyToEnergize && Board.Outlets.All(o=>Board.Fitted(o) && OutletChecked(o))
+            ? Board.BreakerState==BreakerState.On && Analysis.ReadyToEnergize && !Board.HasOldEnds && Board.Outlets.All(o=>Board.Fitted(o) && OutletChecked(o))
             : Board.BreakerState==BreakerState.On && Analysis.Lit && Analysis.ReadyToEnergize;
         public int MistakeCount(MistakeSeverity severity) => mistakes.Count(m=>m.Severity==severity);
 
@@ -124,7 +124,8 @@ namespace CircuiTrain.Training
 
         // ---------- The boss's health: verified progress, never time or clicks ----------
         /// <summary>This outlet screw holds its own conductor, cleanly and tight.</summary>
-        public bool ScrewRight(BoardPoint screw) => Board.RoleAt(screw)==WiringBoard.RoleOf(screw) && !Board.BridgesNeighbour(screw);
+        public bool ScrewRight(BoardPoint screw) => Board.RoleAt(screw)==WiringBoard.RoleOf(screw) && !Board.BridgesNeighbour(screw)
+            && !(Board.TailAt(screw) is BoardPoint tail && Board.End(tail).Old);
         public bool[] Milestones {
             get {
                 var a=Analysis; var b=Board;
@@ -211,6 +212,8 @@ namespace CircuiTrain.Training
                     if(!end.Seated || Board.Tight(end.Terminal)) return false;
                     end.Seated=false; end.Wrap=WireWrap.None;
                     if(WiringBoard.IsTail(point)) end.Terminal=WiringBoard.HomeScrew(point);
+                    // Old copper off a screw is cut back and stripped fresh before it goes on again.
+                    if(end.Old) { end.Old=false; end.StrayStrands=true; }
                     WiringChanged(); return true;
                 }
                 case TrainingAction.BoardBreaker: {
@@ -347,9 +350,11 @@ namespace CircuiTrain.Training
                         .Power(BreakerState.On,false);
                 case BoardScenario.ResidentialIntro:
                 case BoardScenario.ResidentialSolo:
-                    // A live branch: the old outlet is gone, and three frayed tails hang out of the box.
-                    return new WiringBoard(BoardLayout.Outlet)
-                        .Frayed(BoardPoint.ALine).Frayed(BoardPoint.ANeutral).Frayed(BoardPoint.AGround).Power(BreakerState.On,false);
+                    // The old outlet is still in its box on a live branch. It works, but its copper is
+                    // blackened and brittle from years of heat (it sparks): every connection is redone.
+                    return WiringBoard.Completed(BoardLayout.Outlet)
+                        .Aged(BoardPoint.ALine).Aged(BoardPoint.ANeutral).Aged(BoardPoint.AGround)
+                        .Power(BreakerState.On,false);
                 default:
                     // Revvy reverses things. Outlet A: line and neutral swapped (a lamp still lights).
                     // Outlet B: line and ground swapped (a metal case would be live). Madame Short's

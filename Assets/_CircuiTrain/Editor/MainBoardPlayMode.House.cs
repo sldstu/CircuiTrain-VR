@@ -105,8 +105,17 @@ namespace CircuiTrain.EditorTools
                 case BoardStepKind.Tighten: station.SelectTool((int)BoardTool.Screwdriver); station.Turn(step.Point,true); break;
                 case BoardStepKind.Loosen: station.SelectTool((int)BoardTool.Screwdriver); station.Turn(step.Point,false); break;
                 case BoardStepKind.Unhook: station.SelectTool((int)BoardTool.Pliers); station.Unhook(step.Point); break;
-                case BoardStepKind.RemoveOutlet: station.SelectTool((int)BoardTool.Screwdriver); station.Mount(step.Outlet,false); break;
-                case BoardStepKind.FitOutlet: station.SelectTool((int)BoardTool.Screwdriver); station.Mount(step.Outlet,true); break;
+                case BoardStepKind.RemoveOutlet: case BoardStepKind.FitOutlet: {
+                    // By mouse, as a player does it: the screwdriver circled on the outlet's top screw.
+                    bool fit=step.Kind==BoardStepKind.FitOutlet; char outlet=step.Outlet;
+                    var room=UnityEngine.Object.FindAnyObjectByType<MainWorkshopExperience>();
+                    station.SelectTool((int)BoardTool.Screwdriver); station.Focus(outlet=='B' ? BoardZone.OutletB:BoardZone.OutletA);
+                    var w=Seconds(1f); while(w.MoveNext()) yield return null;
+                    var m=Until(()=>Circle(Screen(room.ViewCamera,station.HouseFixture.MountScrew(outlet)),36,fit ? 400:-400,22),()=>station.State.Board.Fitted(outlet)==fit,
+                        fit ? "Circling the top screw clockwise fits outlet "+outlet+" in its box":"Circling the top plate screw counter-clockwise takes outlet "+outlet+" out");
+                    while(m.MoveNext()) yield return null;
+                    break;
+                }
             }
             yield return null;
         }
@@ -150,22 +159,57 @@ namespace CircuiTrain.EditorTools
             e=ClickUntil(()=>Screen(room.ViewCamera,station.Fixture.BreakerPosition),()=>session.BoardState.Board.BreakerState==BreakerState.Off,"Clicking the house breaker switches the sala outlets OFF"); while(e.MoveNext()) yield return null;
             e=Seconds(.8f); while(e.MoveNext()) yield return null;
             e=Shot("02-res-breaker-off"); while(e.MoveNext()) yield return null;
-            // Prove the tails dead with the meter.
+            // The old outlet is still in its box: prove it dead through its own slots.
             var step=BoardCoach.Next(session.BoardState);
-            Check(step.Kind==BoardStepKind.ProveDead && WiringBoard.IsTail(step.Point),"The guide asks to prove the wires dead: "+station.GuideLine);
+            Check(session.BoardState.Board.Fitted('A') && session.BoardState.Board.HasOldEnds,"The old outlet starts in its box, with old copper inside");
+            Check(step.Kind==BoardStepKind.ProveDead && !WiringBoard.IsTail(step.Point),"The guide asks to prove it dead through the outlet's slots");
+            Check(station.GuideLine.Contains("only the meter"),"and says why: only the meter shows the power is really gone");
+            station.SelectTool((int)BoardTool.Meter); station.SetMeterMode(MeterMode.AcVolts);
+            e=Seconds(.9f); while(e.MoveNext()) yield return null;
+            Log("Pointer: "+station.PointerText+" | "+station.GuideLine);
+            Check(station.PointerVisible && station.PointerText.StartsWith("BLACK PROBE"),"A big black-probe arrow points where the black probe goes");
+            Check(station.GuideLine.Contains("COM"),"and the line says why black: it goes in COM, the reference");
+            e=Shot("03a-res-probe-pointer"); while(e.MoveNext()) yield return null;
             e=StationStep(station,step); while(e.MoveNext()) yield return null;
-            Check(session.BoardState.LastReading.Display=="0.0" && session.BoardState.IsolationVerified,"The meter reads 0.0 V between the neutral and line wires: dead");
+            Check(session.BoardState.LastReading.Display=="0.0" && session.BoardState.IsolationVerified,"The meter reads 0.0 V across the slots: dead");
             e=Seconds(.6f); while(e.MoveNext()) yield return null;
             e=Shot("03-res-prove-dead"); while(e.MoveNext()) yield return null;
-            // Her demonstration: the ground on the green screw.
+            // Then the outlet comes out of the wall.
+            step=BoardCoach.Next(session.BoardState);
+            Check(step.Kind==BoardStepKind.RemoveOutlet,"Next: unscrew the outlet and pull it out of its box");
+            station.SelectTool(-1);
+            e=Seconds(1f); while(e.MoveNext()) yield return null;
+            Check(station.PointerVisible && station.PointerText.Contains("UNSCREW"),"Before the screwdriver is picked up, an arrow already shows the plate screw to undo");
+            e=Shot("03b-res-unscrew-pointer"); while(e.MoveNext()) yield return null;
+            station.SelectTool((int)BoardTool.Screwdriver);
+            e=Seconds(.8f); while(e.MoveNext()) yield return null;
+            Check(station.GuideLine.Contains("top one"),"With the screwdriver: put it on the top plate screw and circle counter-clockwise");
+            e=Until(()=>Circle(Screen(room.ViewCamera,station.HouseFixture.MountScrew('A')),36,-400,22,"03c-res-unscrewing"),()=>!session.BoardState.Board.Fitted('A'),
+                "Circling the top plate screw counter-clockwise takes the old outlet out of its box"); while(e.MoveNext()) yield return null;
+            Check(!session.BoardState.Board.Fitted('A'),"The old outlet is out of its box");
+            // The demonstration: the old ground off, fresh copper, back on clockwise and tight.
             for(int i=0;i<120 && session.Stage!=TrainingStage.BoardDemonstration;i++) yield return null;
-            Check(session.Stage==TrainingStage.BoardDemonstration,"Isolated: the ground is demonstrated");
-            e=Seconds(5.5f); while(e.MoveNext()) yield return null;
-            e=Shot("04-res-demo-ground-strip"); while(e.MoveNext()) yield return null;
-            e=Seconds(5f); while(e.MoveNext()) yield return null;
+            Check(session.Stage==TrainingStage.BoardDemonstration,"Isolated and out: the ground is demonstrated");
+            e=Seconds(6.5f); while(e.MoveNext()) yield return null;
+            e=Shot("04-res-demo-old-copper"); while(e.MoveNext()) yield return null;
+            e=Seconds(8f); while(e.MoveNext()) yield return null;
+            e=Shot("04b-res-demo-fresh-copper"); while(e.MoveNext()) yield return null;
+            e=Seconds(8f); while(e.MoveNext()) yield return null;
             e=Shot("05-res-demo-ground-tight"); while(e.MoveNext()) yield return null;
-            for(int i=0;i<1200 && session.Stage==TrainingStage.BoardDemonstration;i++) yield return null;
-            Check(session.Stage==TrainingStage.BoardGuided && session.OutletLesson.GroundShown && session.BoardState.ScrewRight(BoardPoint.AG),"Her ground is on the green screw; the learner's turn");
+            for(int i=0;i<1600 && session.Stage==TrainingStage.BoardDemonstration;i++) yield return null;
+            Check(session.Stage==TrainingStage.BoardGuided && session.OutletLesson.GroundShown && session.BoardState.ScrewRight(BoardPoint.AG),"The ground is fresh and on the green screw; the learner's turn");
+
+            // A close look at the brass screw keeps working with a tool in hand.
+            station.SelectTool(-1); station.Focus(BoardZone.OutletALine);
+            e=Seconds(1f); while(e.MoveNext()) yield return null;
+            e=ClickUntil(()=>Screen(room.ViewCamera,station.Fixture.TerminalPosition(BoardPoint.AL)),()=>station.Inspecting==BoardPoint.AL,"Clicking the brass screw with no tool takes a close look"); while(e.MoveNext()) yield return null;
+            station.SelectTool((int)BoardTool.Screwdriver);
+            e=Frames(3); while(e.MoveNext()) yield return null;
+            Check(station.Inspecting==BoardPoint.AL,"Picking up the screwdriver keeps the close look open");
+            e=Until(()=>Circle(Screen(room.ViewCamera,station.Fixture.TerminalPosition(BoardPoint.AL)),38,-400,22,"05c-res-close-look-turning"),()=>!session.BoardState.Board.Tight(BoardPoint.AL),"In the close look, circling counter-clockwise loosens the brass screw"); while(e.MoveNext()) yield return null;
+            e=Shot("05b-res-close-look-tool"); while(e.MoveNext()) yield return null;
+            station.SelectTool((int)BoardTool.Pliers); station.Unhook(BoardPoint.ALine);
+            Check(!session.BoardState.Board.End(BoardPoint.ALine).Seated && session.BoardState.Board.End(BoardPoint.ALine).StrayStrands,"The old red wire is off, its copper to be stripped fresh");
 
             // The learner's line wire, by mouse: strip it, pick it up with the pliers, hook it on the brass screw.
             station.SelectTool((int)BoardTool.Stripper);
@@ -179,7 +223,15 @@ namespace CircuiTrain.EditorTools
             station.SelectTool((int)BoardTool.Pliers);
             e=Seconds(.8f); while(e.MoveNext()) yield return null;
             e=ClickUntil(()=>Screen(room.ViewCamera,station.Fixture.WireEndPosition(BoardPoint.ALine)),()=>station.Carried==BoardPoint.ALine,"Clicking the red wire with the pliers picks it up"); while(e.MoveNext()) yield return null;
+            // A missed click in a side view turns to the nearest side; look at the brass side again.
+            station.Focus(BoardZone.OutletALine);
+            e=Seconds(.9f); while(e.MoveNext()) yield return null;
             e=Shot("07-res-holding-line"); while(e.MoveNext()) yield return null;
+            {
+                var al=Screen(room.ViewCamera,station.Fixture.TerminalPosition(BoardPoint.AL));
+                Pointer(al+new Vector2(-38,0)); e=Frames(3); while(e.MoveNext()) yield return null;
+                Log("Hook start: AL at "+al+" hovered "+station.HoveredPoint+" zone "+station.Zone);
+            }
             e=Until(()=>Circle(Screen(room.ViewCamera,station.Fixture.TerminalPosition(BoardPoint.AL)),38,320,18,"08-res-hook-brass"),
                 ()=>session.BoardState.Board.TailAt(BoardPoint.AL)==BoardPoint.ALine,"Circling the brass screw hooks the red wire onto it"); while(e.MoveNext()) yield return null;
             Check(session.BoardState.Board.End(BoardPoint.ALine).Wrap==WireWrap.Clockwise,"Hooked clockwise");

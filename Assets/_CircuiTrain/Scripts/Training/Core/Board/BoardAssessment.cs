@@ -22,7 +22,8 @@ namespace CircuiTrain.Training
         public const string RubricVersion="gdd-0.10-board-hp-1", FixtureVersion="tesda-board-230v-1", FeedbackVersion="board-coaching-1";
         // Location 2, the residential house: Aling Kuryenta's introduction, the solo outlet job, Revvy.
         public const string ResIntroMissionId="RES-INTRO-01", ResSoloMissionId="RES-SOLO-01", RevvyMissionId="RES-BOSS-01";
-        public const string ResIntroVersion="res-outlet-intro-1", ResSoloVersion="res-outlet-solo-1", RevvyVersion="res-revvy-1";
+        // -2: the introduction and the solo job start from the old outlet still in its box (owner, 2026-10-12).
+        public const string ResIntroVersion="res-outlet-intro-2", ResSoloVersion="res-outlet-solo-2", RevvyVersion="res-revvy-1";
         public const string ResRubricVersion="gdd-0.11-res-hp-1", ResFixtureVersion="house-outlet-230v-1", ResFeedbackVersion="res-coaching-1";
         public const int PassHP=60;
         public static readonly string[] SymbolIds={"supply","switch","lamp","wire"};

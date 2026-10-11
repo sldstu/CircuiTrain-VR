@@ -160,6 +160,12 @@ namespace CircuiTrain.Training
             RedrawLeads();
         }
         public void RestProbes() { RestProbe(false); RestProbe(true); }
+        /// <summary>Puts the meter body (not its probes and leads) on a render layer of its own.</summary>
+        public void SetBodyLayer(int layer)
+        {
+            foreach(var r in bodyRenderers) if(r!=null) r.gameObject.layer=layer;
+            foreach(var t in transform.Find("Meter body").GetComponentsInChildren<Transform>(true)) t.gameObject.layer=layer;
+        }
 
         Vector3 lastBody; Quaternion lastBodyRotation;
         void LateUpdate()

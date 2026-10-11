@@ -78,7 +78,7 @@ MonoBehaviour:
     scored: 1
   - id: RES-INTRO-01
     title: 'Outlet basics'
-    briefing: 'In Aling Kuryenta''s sala, meet an outlet''s three screws on a trainer board. Make it safe, wire it step by step and check it live.'
+    briefing: 'In Aling Kuryenta''s sala, take an old outlet out of its box on a trainer board, rewire it step by step and check it live.'
     moduleId: RES-TERM
     moduleTitle: 'Wire termination'
     competency: ELC311206
@@ -86,7 +86,7 @@ MonoBehaviour:
     bossId:
     bossName:
     objectives:
-    - 'Switch off the breaker and prove it dead'
+    - 'Make it safe and take the outlet out'
     - 'Watch the ground go on'
     - 'Wire, fit and check the outlet'
     - 'See reversed polarity on the meter'
@@ -94,7 +94,7 @@ MonoBehaviour:
     scored: 0
   - id: RES-SOLO-01
     title: 'The sala outlet'
-    briefing: 'The sala outlet is gone and three wires hang out of the box. Install the new outlet yourself. Every mistake costs HP.'
+    briefing: 'The sala outlet sparks: its old copper is burnt. Take it out of the wall, redo every connection and put it back yourself. Every mistake costs HP.'
     moduleId: RES-TERM
     moduleTitle: 'Wire termination'
     competency: ELC311206

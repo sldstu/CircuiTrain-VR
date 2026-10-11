@@ -15,7 +15,9 @@ namespace CircuiTrain.Training
     public sealed class HouseOutletFixture : MonoBehaviour, IBoardFixture
     {
         // Device-local frame (each outlet anchor): +X along the wall (brass side), +Z up, +Y out of the wall.
-        const float BodyW=.034f, BodyH=.074f, BodyD=.028f, YokeW=.046f, YokeH=.118f, PlateW=.072f, PlateH=.116f, BoxW=.058f, BoxH=.094f, BoxD=.062f;
+        const float BodyW=.034f, BodyH=.074f, BodyD=.028f, YokeW=.046f, YokeH=.118f, PlateW=.072f, PlateH=.118f, BoxW=.058f, BoxH=.094f, BoxD=.062f;
+        /// <summary>One Wide-series outlet module: two stack in the plate's window.</summary>
+        const float ModuleW=.046f, ModuleH=.0465f;
         const float PulledOut=.088f, WireRadius=.0024f, CopperRadius=.00105f, LoopRadius=.0052f, LooseLift=.0035f, BendRadius=.008f;
         const float ScrewScale=.34f, ScrewZ=.020f;
         static readonly BoardRole[] Roles={BoardRole.Line,BoardRole.Neutral,BoardRole.Ground};
@@ -30,12 +32,15 @@ namespace CircuiTrain.Training
             public readonly Transform[] ScrewRoot=new Transform[3], ScrewTurn=new Transform[3];
             public readonly MeshFilter[] Tail=new MeshFilter[3], Copper=new MeshFilter[3], Strays=new MeshFilter[3];
             public readonly Vector3[] Grab=new Vector3[3];
+            /// <summary>The cover plate's two screws (top, bottom) and the receptacle's own top mounting screw.</summary>
+            public readonly Transform[] PlateScrew=new Transform[2];
+            public Transform YokeScrew;
             public bool FittedShown;
         }
         readonly List<Unit> units=new List<Unit>();
         readonly List<Object> owned=new List<Object>();
         readonly List<Vector3> scratch=new List<Vector3>();
-        Material ivory, brass, zinc, greenScrew, steel, boxBlue, blackPlastic, copperMat, redInsulation, whiteInsulation, greenInsulation, sheath, plywood, slotInk, breakerWhite;
+        Material moduleSeam, ivory, brass, zinc, greenScrew, steel, boxBlue, blackPlastic, copperMat, redInsulation, whiteInsulation, greenInsulation, sheath, plywood, slotInk, breakerWhite, oldCopper;
         Mesh slottedHead, washerMesh, threadMesh;
         Transform breakerHandle;
         string appliedKey;
@@ -52,6 +57,8 @@ namespace CircuiTrain.Training
         public Bounds SupportBounds => support!=null ? support.bounds:new Bounds(transform.position,Vector3.one*.1f);
         /// <summary>The receptacle body of an outlet, for highlighting and for fitting it with the screwdriver.</summary>
         public Transform DeviceTarget(char outlet) => Find(outlet)?.Device;
+        /// <summary>The fitted outlet's cover plate (it has a collider, so a click on it finds the outlet).</summary>
+        public Transform PlateTarget(char outlet) => Find(outlet)?.Plate;
         public bool HasOutlet(char outlet) => Find(outlet)!=null;
 
         // ---------------------------------------------------------------- build
@@ -162,18 +169,24 @@ namespace CircuiTrain.Training
             Box(u.Device,"Yoke",new Vector3(0,BodyD*.5f-.0005f,0),new Vector3(YokeW*.42f,.0012f,YokeH),steel);
             foreach(float z in new[]{YokeH*.5f-.006f,-YokeH*.5f+.006f}) {
                 Box(u.Device,"Yoke ear",new Vector3(0,BodyD*.5f-.0005f,z),new Vector3(YokeW,.0012f,.012f),steel);
-                Cylinder(u.Device,"Mounting screw",new Vector3(0,BodyD*.5f+.0012f,z),.0024f,.0025f,zinc,Vector3.zero);
+                var mounting=Group(u.Device,"Mounting screw",new Vector3(0,BodyD*.5f+.0012f,z));
+                MeshPart(mounting,"Slotted head",slottedHead,zinc,Vector3.zero);
+                if(z>0) u.YokeScrew=mounting;
             }
             u.Face=Group(u.Device,"Faces",new Vector3(0,BodyD*.5f,0));
-            // Two raised round faces, each with a narrow line slot, a wide neutral slot and a round ground hole.
-            foreach(float z in new[]{.0185f,-.0185f}) {
-                Cylinder(u.Face,"Face",new Vector3(0,.0024f,z),.0150f,.0048f,ivory,Vector3.zero);
-                var narrow=Box(u.Face,"Narrow slot (L)",new Vector3(.0063f,.0049f,z+.0035f),new Vector3(.0019f,.0006f,.0078f),slotInk);
-                var wide=Box(u.Face,"Wide slot (N)",new Vector3(-.0063f,.0049f,z+.0035f),new Vector3(.0024f,.0006f,.0094f),slotInk);
-                var hole=Cylinder(u.Face,"Ground hole",new Vector3(0,.0049f,z-.0085f),.0024f,.0006f,slotInk,Vector3.zero);
-                if(z>0) { u.Slot[0]=narrow; u.Slot[1]=wide; u.Slot[2]=hole; }
+            // A Wide-series (Panasonic WIDE / Royu) duplex: two flat rectangular modules that exactly fill
+            // the plate's window, each with two universal holes (a flat slot crossed by a round pin hole:
+            // narrow for line, wider for neutral) and a round ground hole below.
+            foreach(float z in new[]{ModuleH*.5f,-ModuleH*.5f}) {
+                Box(u.Face,"Outlet module",new Vector3(0,.0024f,z),new Vector3(ModuleW,.0048f,ModuleH-.0004f),ivory);
+                if(z<0) Box(u.Face,"Module seam",new Vector3(0,.0047f,z+ModuleH*.5f-.0002f),new Vector3(ModuleW,.0004f,.0004f),moduleSeam);
+                var line=Box(u.Face,"Universal hole L",new Vector3(.0064f,.0049f,z+.0035f),new Vector3(.0017f,.0006f,.0074f),slotInk);
+                Cylinder(u.Face,"Round pin hole L",new Vector3(.0064f,.00492f,z+.0035f),.0023f,.0006f,slotInk,Vector3.zero);
+                var neutral=Box(u.Face,"Universal hole N",new Vector3(-.0064f,.0049f,z+.0035f),new Vector3(.0022f,.0006f,.0088f),slotInk);
+                Cylinder(u.Face,"Round pin hole N",new Vector3(-.0064f,.00492f,z+.0035f),.0023f,.0006f,slotInk,Vector3.zero);
+                var hole=Cylinder(u.Face,"Ground hole",new Vector3(0,.0049f,z-.0094f),.0022f,.0006f,slotInk,Vector3.zero);
+                if(z>0) { u.Slot[0]=line; u.Slot[1]=neutral; u.Slot[2]=hole; }
             }
-            Cylinder(u.Face,"Face centre screw boss",new Vector3(0,.0010f,0),.0028f,.002f,ivory,Vector3.zero);
             // Terminal screws: brass on the right side, silver on the left, green on the yoke's lower ear.
             for(int r=0;r<3;r++) {
                 var screw=WiringBoard.Screw(outlet,Roles[r]);
@@ -199,15 +212,21 @@ namespace CircuiTrain.Training
                 var tab=Box(u.Device,"Break-off tab",(frame.position+spare.localPosition)*.5f,new Vector3(.0008f,.004f,ScrewZ*1.4f),metal);
                 tab.localPosition+=new Vector3(role==BoardRole.Line ? -.0006f:.0006f,0,0);
             }
-            // The cover plate: a frame round two openings the faces come through, and its centre screw.
+            // The Wide-series cover plate: a flat frame whose window the two modules fill exactly, flush
+            // with them, held to the box by two screws above and below the modules. A thin lip at the back meets the wall.
             u.Plate=Group(anchor,"Cover plate",new Vector3(0,surface ? BoxD+.0045f:.0045f,0));
-            const float open=.0162f, gap=.0185f, t=.0036f;
-            Box(u.Plate,"Plate left",new Vector3(-(PlateW*.5f+open)*.5f,0,0),new Vector3(PlateW*.5f-open,t,PlateH),ivory);
-            Box(u.Plate,"Plate right",new Vector3((PlateW*.5f+open)*.5f,0,0),new Vector3(PlateW*.5f-open,t,PlateH),ivory);
-            Box(u.Plate,"Plate top",new Vector3(0,0,(PlateH*.5f+gap+open)*.5f),new Vector3(2*open,t,PlateH*.5f-gap-open),ivory);
-            Box(u.Plate,"Plate middle",new Vector3(0,0,0),new Vector3(2*open,t,2*(gap-open)),ivory);
-            Box(u.Plate,"Plate bottom",new Vector3(0,0,-(PlateH*.5f+gap+open)*.5f),new Vector3(2*open,t,PlateH*.5f-gap-open),ivory);
-            Cylinder(u.Plate,"Plate screw",new Vector3(0,t*.5f+.0006f,0),.0026f,.0012f,ivory,Vector3.zero);
+            const float t=.0036f;
+            float side=(PlateW-ModuleW)*.5f, end=(PlateH-2*ModuleH)*.5f;
+            Box(u.Plate,"Plate left",new Vector3(-(ModuleW+side)*.5f,0,0),new Vector3(side,t,PlateH),ivory);
+            Box(u.Plate,"Plate right",new Vector3((ModuleW+side)*.5f,0,0),new Vector3(side,t,PlateH),ivory);
+            Box(u.Plate,"Plate top",new Vector3(0,0,ModuleH+end*.5f),new Vector3(ModuleW,t,end),ivory);
+            Box(u.Plate,"Plate bottom",new Vector3(0,0,-ModuleH-end*.5f),new Vector3(ModuleW,t,end),ivory);
+            Box(u.Plate,"Plate lip",new Vector3(0,-t*.5f+.0005f,0),new Vector3(PlateW+.0016f,.001f,PlateH+.0016f),ivory);
+            for(int i=0;i<2;i++) {
+                u.PlateScrew[i]=Group(u.Plate,i==0 ? "Plate screw top":"Plate screw bottom",new Vector3(0,t*.5f+.0006f,(i==0 ? 1:-1)*(ModuleH+end*.5f)));
+                MeshPart(u.PlateScrew[i],"Slotted head",slottedHead,zinc,Vector3.zero);
+            }
+            var plateHit=u.Plate.gameObject.AddComponent<BoxCollider>(); plateHit.size=new Vector3(PlateW,t+.002f,PlateH);
             for(int r=0;r<3;r++) {
                 u.Tail[r]=MeshObject(anchor,"Tail "+Roles[r],Roles[r]==BoardRole.Line ? redInsulation:Roles[r]==BoardRole.Neutral ? whiteInsulation:greenInsulation);
                 u.Copper[r]=MeshObject(anchor,"Copper "+Roles[r],copperMat);
@@ -274,7 +293,7 @@ namespace CircuiTrain.Training
         static string Key(WiringBoard state)
         {
             var sb=new System.Text.StringBuilder(96);
-            foreach(var end in state.Ends) { var e=state.End(end); sb.Append((int)e.Strip).Append((int)e.Wrap).Append(e.Seated ? 1:0).Append(e.StrayStrands ? 1:0).Append((int)e.Terminal).Append('|'); }
+            foreach(var end in state.Ends) { var e=state.End(end); sb.Append((int)e.Strip).Append((int)e.Wrap).Append(e.Seated ? 1:0).Append(e.StrayStrands ? 1:0).Append(e.Old ? 1:0).Append((int)e.Terminal).Append('|'); }
             foreach(var screw in state.Screws) sb.Append(state.Tight(screw) ? 1:0);
             foreach(var outlet in state.Outlets) sb.Append(state.Fitted(outlet) ? 'F':'o');
             return sb.ToString();
@@ -286,6 +305,7 @@ namespace CircuiTrain.Training
             u.Device.localPosition=fitted ? new Vector3(0,(u.Surface ? BoxD:0)-BodyD*.5f+.0015f,0):new Vector3(0,(u.Surface ? BoxD:0)+PulledOut,-.008f);
             u.Device.localRotation=fitted ? Quaternion.identity:Quaternion.Euler(-8,0,0);
             u.Plate.gameObject.SetActive(fitted);
+            TurnMount(u,0);
             for(int r=0;r<3;r++) {
                 var screw=WiringBoard.Screw(u.Outlet,Roles[r]);
                 SetScrew(screw,0,state.Tight(screw) ? 0:1);
@@ -368,6 +388,8 @@ namespace CircuiTrain.Training
                 }
             }
             CableMesh.Build(u.Tail[r].sharedMesh,route,WireRadius,BendRadius,10);
+            // Old copper shows dark from years of heat; fresh copper is bright.
+            u.Copper[r].GetComponent<MeshRenderer>().sharedMaterial=end.Old ? oldCopper:copperMat;
             if(scratch.Count>=2) CableMesh.Build(u.Copper[r].sharedMesh,scratch,CopperRadius,.001f,8); else u.Copper[r].sharedMesh.Clear();
             BuildStrays(u.Strays[r].sharedMesh,strayRoutes);
         }
@@ -493,6 +515,21 @@ namespace CircuiTrain.Training
             return role==BoardRole.Line ? u.Device.right:role==BoardRole.Neutral ? -u.Device.right:(u.Device.up-u.Device.right*.6f).normalized;
         }
         public Vector3 OutletCentre(char outlet) { var u=Find(outlet); return u==null ? transform.position:u.Device.position; }
+        /// <summary>Where a screwdriver turns to fit or take out the outlet: the plate's top screw when fitted, the receptacle's top mounting screw when it hangs out.</summary>
+        public Vector3 MountScrew(char outlet)
+        {
+            var u=Find(outlet); if(u==null) return transform.position;
+            return u.FittedShown ? u.PlateScrew[0].position:u.YokeScrew.position;
+        }
+        /// <summary>Shows the outlet's screws turning while the screwdriver takes it out (negative, counter-clockwise) or fits it (positive).</summary>
+        public void TurnMount(char outlet,float degrees) { var u=Find(outlet); if(u!=null) TurnMount(u,degrees); }
+        void TurnMount(Unit u,float degrees)
+        {
+            // Seen from the room, clockwise is a negative turn about the screw's outward axis.
+            var spin=Quaternion.Euler(0,-degrees,0);
+            if(u.FittedShown) foreach(var screw in u.PlateScrew) { screw.localRotation=spin; }
+            else if(u.YokeScrew!=null) u.YokeScrew.localRotation=spin;
+        }
         /// <summary>A probe comes into a fitted outlet's slots from the room, onto a screw head along its axis, onto a wire end from the room.</summary>
         public Vector3 ProbeApproach(BoardPoint point)
         {
@@ -519,6 +556,8 @@ namespace CircuiTrain.Training
             greenInsulation=Lit("Ground green THHN",new Color(.08f,.52f,.20f),.48f);
             sheath=Lit("Cable sheath",new Color(.86f,.85f,.82f),.30f);
             plywood=Lit("Trainer plywood",new Color(.80f,.66f,.47f),.18f);
+            moduleSeam=Lit("Module seam",new Color(.80f,.78f,.72f),.3f);
+            oldCopper=Lit("Old copper",new Color(.22f,.14f,.10f),.25f,.45f);
             slotInk=Lit("Slot shadow",new Color(.05f,.05f,.05f),.1f);
         }
         Material Lit(string name,Color color,float smoothness,float metallic=0)

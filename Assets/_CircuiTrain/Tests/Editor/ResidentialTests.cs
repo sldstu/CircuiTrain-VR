@@ -92,7 +92,12 @@ namespace CircuiTrain.Tests
             foreach(var (a,t,v) in actions) BoardMissionStateAccess.Apply(state,a,t,v);
             return state;
         }
-        static readonly (TrainingAction,string,string)[] Isolate={(TrainingAction.BoardBreaker,"breaker","off"),(TrainingAction.BoardMeasure,"ANeutral:ALine","AcVolts")};
+        // The old outlet is proved dead through its own slots, then taken out and its old wires taken off.
+        static readonly (TrainingAction,string,string)[] Isolate={(TrainingAction.BoardBreaker,"breaker","off"),(TrainingAction.BoardMeasure,"AN:AL","AcVolts"),
+            (TrainingAction.BoardMount,"A","remove"),
+            (TrainingAction.BoardTurn,"AL","loosen"),(TrainingAction.BoardRemove,"ALine",""),
+            (TrainingAction.BoardTurn,"AN","loosen"),(TrainingAction.BoardRemove,"ANeutral",""),
+            (TrainingAction.BoardTurn,"AG","loosen"),(TrainingAction.BoardRemove,"AGround","")};
 
         [Test] public void TheGuideSolvesEveryOutletJobWithoutAMistake()
         {
@@ -102,6 +107,21 @@ namespace CircuiTrain.Tests
                 Assert.IsTrue(state.Complete,scenario+" completes"); Assert.AreEqual(100,state.HP,scenario+" keeps 100 HP");
                 Assert.IsTrue(state.Milestones.All(m=>m),scenario+" reaches every milestone");
             }
+        }
+        [Test] public void TheOldOutletStartsLiveInItsBoxWithOldCopperThatMustBeRedone()
+        {
+            foreach(var scenario in new[]{BoardScenario.ResidentialIntro,BoardScenario.ResidentialSolo}) {
+                var board=BoardScenarios.Start(scenario);
+                Assert.IsTrue(board.Energized && board.Fitted('A'),scenario+": live, in its box");
+                Assert.IsTrue(board.HasOldEnds && WiringBoard.TailsOf('A').All(t=>board.End(t).Old && board.End(t).Seated),"Every wire is old copper on its screw");
+                Assert.AreEqual("230",board.Measure(MeterMode.AcVolts,BoardPoint.AN,BoardPoint.AL).Display,"It still works, so the slots prove it dead");
+                Assert.IsTrue(board.SpansSupply(BoardPoint.AN,BoardPoint.AL));
+            }
+            var state=new BoardMissionState(BoardScenario.ResidentialSolo);
+            Assert.IsFalse(state.Milestones.Skip(1).Any(m=>m),"Old copper is not a right screw yet");
+            var off=Run(BoardScenario.ResidentialSolo,Isolate);
+            Assert.IsTrue(WiringBoard.TailsOf('A').All(t=>!off.Board.End(t).Seated && off.Board.End(t).StrayStrands && !off.Board.End(t).Old),"Off the screw, old copper must be stripped fresh");
+            Assert.AreEqual(100,off.HP);
         }
         [Test] public void ProvingTheTailsDeadAllowsWorkAndPullingALiveOutletIsLiveWork()
         {
@@ -134,7 +154,9 @@ namespace CircuiTrain.Tests
         {
             var state=new BoardMissionState(BoardScenario.ResidentialSolo);
             var plan=BoardTestDriver.Plan(BoardScenario.ResidentialSolo);
-            int checks=plan.Count(p=>p.action==TrainingAction.BoardMeasure && p.value=="AcVolts" && !p.target.Contains("ALine"));
+            // The live checks are the volt readings after the power is back on (proving dead also reads volts, at the slots).
+            var steps=plan.ToList(); int on=steps.FindLastIndex(p=>p.action==TrainingAction.BoardBreaker && p.value=="on");
+            int checks=steps.Skip(on).Count(p=>p.action==TrainingAction.BoardMeasure && p.value=="AcVolts");
             Assert.AreEqual(3,checks,"Line–neutral, line–ground and neutral–ground");
             foreach(var (a,t,v) in plan.Take(plan.Count-1)) BoardMissionStateAccess.Apply(state,a,t,v);
             Assert.IsFalse(state.Complete,"Two checks are not enough");

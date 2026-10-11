@@ -276,6 +276,8 @@ namespace CircuiTrain.EditorTools
         static void Release() => InputSystem.QueueStateEvent(gamepad,new GamepadState());
         static IEnumerator Exercise()
         {
+            // Automated runs keep accounts on this device: nothing reaches the class's Supabase project.
+            CloudSettings.LocalOnly=true;
             bool shell=SessionState.GetBool(ShellMode,false);
             var flow=shell ? UnityEngine.Object.FindAnyObjectByType<ScreenFlowController>() : null;
             var provider=UnityEngine.Object.FindAnyObjectByType<ProductionTrainingProvider>();

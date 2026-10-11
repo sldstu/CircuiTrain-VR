@@ -80,7 +80,7 @@ namespace CircuiTrain.Training
         // ---------------------------------------------------------------- Location 2 outlets
         /// <summary>This tail is landed on its own screw, prepared well, hooked clockwise and tight, touching nothing else.</summary>
         static bool GoodTail(WiringBoard board,BoardPoint tail) => board.Contact(tail) && !board.BridgesNeighbour(tail)
-            && board.End(tail).Terminal==WiringBoard.HomeScrew(tail) && board.End(tail).Strip==StripLength.Good;
+            && board.End(tail).Terminal==WiringBoard.HomeScrew(tail) && board.End(tail).Strip==StripLength.Good && !board.End(tail).Old;
         public static bool OutletWired(WiringBoard board,char outlet) => WiringBoard.TailsOf(outlet).All(t=>GoodTail(board,t));
 
         /// <summary>
@@ -110,7 +110,7 @@ namespace CircuiTrain.Training
                     if(tail==null) continue;
                     var end=board.End(tail.Value);
                     bool wrongScrew=WiringBoard.HomeScrew(tail.Value)!=screw;
-                    bool faulty=end.Wrap!=WireWrap.Clockwise || end.Strip!=StripLength.Good || end.StrayStrands;
+                    bool faulty=end.Wrap!=WireWrap.Clockwise || end.Strip!=StripLength.Good || end.StrayStrands || end.Old;
                     if(wrongScrew || faulty) return new BoardStep(board.Tight(screw) ? BoardStepKind.Loosen:BoardStepKind.Unhook,board.Tight(screw) ? screw:tail.Value);
                     if(!board.Tight(screw)) return new BoardStep(BoardStepKind.Tighten,screw);
                 }
@@ -141,14 +141,14 @@ namespace CircuiTrain.Training
 
         public static string Say(BoardStep step) => step.Kind switch {
             BoardStepKind.BreakerOff => "Breaker OFF first. Never work on a live board.",
-            BoardStepKind.ProveDead => "Prove it dead. Meter on V~, probe N and L. 0 V means safe.",
+            BoardStepKind.ProveDead => "Prove it dead before you touch anything: a breaker can be the wrong one or faulty, and only the meter shows the power is really gone. Meter on V~, probe N and L. 0 V means safe.",
             BoardStepKind.Strip => "Strip about 2 cm of insulation off this end.",
             BoardStepKind.Hook => "Hook the copper clockwise around the screw.",
             BoardStepKind.Tighten => "Tighten the screw clockwise.",
             BoardStepKind.Loosen => "Loosen this screw.",
             BoardStepKind.Unhook => "Pull the bad hook off the screw.",
             BoardStepKind.SwitchOn => "Switch the lamp ON.",
-            BoardStepKind.TestCircuit => "Test before power. Meter on Ω, probe N and L.",
+            BoardStepKind.TestCircuit => "Test before power. With the power off, Ω checks the wiring itself: about 176 Ω is the lamp (complete), 0 is a short, OL is an open. Meter on Ω, probe N and L.",
             BoardStepKind.BreakerOn => "Tested. Breaker ON.",
             BoardStepKind.Done => "The lamp works.",
             BoardStepKind.RemoveOutlet => "Unscrew the outlet and pull it out of the box.",
@@ -189,7 +189,7 @@ namespace CircuiTrain.Training
                 +" and "+(WiringBoard.IsTail(s.Other) ? "the "+Wire(s.Other):WiringBoard.RoleOf(s.Other).ToString()[0]+"");
             switch(step.Kind) {
                 case BoardStepKind.BreakerOff: return "House breaker OFF first. Never work on a live outlet.";
-                case BoardStepKind.ProveDead: return "Prove it dead. Meter on V~, probe "+Probes(step)+". 0 V means safe.";
+                case BoardStepKind.ProveDead: return "Prove it dead before you touch anything: the breaker could be the wrong one, so only the meter shows there is no power. Meter on V~, probe "+Probes(step)+". 0 V means safe.";
                 case BoardStepKind.Strip:
                     return board.End(step.Point).StrayStrands ? "This end is frayed. Strip the "+Wire(step.Point)+" again for a clean end."
                         : board.End(step.Point).Strip==StripLength.Long ? "Too much bare copper. Strip the "+Wire(step.Point)+" again, shorter."
@@ -199,13 +199,14 @@ namespace CircuiTrain.Training
                 case BoardStepKind.Loosen: {
                     var tail=board.TailAt(step.Point);
                     if(tail!=null && WiringBoard.HomeScrew(tail.Value)!=step.Point) return "The "+Wire(tail.Value)+" is on the wrong screw. Loosen the "+ScrewName(step.Point)+".";
+                    if(tail!=null && board.End(tail.Value).Old) return "Old, heat-blackened copper on the "+ScrewName(step.Point)+". Loosen it to take the wire off.";
                     return tail!=null ? "This connection is bad. Loosen the "+ScrewName(step.Point)+"." : "Loosen the "+ScrewName(step.Point)+" so the hook fits under it.";
                 }
                 case BoardStepKind.Unhook: return WiringBoard.HomeScrew(step.Point)!=board.End(step.Point).Terminal
                     ? "Take the "+Wire(step.Point)+" off the wrong screw." : "Pull the bad hook of the "+Wire(step.Point)+" off its screw.";
-                case BoardStepKind.TestCircuit: return "Test before power. Meter on Ω, probe N and L. OL means no short.";
+                case BoardStepKind.TestCircuit: return "Test before power. With the power off, Ω looks for a short between line and neutral: an outlet with nothing plugged in must read OL (open). Meter on Ω, probe N and L.";
                 case BoardStepKind.BreakerOn: return "Tested and fitted. House breaker ON.";
-                case BoardStepKind.CheckOutlet: return "Check it live: meter on V~, probe "+Probes(step)+".";
+                case BoardStepKind.CheckOutlet: return "Check it live. Three readings prove each wire is on the right screw, which no lamp can show. Meter on V~, probe "+Probes(step)+".";
                 case BoardStepKind.Done: return "The outlet is safe to use.";
                 default: return Say(step);
             }
@@ -270,17 +271,22 @@ namespace CircuiTrain.Training
         /// <summary>She has shown reversed polarity on her own outlet.</summary>
         public bool PolarityShown { get; private set; }
         public bool Complete => Started && GroundShown && Build.Complete && PolarityShown;
-        /// <summary>Isolated and proven dead: her demonstration can start.</summary>
-        public bool ReadyForGround => Started && !GroundShown && Build.Board.BreakerState==BreakerState.Off && Build.IsolationVerified;
+        /// <summary>Isolated, proven dead and the old outlet out of its box: the ground demonstration can start.</summary>
+        public bool ReadyForGround => Started && !GroundShown && Build.Board.BreakerState==BreakerState.Off && Build.IsolationVerified && !Build.Board.Fitted('A');
         public OutletLessonProgress Copy() => new OutletLessonProgress {Started=Started,GroundShown=GroundShown,Build=Build.Copy(),PolarityShown=PolarityShown};
         /// <summary>A fresh, unrecorded run of the same lesson, for practising again.</summary>
         public static OutletLessonProgress Practice() => new OutletLessonProgress {Started=true};
 
-        /// <summary>What she does on the ground tail while the learner watches.</summary>
+        /// <summary>
+        /// The ground, redone while the learner watches: the old wrong-way hook comes off the green
+        /// screw, the bent copper is stripped fresh, then hooked clockwise and tightened.
+        /// </summary>
         public static (TrainingAction action,string target,string value)[] GroundActions()
         {
             string tail=BoardPoint.AGround.ToString(), screw=BoardPoint.AG.ToString();
             return new[]{
+                (TrainingAction.BoardWork,BoardAssessment.Work(BoardTool.Screwdriver,BoardPoint.AG),""),(TrainingAction.BoardTurn,screw,"loosen"),
+                (TrainingAction.BoardWork,BoardAssessment.Work(BoardTool.Pliers,BoardPoint.AGround),""),(TrainingAction.BoardRemove,tail,""),
                 (TrainingAction.BoardWork,BoardAssessment.Work(BoardTool.Stripper,BoardPoint.AGround),""),(TrainingAction.BoardStrip,tail,"0.55"),
                 (TrainingAction.BoardWork,BoardAssessment.Work(BoardTool.Pliers,BoardPoint.AGround),""),(TrainingAction.BoardSeat,tail,BoardAssessment.Seat(BoardPoint.AG,true)),
                 (TrainingAction.BoardWork,BoardAssessment.Work(BoardTool.Screwdriver,BoardPoint.AG),""),(TrainingAction.BoardTurn,screw,"tighten")};
@@ -297,8 +303,10 @@ namespace CircuiTrain.Training
                 if(GroundShown && Build.Complete && !PolarityShown) { PolarityShown=true; return true; }
                 return false;
             }
-            // Before her demonstration the learner only isolates: breaker, meter and a look.
-            if(!GroundShown && action!=TrainingAction.BoardBreaker && action!=TrainingAction.BoardMeasure && action!=TrainingAction.BoardInspect) return false;
+            // Before the demonstration the learner only makes it safe and takes the old outlet out:
+            // breaker, meter, a look, and unscrewing the outlet from its box.
+            if(!GroundShown && action!=TrainingAction.BoardBreaker && action!=TrainingAction.BoardMeasure && action!=TrainingAction.BoardInspect
+                && !(action==TrainingAction.BoardMount && value=="remove")) return false;
             if(Build.Complete) return false;
             return Build.Apply(action,target,value,Build.Events);
         }

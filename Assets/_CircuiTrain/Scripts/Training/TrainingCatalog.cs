@@ -51,10 +51,10 @@ namespace CircuiTrain.Training
                 id=id,title=title,moduleId=moduleIds[1],moduleTitle=titles[1],competency=units[1],nextMission=next,implemented=implemented,scored=scored,
                 briefing=briefing,objectives=objectives };
             parts[4]=House("RES-INTRO-01","Outlet basics","RES-SOLO-01",false,true,
-                "In Aling Kuryenta's sala, meet an outlet's three screws on a trainer board. Make it safe, wire it step by step and check it live.",
-                "Switch off the breaker and prove it dead","Watch the ground go on","Wire, fit and check the outlet","See reversed polarity on the meter");
+                "In Aling Kuryenta's sala, take an old outlet out of its box on a trainer board, rewire it step by step and check it live.",
+                "Make it safe and take the outlet out","Watch the ground go on","Wire, fit and check the outlet","See reversed polarity on the meter");
             parts[5]=House("RES-SOLO-01","The sala outlet","RES-BOSS-01",true,true,
-                "The sala outlet is gone and three wires hang out of the box. Install the new outlet yourself. Every mistake costs HP.",
+                "The sala outlet sparks: its old copper is burnt. Take it out of the wall, redo every connection and put it back yourself. Every mistake costs HP.",
                 "Make it safe","Wire every screw right","Fit and check the outlet");
             parts[6]=House("RES-BOSS-01",bosses[1],"SCH-INTRO-01",true,true,
                 "Revvy reverses things. Find every fault in the house's outlets, fix it and check every outlet.",

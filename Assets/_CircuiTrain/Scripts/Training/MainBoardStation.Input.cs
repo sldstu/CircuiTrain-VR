@@ -103,8 +103,10 @@ namespace CircuiTrain.Training
             if(!press.WasPressedThisFrame() || overUi) return;
             if(Hit(cursor,Fixture.BreakerTarget,48)) { ToggleBreaker(); return; }
             if(!OnHouse && Hit(cursor,Board.SwitchTarget,36)) { ToggleSwitch(); return; }
-            if(OnHouse && HoveredPoint==null && SelectedTool==(int)BoardTool.Screwdriver && Zone!=BoardZone.Overview) {
-                char outlet=HouseDeviceAt(cursor);
+            if(OnHouse && SelectedTool==(int)BoardTool.Screwdriver && Zone!=BoardZone.Overview) {
+                // The outlet's own screw first; a fitted outlet is taken out from anywhere on its plate.
+                char outlet=MountScrewAt(cursor);
+                if(outlet=='\0' && HoveredPoint==null) outlet=HouseDeviceAt(cursor);
                 if(outlet!='\0') { BeginMount(outlet,cursor); return; }
             }
             if(SelectedTool==(int)BoardTool.Meter && (Hit(cursor,Meter.transform,0) || OverMeterInset(cursor))) { SetMeterMode((MeterMode)(((int)MeterMode+1)%3)); return; }
@@ -197,7 +199,10 @@ namespace CircuiTrain.Training
             } else if(gesture==Gesture.Mount) {
                 bool fitted=state.Board.Fitted(mountOutlet);
                 // Clockwise screws a hanging outlet in; counter-clockwise takes a fitted one out.
+                float before=gestureValue;
                 gestureValue=fitted ? Mathf.Clamp(gestureValue+delta,-TurnDegrees,25):Mathf.Clamp(gestureValue+delta,-25,TurnDegrees);
+                if(houseFixture!=null) houseFixture.TurnMount(mountOutlet,gestureValue);
+                if(Mathf.FloorToInt(Mathf.Abs(gestureValue)/30)!=Mathf.FloorToInt(Mathf.Abs(before)/30)) WorkshopSoundPlayer.Play(WorkshopCue.ScrewTurn);
                 if(fitted && gestureValue<=-TurnDegrees || !fitted && gestureValue>=TurnDegrees) {
                     var outlet=mountOutlet; EndGesture(); MountOutlet(outlet,!fitted);
                 }
@@ -312,6 +317,8 @@ namespace CircuiTrain.Training
             float best=Zone==BoardZone.Overview ? 26:64; best*=best*ScreenScale; BoardPoint? found=null;
             foreach(var point in TargetPoints) {
                 if(!PointInZone(point)) continue;
+                // An outlet screw on the far side of the receptacle is hidden behind it: never picked through it.
+                if(OnHouse && FacesAway(point)) continue;
                 foreach(var world in GrabPoints(point)) {
                     var screen=view.WorldToScreenPoint(world); if(screen.z<=0) continue;
                     float d=((Vector2)screen-cursor).sqrMagnitude;
@@ -319,6 +326,14 @@ namespace CircuiTrain.Training
                 }
             }
             return found;
+        }
+        bool FacesAway(BoardPoint point)
+        {
+            // A wire hooked on a screw is hidden with that screw.
+            var screw=WiringBoard.IsTail(point) && state.Board.End(point).Seated ? state.Board.End(point).Terminal:point;
+            if(!WiringBoard.IsOutletScrew(screw) || WiringBoard.RoleOf(screw)==BoardRole.Ground || Fitted(WiringBoard.OutletOf(screw))) return false;
+            var at=Fixture.TerminalPosition(screw);
+            return Vector3.Dot(houseFixture.SideNormal(screw),(view.transform.position-at).normalized)<-.05f;
         }
         /// <summary>The screw, and for a loose end its tip and the last few centimetres of insulation.</summary>
         IEnumerable<Vector3> GrabPoints(BoardPoint point)
@@ -412,6 +427,7 @@ namespace CircuiTrain.Training
         // ---------------------------------------------------------------- Ohmar's guidance (First connection only)
         void PresentGuidance()
         {
+            PointAt(null,PointerKind.Tool,"");
             if(!Guided || CinematicOwned || session.Paused || state==null) {
                 if(!(session.IsConnectMission && session.Stage==TrainingStage.BoardSymbolTeaching)) guidance.Hide();
                 GuideLine=""; practice.BoardRailHint=-1; guideTarget=null; return;
@@ -431,14 +447,14 @@ namespace CircuiTrain.Training
                 case BoardStepKind.BreakerOn when MeterMode==MeterMode.Ohms && (BlackProbe!=null || RedProbe!=null):
                     // An ohmmeter left on the wiring is damaged when power returns.
                     target=Meter.transform; line="Put the meter down before the power goes back on. (Right click)"; break;
-                case BoardStepKind.BreakerOff: case BoardStepKind.BreakerOn: target=Board.BreakerTarget; break;
-                case BoardStepKind.SwitchOn: target=Board.SwitchTarget; break;
+                case BoardStepKind.BreakerOff: case BoardStepKind.BreakerOn: target=Board.BreakerTarget; PointAt(target.position,PointerKind.Tool,step.Kind==BoardStepKind.BreakerOff ? "BREAKER OFF":"BREAKER ON"); break;
+                case BoardStepKind.SwitchOn: target=Board.SwitchTarget; PointAt(target.position,PointerKind.Tool,"SWITCH ON"); break;
                 case BoardStepKind.ProveDead: case BoardStepKind.TestCircuit: {
                     var wanted=step.Kind==BoardStepKind.ProveDead ? MeterMode.AcVolts:MeterMode.Ohms;
                     if(SelectedTool!=(int)BoardTool.Meter) line+="\nPick up the meter (2).";
-                    else if(MeterMode!=wanted) { target=Meter.Dial; line="Turn the dial to "+(wanted==MeterMode.AcVolts ? "V~":"Ω")+". (Click the meter, or Q / E)"; }
-                    else if(BlackProbe!=BoardPoint.OutN) { target=Board.PointTarget(BoardPoint.OutN); line="Black probe on N."; }
-                    else if(RedProbe!=BoardPoint.OutL) { target=Board.PointTarget(BoardPoint.OutL); line="Red probe on L."; }
+                    else if(MeterMode!=wanted) { target=Meter.Dial; line=DialLine(wanted); PointAt(Meter.Dial.position,PointerKind.Tool,wanted==MeterMode.AcVolts ? "DIAL TO V~":"DIAL TO Ω"); }
+                    else if(BlackProbe!=BoardPoint.OutN) { target=Board.PointTarget(BoardPoint.OutN); line=BlackLine("N"); PointAt(Board.TerminalPosition(BoardPoint.OutN),PointerKind.BlackProbe,"BLACK PROBE · N"); }
+                    else if(RedProbe!=BoardPoint.OutL) { target=Board.PointTarget(BoardPoint.OutL); line=RedLine("L"); PointAt(Board.TerminalPosition(BoardPoint.OutL),PointerKind.RedProbe,"RED PROBE · L"); }
                     else line=step.Kind==BoardStepKind.ProveDead ? "Read the meter. It must say 0.0 V."
                         : MeterDisplay==WiringBoard.OpenDisplay ? "OL means open: the circuit is not complete."
                         : "Read the meter. About 176 Ω is the lamp.";
@@ -448,6 +464,7 @@ namespace CircuiTrain.Training
                     if(step.UsesPoint) {
                         target=Board.PointTarget(step.Point);
                         if(tool!=null && SelectedTool!=(int)tool.Value) line+="\nPick up the "+ToolName(tool.Value)+" ("+((int)tool.Value+1)+").";
+                        else PointAt(step.Kind==BoardStepKind.Strip ? Board.WireEndPosition(step.Point):Board.TerminalPosition(step.Point),PointerKind.Tool,PointerLabel(step.Kind));
                         if(gesture==Gesture.None && SelectedTool==(int)(tool ?? BoardTool.Meter)) {
                             if(step.Kind==BoardStepKind.Strip) { var from=Board.WireEndPosition(step.Point)+Vector3.up*.012f; guidance.PullArrow(from,from+Vector3.forward*.035f); }
                             else if(step.Kind==BoardStepKind.Hook || step.Kind==BoardStepKind.Tighten) guidance.ClockwiseArrow(Board.TerminalPosition(step.Point)+Vector3.up*.006f);
@@ -461,6 +478,15 @@ namespace CircuiTrain.Training
             guideTarget=step.UsesPoint ? step.Point:probing ? BlackProbe!=BoardPoint.OutN ? BoardPoint.OutN:RedProbe!=BoardPoint.OutL ? BoardPoint.OutL:(BoardPoint?)null:(BoardPoint?)null;
             GuideLine=line;
         }
+        /// <summary>What the dial setting is for, said when it has to be turned.</summary>
+        static string DialLine(MeterMode wanted) => wanted==MeterMode.AcVolts
+            ? "Turn the dial to V~: it reads AC voltage, whether power is in the wires and how much. (Click the meter, or Q / E)"
+            : "Turn the dial to Ω: it reads resistance, whether the wiring makes a path. Use it only with the power off. (Click the meter, or Q / E)";
+        static string BlackLine(string where) => "Black probe on "+where+". Black goes in COM, the reference side: on neutral or ground, never on line.";
+        static string RedLine(string where) => "Red probe on "+where+". Red goes in VΩ, the side being measured, so it goes on line.";
+        static string PointerLabel(BoardStepKind kind) => kind switch {
+            BoardStepKind.Strip => "STRIP HERE", BoardStepKind.Hook => "HOOK CLOCKWISE", BoardStepKind.Tighten => "TIGHTEN",
+            BoardStepKind.Loosen => "LOOSEN", BoardStepKind.Unhook => "PULL THE HOOK OFF", _ => "HERE" };
         static string ToolName(BoardTool tool) => tool==BoardTool.Screwdriver ? "screwdriver":tool==BoardTool.Meter ? "meter":tool==BoardTool.Pliers ? "pliers":"stripper";
     }
 }

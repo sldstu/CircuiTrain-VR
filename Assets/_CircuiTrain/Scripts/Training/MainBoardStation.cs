@@ -206,6 +206,7 @@ namespace CircuiTrain.Training
             UpdateCamera();
             UpdateOverlay();
             UpdateMeterInset();
+            UpdatePointer();
         }
 
         // ---------------------------------------------------------------- cinematic hooks
@@ -450,7 +451,7 @@ namespace CircuiTrain.Training
             if(tool<-1 || tool>3) return;
             if(tool==SelectedTool) return;
             CancelGesture();
-            if(tool>=0) Inspecting=null;
+            // A close look stays open when a tool is picked up: the work is done right there.
             if(SelectedTool==(int)BoardTool.Meter && tool!=(int)BoardTool.Meter) { BlackProbe=null; RedProbe=null; nextProbeRed=false; measureAt=-1; Meter.RestProbes(); UpdateMeterReading(); }
             SelectedTool=tool;
             if(tool>=0) WorkshopSoundPlayer.Play(WorkshopCue.Select);
@@ -468,6 +469,23 @@ namespace CircuiTrain.Training
         {
             var meshes=toolRenderers[index]; var bounds=meshes[0].bounds;
             for(int i=1;i<meshes.Length;i++) bounds.Encapsulate(meshes[i].bounds); return bounds;
+        }
+        /// <summary>Bounds of a tool's meshes in its own frame (its long axis is +Y, the working tip at the bottom), measured once.</summary>
+        Bounds[] localBounds;
+        Bounds LocalBounds(int index)
+        {
+            localBounds??=new Bounds[tools.Length];
+            if(localBounds[index].size!=Vector3.zero) return localBounds[index];
+            var t=tools[index].transform; bool any=false; var bounds=new Bounds();
+            foreach(var filter in tools[index].GetComponentsInChildren<MeshFilter>(true)) {
+                if(filter.sharedMesh==null) continue;
+                var local=filter.sharedMesh.bounds;
+                for(int c=0;c<8;c++) {
+                    var corner=t.InverseTransformPoint(filter.transform.TransformPoint(local.center+Vector3.Scale(local.extents,new Vector3((c&1)==0 ? -1:1,(c&2)==0 ? -1:1,(c&4)==0 ? -1:1))));
+                    if(!any) { bounds=new Bounds(corner,Vector3.zero); any=true; } else bounds.Encapsulate(corner);
+                }
+            }
+            return localBounds[index]=bounds;
         }
         /// <summary>World bounds from the meshes themselves, valid even while a tool is hidden.</summary>
         Bounds SceneBounds(int index)
@@ -502,16 +520,19 @@ namespace CircuiTrain.Training
                 Quaternion.Slerp(meterTransform.rotation,meterTarget.Item2,1-Mathf.Exp(-10*Time.unscaledDeltaTime)));
             if(SelectedTool<0 || SelectedTool==(int)BoardTool.Meter || CinematicOwned) { heldOffset=Vector3.zero; return; }
             // An outlet's screws are small: the hand tools are shown smaller there so the work stays in view.
-            tools[SelectedTool].transform.localScale=toolScale[SelectedTool]*(OnHouse ? HeldScale*.55f:HeldScale);
+            tools[SelectedTool].transform.localScale=toolScale[SelectedTool]*(OnHouse ? HeldScale*(Inspecting!=null ? .42f:.55f):HeldScale);
             // Tools work in the frame of the point they are on: flat on the lamp board, sideways on an outlet's side screw.
             var workPoint=gesture!=Gesture.None ? gesturePoint:HoveredPoint;
-            var frame=workPoint!=null ? Fixture.WorkFrame(workPoint.Value):OnHouse ? Quaternion.LookRotation(Vector3.up,house.WorkWall.up):Board.transform.rotation;
+            bool mounting=OnHouse && gesture==Gesture.Mount;
+            var frame=mounting ? house.WorkWall.rotation:workPoint!=null ? Fixture.WorkFrame(workPoint.Value):OnHouse ? Quaternion.LookRotation(Vector3.up,house.WorkWall.up):Board.transform.rotation;
             // Between actions the tool waits just beside the target, so the screw and the wire end
-            // stay in view; it moves onto them when the hand grips.
-            var ready=gesture!=Gesture.None ? Vector3.zero:new Vector3(.045f,0,-.032f);
+            // stay in view; it moves onto them when the hand grips. On an outlet it waits out along
+            // the screw's own axis, never across the receptacle.
+            // In a close look the camera is right at the screw, so the tool waits just off its head to stay in the picture.
+            var ready=gesture!=Gesture.None ? Vector3.zero:OnHouse ? (Inspecting!=null ? new Vector3(0,.008f,-.004f):new Vector3(0,.03f,-.012f)):new Vector3(.045f,0,-.032f);
             if(gesture==Gesture.Unhook) ready=new Vector3(0,0,-.018f*gestureValue);
             heldOffset=Vector3.Lerp(heldOffset,ready,1-Mathf.Exp(-14*Time.unscaledDeltaTime));
-            Vector3 at=(HoveredPoint!=null ? ToolContact(HoveredPoint.Value):PointerOnBoard())+frame*heldOffset;
+            Vector3 at=(mounting ? houseFixture.MountScrew(mountOutlet):HoveredPoint!=null ? ToolContact(HoveredPoint.Value):PointerOnBoard())+frame*heldOffset;
             var up=frame*Vector3.up;
             float lift=gesture!=Gesture.None ? 0:.02f;
             // Held tools reach in from the right with the handle raised, so only the working
@@ -519,7 +540,11 @@ namespace CircuiTrain.Training
             var reach=Quaternion.Euler(0,0,16)*Quaternion.Euler(0,-90,0);
             if(SelectedTool==(int)BoardTool.Screwdriver) {
                 float turn=gesture==Gesture.Turn || gesture==Gesture.Mount ? gestureValue:0;
-                PoseHeld(0,frame*Quaternion.Euler(0,180+turn,0),frame*Quaternion.Euler(16,0,-26)*Quaternion.Inverse(frame),at+up*(lift+.002f),true);
+                // On the outlet the handle leans out toward the player, so it can never pass into the receptacle or the wall.
+                // In a close look the handle swings down and aside, so the screw head stays in sight.
+                var tilt=OnHouse ? Quaternion.FromToRotation(up,(up+(view.transform.position-at).normalized*.30f+view.transform.right*.55f-view.transform.up*.45f).normalized)
+                    :frame*Quaternion.Euler(16,0,-26)*Quaternion.Inverse(frame);
+                PoseHeld(0,frame*Quaternion.Euler(0,180+turn,0),tilt,at+up*(lift+.002f),true);
             } else if(SelectedTool==(int)BoardTool.Pliers) {
                 jaws[2]?.SetGrip(gesture==Gesture.Hook || gesture==Gesture.Unhook || Carried!=null ? .9f:.15f);
                 PoseHeld(2,frame*Quaternion.Euler(-90,180,0),frame*reach*Quaternion.Inverse(frame),at+up*(lift+.004f),false);
@@ -534,10 +559,11 @@ namespace CircuiTrain.Training
         {
             var t=tools[index].transform;
             t.rotation=basePose;
-            Vector3 tip;
-            if(jaws[index]!=null) tip=jaws[index].Tip.position;
-            else { var b=BoundsOf(index); tip=upright ? new Vector3(b.center.x,b.min.y,b.center.z):new Vector3(b.center.x,b.center.y,b.max.z); }
-            var localTip=t.InverseTransformPoint(tip);
+            // The working tip in the tool's own frame: on a wall the tool lies sideways, so the lowest
+            // point in the world would be its side, not its tip.
+            Vector3 localTip;
+            if(jaws[index]!=null) localTip=t.InverseTransformPoint(jaws[index].Tip.position);
+            else { var b=LocalBounds(index); localTip=upright ? new Vector3(b.center.x,b.min.y,b.center.z):new Vector3(b.center.x,b.center.y,b.max.z); }
             t.rotation=tilt*basePose;
             t.position+=contact-t.TransformPoint(localTip);
         }
@@ -553,7 +579,8 @@ namespace CircuiTrain.Training
                 // In the house the meter is held in the other hand, just below and left of the view,
                 // its face to the player; the close-up on screen shows it, the leads rise into view.
                 var eye=view.transform;
-                return (eye.position+eye.forward*.32f-eye.right*.31f-eye.up*.25f,Quaternion.LookRotation(eye.up,-eye.forward));
+                // Held low, below the picture: its leads rise into view from the bottom at a natural size.
+                return (eye.position+eye.forward*.45f-eye.right*.18f-eye.up*.42f,Quaternion.LookRotation(eye.up,-eye.forward));
             }
             // Set down right beside the device being worked on, display toward the viewer.
             // It stays beside the terminals its probes are on, not wherever the camera went.

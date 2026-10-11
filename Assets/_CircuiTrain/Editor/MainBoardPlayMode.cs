@@ -392,7 +392,20 @@ namespace CircuiTrain.EditorTools
         /// <summary>Ohmar's introduction runs into his demonstration; a picture is taken part-way through it.</summary>
         static IEnumerator WatchBasics(IHubTrainingSession session,string shot,float shotAt)
         {
-            for(float until=Time.unscaledTime+12;Time.unscaledTime<until && session.Stage==TrainingStage.BasicsTeaching;) yield return null;
+            // The meter's WHYs are read beat by beat: Next, then Show me.
+            var room=UnityEngine.Object.FindAnyObjectByType<MainWorkshopExperience>();
+            int beats=0; bool coveredProbes=false;
+            for(float until=Time.unscaledTime+40;Time.unscaledTime<until && session.Stage==TrainingStage.BasicsTeaching;) {
+                var next=FindButton(room,"Next") ?? FindButton(room,"Show me");
+                if(next!=null) {
+                    if(room.DialogueLine.Contains("COM")) coveredProbes=true;
+                    if(beats==1) Check(UnityEngine.Object.FindAnyObjectByType<MainBoardStation>().MeterInsetVisible,"While the dial is explained, the meter is shown big on screen");
+                    if(beats==1 || beats==3) { var s=Shot(beats==1 ? "02f-m1-meter-why-dial":"02g-m1-meter-why-probes"); while(s.MoveNext()) yield return null; }
+                    beats++; next.onClick.Invoke();
+                    var w=Seconds(1.1f); while(w.MoveNext()) yield return null;
+                } else yield return null;
+            }
+            if(session.BasicsLesson.Lesson==3) Check(beats==4 && coveredProbes,"Before the meter is shown: why we measure, V~, Ω and OFF, and why black goes in COM and red in VΩ ("+beats+" beats)");
             string tool=BoardBasicsProgress.Names[Mathf.Clamp(session.BasicsLesson.Lesson,0,3)].ToLowerInvariant();
             Check(session.Stage==TrainingStage.BasicsDemonstration,"Ohmar demonstrates the "+tool+" on his own end");
             float start=Time.unscaledTime; bool taken=false;
@@ -492,6 +505,8 @@ namespace CircuiTrain.EditorTools
         // ---------------------------------------------------------------- walkthrough
         static IEnumerator Exercise()
         {
+            // Automated runs keep accounts on this device: nothing reaches the class's Supabase project.
+            CloudSettings.LocalOnly=true;
             var provider=UnityEngine.Object.FindAnyObjectByType<ProductionTrainingProvider>();
             Check(provider!=null && string.IsNullOrEmpty(provider.StartupError),"Main's durable training provider started");
             var session=provider.Training;

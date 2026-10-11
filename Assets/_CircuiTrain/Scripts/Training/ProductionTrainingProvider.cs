@@ -31,6 +31,36 @@ namespace CircuiTrain.Training
             training.SelectProfile(account.learnerId); repository.LogoutInstructor(); Account=account;
             return true;
         }
+
+        // ---------------------------------------------------------------- Supabase
+        CloudSync cloud;
+        public CloudSync Cloud => cloud;
+        public bool CloudAccounts => cloud!=null && !CloudSettings.LocalOnly;
+        public async void LoginCloud(string email,string password,Action<bool,string> done)
+        {
+            try {
+                var (result,first,last)=await cloud.SignIn(email,password);
+                switch(result) {
+                    case CloudSignIn.SignedIn:
+                        // The device keeps its own copy of the account, so this student can sign in offline next time.
+                        repository.UpsertCloudAccount(first,last,email,password);
+                        if(!LoginAccount(email,password)) { done(false,"Signed in, but this device could not open your progress."); return; }
+                        cloud.Bind(Account.learnerId);
+                        done(true,"Access granted. Welcome back, "+Account.first+".");
+                        return;
+                    case CloudSignIn.WrongPassword: done(false,"Incorrect email or password."); return;
+                    case CloudSignIn.NotAStudent: done(false,"This account is not on a class list. Ask your teacher."); return;
+                    default:
+                        // No connection: a student who signed in here before can keep playing; results upload later.
+                        if(repository.AccountExists(email) && LoginAccount(email,password)) {
+                            cloud.ResumeOffline(Account.learnerId);
+                            done(true,"Offline. Signed in on this device; your results will upload when you are back online.");
+                        } else done(false,result==CloudSignIn.Offline ? "Can't reach the server. Connect to the internet to sign in for the first time."
+                            :"Sign-in failed. Try again in a moment.");
+                        return;
+                }
+            } catch(Exception ex) { Debug.LogException(ex); done(false,"Sign-in failed: "+ex.Message); }
+        }
         void Awake()
         {
             try {
@@ -47,6 +77,8 @@ namespace CircuiTrain.Training
                     BossId=g.Last().bossId,BossDisplayName=g.Last().bossName,MissionIds=g.Select(m=>m.id).ToArray()}).ToArray();
                 training.Finished+=OnFinished;
                 training.Changed+=ProgressChanged;
+                var settings=CloudSettings.Load();
+                if(settings!=null) { cloud=gameObject.AddComponent<CloudSync>(); cloud.Initialize(repository,training,settings); }
             } catch(Exception ex) { StartupError="Training storage could not start. No progress was reset. "+ex.Message; Debug.LogException(ex); }
         }
         void Update() { training?.Tick(Time.unscaledDeltaTime); }
@@ -57,8 +89,9 @@ namespace CircuiTrain.Training
             if(training!=null) { training.Finished-=OnFinished; training.Changed-=ProgressChanged; training.SaveCheckpoint(); }
             repository?.Dispose();
         }
-        void ProgressChanged() => OnProgressChanged?.Invoke();
-        void OnFinished(AttemptRecord a) { OnProgressChanged?.Invoke(); OnSessionEnded?.Invoke(Result); }
+        // Every change may be a new result or tutorial step for the class's records.
+        void ProgressChanged() { OnProgressChanged?.Invoke(); if(cloud!=null && cloud.SignedIn) cloud.Kick(); }
+        void OnFinished(AttemptRecord a) { OnProgressChanged?.Invoke(); OnSessionEnded?.Invoke(Result); if(cloud!=null && cloud.SignedIn) cloud.Kick(); }
         public LocalProfile[] Profiles()=>repository.Profiles();
         public LocalProfile CreateLearner(string alias)=>repository.CreateLearner(alias);
         public AttemptRecord[] History()=>training?.LearnerId==null ? Array.Empty<AttemptRecord>() : repository.History(training.LearnerId);

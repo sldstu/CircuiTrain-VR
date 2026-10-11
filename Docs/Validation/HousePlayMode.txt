@@ -1,4 +1,4 @@
-Started 2026-10-11T08:57:16.9585908Z
+Started 2026-10-11T17:46:58.9521842Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Location 2 is locked for a new learner
@@ -15,23 +15,39 @@ PASS Then the guide, not a character, sets the lesson
 PASS Start: first make it safe
 LOG Guide: House breaker OFF first. Never work on a live outlet.
 PASS Clicking the house breaker switches the sala outlets OFF
-PASS The guide asks to prove the wires dead: Prove it dead. Meter on V~, probe the white neutral wire and the red line wire. 0 V means safe.
-Pick up the meter (2).
-LOG ProveDead:ANeutral-ALine reads 0.0 (AcVolts)
-PASS The meter reads 0.0 V between the neutral and line wires: dead
-PASS Isolated: the ground is demonstrated
-PASS Her ground is on the green screw; the learner's turn
+PASS The old outlet starts in its box, with old copper inside
+PASS The guide asks to prove it dead through the outlet's slots
+PASS and says why: only the meter shows the power is really gone
+LOG Pointer: BLACK PROBE · N | Black probe on the N (wide slot, silver screw). Black goes in COM, the reference side: on neutral or ground, never on line.
+PASS A big black-probe arrow points where the black probe goes
+PASS and the line says why black: it goes in COM, the reference
+LOG ProveDead:AN-AL reads 0.0 (AcVolts)
+PASS The meter reads 0.0 V across the slots: dead
+PASS Next: unscrew the outlet and pull it out of its box
+PASS Before the screwdriver is picked up, an arrow already shows the plate screw to undo
+PASS With the screwdriver: put it on the top plate screw and circle counter-clockwise
+PASS Circling the top plate screw counter-clockwise takes the old outlet out of its box
+PASS The old outlet is out of its box
+PASS Isolated and out: the ground is demonstrated
+PASS The ground is fresh and on the green screw; the learner's turn
+PASS Clicking the brass screw with no tool takes a close look
+PASS Picking up the screwdriver keeps the close look open
+LOG Gesture repeated: In the close look, circling counter-clockwise loosens the brass screw
+PASS In the close look, circling counter-clockwise loosens the brass screw
+PASS The old red wire is off, its copper to be stripped fresh
 PASS Dragging the stripper strips the red line wire
 LOG Confirmation: ✓ Stripped 2.2 cm
 PASS Clicking the red wire with the pliers picks it up
+LOG Hook start: AL at (870.45, 715.11) hovered AL zone OutletALine
 LOG Gesture repeated: Circling the brass screw hooks the red wire onto it
 PASS Circling the brass screw hooks the red wire onto it
 PASS Hooked clockwise
 PASS Circling the brass screw with the screwdriver tightens it
 PASS Red line on brass, tight and clean
 LOG TestCircuit:AN-AL reads OL (Ohms)
+PASS Circling the top screw clockwise fits outlet A in its box
 LOG CheckOutlet:AN-AL reads 230 (AcVolts)
-LOG Meter view: outlet (0.52, 0.34, 0.45) (0.65, 0.34, 0.45) (0.52, 0.74, 0.43) (0.66, 0.74, 0.43)
+LOG Meter view: outlet (0.50, 0.34, 0.45) (0.63, 0.34, 0.45) (0.50, 0.74, 0.43) (0.64, 0.74, 0.43)
 PASS Checking live, the whole outlet is in view, clear of the dialogue
 PASS The multimeter is shown close up on screen while it is in use
 PASS The meter itself is held out of the picture, so it never covers the outlet
@@ -48,12 +64,14 @@ PASS Next mission: the sala outlet
 PASS The homeowner speaks first
 PASS Then the guide sets the solo job
 PASS The solo job starts, no help
-LOG Overview: outlet at (0.55, 0.25, 2.12), breaker at (0.34, 0.83, 1.85), camera (14.19, 1.69, 1.74) field 52
+LOG Overview: outlet at (0.55, 0.26, 2.15), breaker at (0.33, 0.83, 1.79), camera (14.19, 1.69, 1.80) field 52
 PASS The job overview shows the outlet and the panel's breaker clear of the HUD
 PASS Not in use, the meter is put away, not left lying on the floor
-LOG ProveDead:ANeutral-ALine reads 0.0 (AcVolts)
+LOG ProveDead:AN-AL reads 0.0 (AcVolts)
+PASS Circling the top plate screw counter-clockwise takes outlet A out
 PASS The white wire lands on the brass screw: the board accepts any screw
 LOG TestCircuit:AN-AL reads OL (Ohms)
+PASS Circling the top screw clockwise fits outlet A in its box
 LOG CheckOutlet:AN-AL reads 230 (AcVolts)
 LOG CheckOutlet:AG-AL reads 230 (AcVolts)
 LOG CheckOutlet:AG-AN reads 0.0 (AcVolts)
@@ -79,7 +97,10 @@ PASS Revvy's house starts live: first, the breaker
 PASS Taking the outlet out before proving it dead costs HP
 PASS Revvy laughs at the mistake
 LOG ProveDead:AN-AL reads 0.0 (AcVolts)
+PASS Circling the top plate screw counter-clockwise takes outlet B out
 LOG TestCircuit:AN-AL reads OL (Ohms)
+PASS Circling the top screw clockwise fits outlet A in its box
+PASS Circling the top screw clockwise fits outlet B in its box
 LOG CheckOutlet:AN-AL reads 230 (AcVolts)
 LOG CheckOutlet:AG-AL reads 230 (AcVolts)
 LOG CheckOutlet:AG-AN reads 0.0 (AcVolts)
@@ -95,4 +116,4 @@ PASS He vanishes: REVVY DEFEATED
 LOG Revvy result: card=True headline=REVVY DEFEATED inRoom=False gone=True stage=Result
 PASS The result card says REVVY DEFEATED
 PASS He stays gone after his defeat
-PASSED 2026-10-11T08:58:56.8162792Z
+PASSED 2026-10-11T17:49:04.6036411Z

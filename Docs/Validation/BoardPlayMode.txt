@@ -1,4 +1,4 @@
-Started 2026-10-11T08:59:27.3906208Z
+Started 2026-10-11T17:49:20.1102951Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Main runs the wiring-board campaign
@@ -33,6 +33,8 @@ PASS Pushing the stick right moves the highlight to the next screw
 PASS Pushing it left moves it back
 PASS Controller: holding A and circling the stick clockwise tightens the screw
 PASS The learner's screw is tight
+PASS While the dial is explained, the meter is shown big on screen
+PASS Before the meter is shown: why we measure, V~, Ω and OFF, and why black goes in COM and red in VΩ (4 beats)
 PASS Ohmar demonstrates the multimeter on his own end
 PASS Then it is the learner's turn with the multimeter
 PASS Controller: Y picks up the first tool in the rack
@@ -214,5 +216,5 @@ PASS Location 1 shows as cleared and Location 2 as open
 PASS Four scored attempts saved: 60, 100, game over, 100
 LOG Scores: HUB-MADAME-01=60 Passed, HUB-MADAME-01=100 Passed, HUB-MADAME-02=20 Failed, HUB-MADAME-02=100 Passed
 PASS Instructor import replays and accepts every board attempt and lesson
-LOG Retained internal learner: BOARD-SMOKE-20261011-085936
-PASSED 2026-10-11T09:03:10.2712066Z
+LOG Retained internal learner: BOARD-SMOKE-20261011-174930
+PASSED 2026-10-11T17:53:03.5102565Z

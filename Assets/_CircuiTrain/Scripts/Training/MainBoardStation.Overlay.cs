@@ -105,7 +105,11 @@ namespace CircuiTrain.Training
                     if(SelectedTool==(int)BoardTool.Meter) {
                         if(!padMode && (Hit(cursor,Meter.transform,0) || OverMeterInset(cursor))) text="Click: turn the dial";
                         else { text=(padMode ? "✕: ":"")+(nextProbeRed ? "Red probe":"Black probe"); probe=true; }
-                    } else if(SelectedTool>=0 && HoveredPoint!=null) text=padMode ? PadToolTip((BoardTool)SelectedTool,HoveredPoint.Value):ToolTip((BoardTool)SelectedTool,HoveredPoint.Value);
+                    } else if(SelectedTool>=0) {
+                        // Over an outlet's mounting screw the screwdriver takes it out or fits it, as the click does.
+                        text=padMode ? "":HouseMountTip(cursor);
+                        if(text.Length==0 && HoveredPoint!=null) text=padMode ? PadToolTip((BoardTool)SelectedTool,HoveredPoint.Value):ToolTip((BoardTool)SelectedTool,HoveredPoint.Value);
+                    }
                 }
             }
             bool showReadout=text.Length>0;

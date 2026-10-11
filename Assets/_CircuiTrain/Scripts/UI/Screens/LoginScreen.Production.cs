@@ -20,7 +20,10 @@ namespace CircuiTrain.UI.Screens
             bool ready=string.IsNullOrEmpty(provider.StartupError);
             loginSubmit.interactable=ready; registerSubmit.interactable=ready;
             loginIdField?.SetValue(PlayerPrefs.GetString(LastUsernameKey,profile?.username ?? ""));
-            ShowView(register:ready && !provider.HasAccounts && profile==null);
+            // With class accounts the teacher creates every login in the dashboard: no registering here.
+            bool cloud=provider.CloudAccounts;
+            if(toRegisterLink!=null) toRegisterLink.gameObject.SetActive(!cloud);
+            ShowView(register:!cloud && ready && !provider.HasAccounts && profile==null);
             if(!ready) Report(loginStatus,false,provider.StartupError);
             if(instructorLink==null) {
                 instructorLink=Instantiate(toRegisterLink,stage,false); instructorLink.name="InstructorAccess";
@@ -41,6 +44,7 @@ namespace CircuiTrain.UI.Screens
             try {
                 if(!string.IsNullOrEmpty(provider.StartupError)) throw new InvalidOperationException(provider.StartupError);
                 string identity=Value(loginIdField),password=Raw(loginPasswordField);
+                if(provider.CloudAccounts) { LoginWithClass(identity,password); return; }
                 // Preserve the pre-adapter local account. Migration requires its original password;
                 // matching a training alias or generated code can never claim a learner record.
                 var legacy=PlayerProfileStore.Load();
@@ -56,6 +60,25 @@ namespace CircuiTrain.UI.Screens
                 Report(loginStatus,true,"Access granted. Welcome back, "+provider.Account.first+".");
                 handoff=StartCoroutine(AfterDelay(Proceed));
             } catch(Exception ex) { Report(loginStatus,false,ex.Message); }
+        }
+        /// <summary>The account the teacher made in the dashboard: email and password, checked online.</summary>
+        void LoginWithClass(string email,string password)
+        {
+            if(string.IsNullOrEmpty(email) || !email.Contains("@")) { loginIdField?.SetError(true); Report(loginStatus,false,"Enter the email your teacher gave you."); return; }
+            if(string.IsNullOrEmpty(password)) { loginPasswordField?.SetError(true); Report(loginStatus,false,"Enter your password."); return; }
+            loginSubmit.interactable=false;
+            Report(loginStatus,true,"Signing in...");
+            Services.Training.LoginCloud(email,password,(ok,message)=> {
+                if(this==null) return;
+                loginSubmit.interactable=true;
+                if(!ok) {
+                    if(message.StartsWith("Incorrect")) loginPasswordField?.SetError(true);
+                    Report(loginStatus,false,message); return;
+                }
+                PlayerPrefs.SetString(LastUsernameKey,email.Trim().ToLowerInvariant()); PlayerPrefs.Save();
+                Report(loginStatus,true,message);
+                handoff=StartCoroutine(AfterDelay(Proceed));
+            });
         }
     }
 }
