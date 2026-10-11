@@ -26,12 +26,12 @@ namespace CircuiTrain.Training
             public DemoBeat(DemoKind kind,string cue,string controls,float seconds,ToolPracticeAction action=ToolPracticeAction.BeginControl,float x=0,float y=0)
             { Kind=kind; Cue=cue; Controls=controls; Seconds=seconds; Action=action; X=x; Y=y; }
         }
-        const string SelectControl="CHOOSE · arrows / D-pad / stick     CONFIRM · click / Enter / A";
+        const string SelectControl="CHOOSE · arrows / D-pad / stick     CONFIRM · click / Enter / ✕";
         const string MoveControl="MOVE · mouse / WASD / left stick";
-        const string ConfirmControl="CONFIRM · left click / Enter / A";
-        const string HoldControl="GRIP · hold right mouse / RT";
-        const string HeldMoveControl="KEEP GRIPPING · right mouse / RT     MOVE · mouse / WASD / stick";
-        const string HeldConfirmControl="KEEP GRIPPING · right mouse / RT     LOCK · left click / Enter / A";
+        const string ConfirmControl="CONFIRM · left click / Enter / ✕";
+        const string HoldControl="GRIP · hold right mouse / R2";
+        const string HeldMoveControl="KEEP GRIPPING · right mouse / R2     MOVE · mouse / WASD / stick";
+        const string HeldConfirmControl="KEEP GRIPPING · right mouse / R2     LOCK · left click / Enter / ✕";
         static readonly DemoBeat[][] DemoBeats={
             new[]{
                 new DemoBeat(DemoKind.Select,"Choose the screwdriver in the rack, then confirm.",SelectControl,2.2f),
@@ -41,18 +41,18 @@ namespace CircuiTrain.Training
                 new DemoBeat(DemoKind.Move,"That screw is tight. Move onto the next screw.",MoveControl,2,x:.65f),
                 new DemoBeat(DemoKind.Action,"Confirm to lock onto this screw.",ConfirmControl,1.6f,ToolPracticeAction.LockTarget),
                 new DemoBeat(DemoKind.Turn,"Repeat the clockwise movement to tighten it.","TURN · arrows / rotate left stick clockwise",5.8f),
-                new DemoBeat(DemoKind.Outcome,LessonOutcome[0],"CANCEL TOOL ANYTIME · Esc / B",2)
+                new DemoBeat(DemoKind.Outcome,LessonOutcome[0],"CANCEL TOOL ANYTIME · Esc / ○",2)
             },
             new[]{
                 new DemoBeat(DemoKind.Select,"Choose the multimeter in the rack, then confirm.",SelectControl,2.2f),
-                new DemoBeat(DemoKind.Action,"Choose Black clip, then confirm.","CHOOSE · arrows / D-pad     CONFIRM · click / Enter / A",1.8f,ToolPracticeAction.ChooseBlackClip),
+                new DemoBeat(DemoKind.Action,"Choose Black clip, then confirm.","CHOOSE · arrows / D-pad     CONFIRM · click / Enter / ✕",1.8f,ToolPracticeAction.ChooseBlackClip),
                 new DemoBeat(DemoKind.Move,"Move the black clip onto the black contact.",MoveControl,2),
                 new DemoBeat(DemoKind.Action,"Confirm to attach the black clip.",ConfirmControl,1.6f,ToolPracticeAction.AttachClip),
-                new DemoBeat(DemoKind.Action,"Choose Red clip, then confirm.","CHOOSE · arrows / D-pad     CONFIRM · click / Enter / A",1.8f,ToolPracticeAction.ChooseRedClip),
+                new DemoBeat(DemoKind.Action,"Choose Red clip, then confirm.","CHOOSE · arrows / D-pad     CONFIRM · click / Enter / ✕",1.8f,ToolPracticeAction.ChooseRedClip),
                 new DemoBeat(DemoKind.Move,"Move the red clip onto the red contact.",MoveControl,2,x:.65f),
                 new DemoBeat(DemoKind.Action,"Confirm to attach the red clip.",ConfirmControl,1.6f,ToolPracticeAction.AttachClip),
-                new DemoBeat(DemoKind.Action,"Choose Meter and confirm to check both contacts.","CHOOSE METER · arrows / D-pad     ACTIVATE · click / Enter / A",2,ToolPracticeAction.ActivateMeter),
-                new DemoBeat(DemoKind.Outcome,LessonOutcome[1],"EXIT · choose Exit + confirm, or Esc / B · removes both clips",2)
+                new DemoBeat(DemoKind.Action,"Choose Meter and confirm to check both contacts.","CHOOSE METER · arrows / D-pad     ACTIVATE · click / Enter / ✕",2,ToolPracticeAction.ActivateMeter),
+                new DemoBeat(DemoKind.Outcome,LessonOutcome[1],"EXIT · choose Exit + confirm, or Esc / ○ · removes both clips",2)
             },
             new[]{
                 new DemoBeat(DemoKind.Select,"Choose the pliers in the rack, then confirm.",SelectControl,2.2f),
@@ -60,8 +60,8 @@ namespace CircuiTrain.Training
                 new DemoBeat(DemoKind.Action,"Hold grip to close the jaws around the wire.",HoldControl,1.8f,ToolPracticeAction.GripHold),
                 new DemoBeat(DemoKind.Move,"Keep gripping and carry the wire to the highlighted clamp.",HeldMoveControl,2.4f,x:.65f),
                 new DemoBeat(DemoKind.Action,"Still gripping, confirm to lock the wire into the clamp.",HeldConfirmControl,1.8f,ToolPracticeAction.LockTarget),
-                new DemoBeat(DemoKind.Action,"Now release grip. The wire stays seated.","RELEASE · let go of right mouse / RT",1.6f,ToolPracticeAction.GripRelease),
-                new DemoBeat(DemoKind.Outcome,LessonOutcome[2],"CANCEL TOOL ANYTIME · Esc / B",2)
+                new DemoBeat(DemoKind.Action,"Now release grip. The wire stays seated.","RELEASE · let go of right mouse / R2",1.6f,ToolPracticeAction.GripRelease),
+                new DemoBeat(DemoKind.Outcome,LessonOutcome[2],"CANCEL TOOL ANYTIME · Esc / ○",2)
             },
             new[]{
                 new DemoBeat(DemoKind.Select,"Choose the wire stripper in the rack, then confirm.",SelectControl,2.2f),
@@ -69,8 +69,8 @@ namespace CircuiTrain.Training
                 new DemoBeat(DemoKind.Action,"Hold grip to close the jaws on the insulation.",HoldControl,1.8f,ToolPracticeAction.GripHold),
                 new DemoBeat(DemoKind.Move,"Keep gripping and pull along the blue arrow.",HeldMoveControl,2.4f,y:.4f),
                 new DemoBeat(DemoKind.Action,"Still gripping, confirm the completed pull.",HeldConfirmControl,1.8f,ToolPracticeAction.LockTarget),
-                new DemoBeat(DemoKind.Action,"Release grip to leave the copper exposed.","RELEASE · let go of right mouse / RT",1.6f,ToolPracticeAction.GripRelease),
-                new DemoBeat(DemoKind.Outcome,LessonOutcome[3],"CANCEL TOOL ANYTIME · Esc / B",2)
+                new DemoBeat(DemoKind.Action,"Release grip to leave the copper exposed.","RELEASE · let go of right mouse / R2",1.6f,ToolPracticeAction.GripRelease),
+                new DemoBeat(DemoKind.Outcome,LessonOutcome[3],"CANCEL TOOL ANYTIME · Esc / ○",2)
             }
         };
         DemoBeat[] demoBeats;

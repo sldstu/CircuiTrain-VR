@@ -94,7 +94,7 @@ namespace CircuiTrain.Training
         {
             var definition=catalog?.missions.FirstOrDefault(m=>m.id==id);
             if(definition==null || !definition.implemented) return MissionLockState.Locked;
-            if(BoardAssessment.IsLocationOne(id) && training?.LearnerId!=null && training.BoardMissionCleared(id)) return MissionLockState.Completed;
+            if(BoardAssessment.IsBoardCampaign(id) && training?.LearnerId!=null && training.BoardMissionCleared(id)) return MissionLockState.Completed;
             if(id==LocationOneAssessment.IntroMissionId && training?.LearnerId!=null && repository.CurrentLocationIntroductionComplete(training.LearnerId))
                 return MissionLockState.Completed;
             if(id==LocationOneAssessment.FirstMissionId && training?.LearnerId!=null && repository.FirstLampComplete(training.LearnerId))
@@ -109,7 +109,7 @@ namespace CircuiTrain.Training
             if(training?.Learner==null) return "Select a learner profile.";
             // A mission opens only once the one before it is cleared: lessons completed, scored missions passed (60+).
             var previous=catalog.missions.FirstOrDefault(m=>m.nextMission==id);
-            if(previous!=null && BoardAssessment.IsLocationOne(previous.id) && !training.BoardMissionCleared(previous.id))
+            if(previous!=null && BoardAssessment.IsBoardCampaign(previous.id) && !training.BoardMissionCleared(previous.id))
                 return previous.scored ? "Pass "+previous.title+" first (60 or more).":"Finish "+previous.title+" first.";
             if(id==LocationOneAssessment.IntroMissionId && !repository.FirstLampComplete(training.LearnerId)) return "Finish Workshop lamp first.";
             if(id==ShortCircuitAssessment.MissionId && !repository.CurrentLocationIntroductionComplete(training.LearnerId)) return "Finish Tools and circuit basics first.";
@@ -125,11 +125,11 @@ namespace CircuiTrain.Training
         public float ElapsedSeconds=>training?.Snapshot?.activeSeconds ?? training?.Result?.activeSeconds ?? 0;
         public float TimeLimitSeconds=>0;
         public CircuitState CircuitState=>CircuitState.PowerOff;
-        public int HazardIncidentCount=>training?.IsBoardBoss==true ? training.BoardState.Mistakes.Count:training?.IsShortCircuitMission==true ? training.ShortState.SafetyViolations+training.ShortState.FaultsCreated:training?.Result?.failedGates.Length ?? 0;
+        public int HazardIncidentCount=>training?.IsScoredBoard==true ? training.BoardState.Mistakes.Count:training?.IsShortCircuitMission==true ? training.ShortState.SafetyViolations+training.ShortState.FaultsCreated:training?.Result?.failedGates.Length ?? 0;
         public ViolationInfo ActiveViolation=>null;
-        public float ElectricalIntegrity01=>training?.IsBoardBoss==true ? training.BoardState.HP01:training?.IsShortCircuitMission==true ? 1-training.ShortState.BossHealth01:1;
-        public float BossHealth01=>training?.IsBoardBoss==true ? training.BoardState.BossHealth01:training?.IsShortCircuitMission==true ? training.ShortState.BossHealth01:0;
-        public string BossDisplayName=>training?.IsBoardBoss==true || training?.IsShortCircuitMission==true ? "Madame Short":null;
+        public float ElectricalIntegrity01=>training?.IsScoredBoard==true ? training.BoardState.HP01:training?.IsShortCircuitMission==true ? 1-training.ShortState.BossHealth01:1;
+        public float BossHealth01=>training?.IsScoredBoard==true ? training.BoardState.BossHealth01:training?.IsShortCircuitMission==true ? training.ShortState.BossHealth01:0;
+        public string BossDisplayName=>training?.IsScoredBoard==true ? BoardAssessment.BossName(training.MissionId):training?.IsShortCircuitMission==true ? "Madame Short":null;
         public IReadOnlyList<ObjectiveStatus> Objectives {
             get {
                 if(training?.IsBoardMission==true || training?.IsBasicsMission==true) {
@@ -140,6 +140,9 @@ namespace CircuiTrain.Training
                     else if(training.IsConnectMission) {
                         var lesson=training.BoardLesson;
                         complete=new[]{lesson.SymbolsDone,lesson.Build.Complete,lesson.Demonstrated,lesson.Complete};
+                    } else if(training.IsResidentialIntro) {
+                        var lesson=training.OutletLesson;
+                        complete=new[]{lesson.Build.EverIsolated,lesson.GroundShown,lesson.Build.Complete,lesson.Complete};
                     } else {
                         var state=training.BoardState; var milestones=state.Milestones;
                         complete=new[]{state.EverIsolated,milestones.Length>1 && milestones[milestones.Length-2],state.Complete};
@@ -180,7 +183,7 @@ namespace CircuiTrain.Training
         public int SelectedToolIndex=>training?.SelectedTool ?? -1;
         public MissionResultInfo Result {
             get { var a=training?.Result; if(a==null) return null;
-                if(BoardAssessment.IsBoss(a.missionId) && a.contentVersion==BoardAssessment.Version(a.missionId)) {
+                if(BoardAssessment.IsScored(a.missionId) && a.contentVersion==BoardAssessment.Version(a.missionId)) {
                     var board=BoardAssessment.State(a.missionId,a.events); var milestones=board.Milestones;
                     return new MissionResultInfo {MissionId=a.missionId,Rating=a.outcome==AttemptOutcome.Passed ? CompetencyRating.Competent:CompetencyRating.NotYetCompetent,
                         Reason=a.IsValid ? a.outcome+" · "+a.score.ToString("0.#")+" / 100":"Invalid technical interruption · not scored",StarsEarned=Stars(a),XpEarned=0,

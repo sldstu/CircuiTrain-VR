@@ -78,14 +78,14 @@ namespace CircuiTrain.Training
             float scale=Mathf.Max(.01f,overlay.scaleFactor);
 
             // The ring follows the hand round the screw and fills as the hook or turn goes on.
-            bool circling=live && (gesture==Gesture.Hook || gesture==Gesture.Turn || gesture==Gesture.Unhook);
+            bool circling=live && (gesture==Gesture.Hook || gesture==Gesture.Turn || gesture==Gesture.Unhook || gesture==Gesture.Mount);
             if(circling) {
-                Vector2 centre=TerminalScreen(gesturePoint);
+                Vector2 centre=view.WorldToScreenPoint(GestureCentre);
                 float radius=Mathf.Clamp((cursor-centre).magnitude/scale,46,150);
                 ringRadius=ringRadius<=0 ? radius:Mathf.Lerp(ringRadius,radius,1-Mathf.Exp(-10*Time.unscaledDeltaTime));
                 ringRoot.sizeDelta=Vector2.one*(ringRadius*2+16);
                 Place(ringRoot,centre,Vector2.zero,false);
-                bool tight=gesture==Gesture.Turn && state.Board.Tight(gesturePoint);
+                bool tight=gesture==Gesture.Turn && state.Board.Tight(gesturePoint) || gesture==Gesture.Mount && state.Board.Fitted(mountOutlet);
                 GestureProgress=Mathf.Clamp01(gesture==Gesture.Unhook ? gestureValue:gesture==Gesture.Hook ? Mathf.Abs(gestureValue)/HookDegrees:tight ? -gestureValue/TurnDegrees:gestureValue/TurnDegrees);
                 ringFill.fillAmount=GestureProgress;
                 ringFill.fillClockwise=gesture==Gesture.Hook ? gestureValue>=0:!tight;
@@ -103,8 +103,8 @@ namespace CircuiTrain.Training
                     else if(coach && recorded>=WiringBoard.MinimumStripPull) { text+="  ✓"; tone=Tone.Good; }
                 } else if(gesture==Gesture.None && Interactive) {
                     if(SelectedTool==(int)BoardTool.Meter) {
-                        if(!padMode && Hit(cursor,Meter.transform,0)) text="Click: turn the dial";
-                        else { text=(padMode ? "A: ":"")+(nextProbeRed ? "Red probe":"Black probe"); probe=true; }
+                        if(!padMode && (Hit(cursor,Meter.transform,0) || OverMeterInset(cursor))) text="Click: turn the dial";
+                        else { text=(padMode ? "✕: ":"")+(nextProbeRed ? "Red probe":"Black probe"); probe=true; }
                     } else if(SelectedTool>=0 && HoveredPoint!=null) text=padMode ? PadToolTip((BoardTool)SelectedTool,HoveredPoint.Value):ToolTip((BoardTool)SelectedTool,HoveredPoint.Value);
                 }
             }
@@ -138,6 +138,7 @@ namespace CircuiTrain.Training
 
         string ToolTip(BoardTool tool,BoardPoint point)
         {
+            if(OnHouse) return HouseToolTip(tool,point,false);
             var board=state.Board; var end=board.End(point);
             switch(tool) {
                 case BoardTool.Stripper: return end.Seated ? "":"Drag to strip";

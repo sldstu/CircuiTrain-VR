@@ -9,7 +9,7 @@ namespace CircuiTrain.Training
     /// a one-way switch and a lamp holder joined by solid red, yellow and white runs. Geometry is
     /// static and rebuilt only when <see cref="Apply"/> receives a changed <see cref="WiringBoard"/>.
     /// </summary>
-    public sealed class WorkshopWiringBoard : MonoBehaviour
+    public sealed class WorkshopWiringBoard : MonoBehaviour, IBoardFixture
     {
         public const float BoardWidth=.92f, BoardDepth=.50f, BoardThickness=.018f;
         public const float PlateTop=.016f, WireRadius=.0028f, CopperRadius=.0012f, LoopRadius=.0086f;
@@ -66,6 +66,13 @@ namespace CircuiTrain.Training
         public Vector3 WireEndPosition(BoardPoint point) => transform.TransformPoint(endGrab[(int)point]);
         public Vector3 RestPosition(BoardPoint point) { var p=LocalPoint(point); return transform.TransformPoint(new Vector3(p.x,WireRadius,p.z-RestOffset)); }
         public Vector3 BreakerPosition => BreakerTarget.position;
+        // IBoardFixture: the lamp trainer lies flat, so every screw works straight up and wires are pulled toward the wall.
+        public Transform Root => transform;
+        public Vector3 WireDirection(BoardPoint point) => transform.TransformDirection(Vector3.forward);
+        public Quaternion WorkFrame(BoardPoint point) => transform.rotation;
+        public Vector3 ProbeApproach(BoardPoint point) => Vector3.up;
+        public Bounds SupportBounds => PlywoodBounds;
+        public void PreviewWrap(WiringBoard state,BoardPoint end,BoardPoint screw,float degrees) => PreviewWrap(state,end,degrees);
         public Vector3 SwitchPosition => SwitchTarget.position;
         public Vector3 BulbPosition => LampTarget.position;
 
@@ -230,7 +237,7 @@ namespace CircuiTrain.Training
             BuildStrays(strays[i].sharedMesh,strayRoutes);
         }
 
-        static List<List<Vector3>> Splay(Vector3 from,Vector3 direction,float length,float height)
+        internal static List<List<Vector3>> Splay(Vector3 from,Vector3 direction,float length,float height)
         {
             var result=new List<List<Vector3>>();
             for(int s=-1;s<=1;s++) {
@@ -255,7 +262,7 @@ namespace CircuiTrain.Training
             foreach(var m in temp) Kill(m);
         }
 
-        static void Arc(Vector3 centre,float radius,float height,float fromDegrees,float toDegrees,List<Vector3> output)
+        internal static void Arc(Vector3 centre,float radius,float height,float fromDegrees,float toDegrees,List<Vector3> output)
         {
             int steps=Mathf.Max(4,Mathf.CeilToInt(Mathf.Abs(toDegrees-fromDegrees)/12f));
             for(int s=1;s<=steps;s++) {
@@ -532,12 +539,12 @@ namespace CircuiTrain.Training
             part.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
             part.gameObject.AddComponent<MeshRenderer>().sharedMaterial=material; return part;
         }
-        static Mesh Geometry(string name,List<Vector3> vertices,List<int> indices)
+        internal static Mesh Geometry(string name,List<Vector3> vertices,List<int> indices)
         {
             var mesh=new Mesh {name=name}; mesh.SetVertices(vertices); mesh.SetTriangles(indices,0);
             mesh.RecalculateNormals(); mesh.RecalculateBounds(); return mesh;
         }
-        static Mesh Revolve(string name,float scale,params Vector2[] profile)
+        internal static Mesh Revolve(string name,float scale,params Vector2[] profile)
         {
             const int segments=40;
             var vertices=new List<Vector3>(); var indices=new List<int>();
@@ -551,7 +558,7 @@ namespace CircuiTrain.Training
             }
             return Geometry(name,vertices,indices);
         }
-        static Mesh SlottedHead(float scale)
+        internal static Mesh SlottedHead(float scale)
         {
             const int segments=24;
             const float halfSlot=.0012f;
@@ -580,7 +587,7 @@ namespace CircuiTrain.Training
             }
             return Geometry("Bevelled head with recessed straight slot",vertices,indices);
         }
-        static Mesh Thread(float scale)
+        internal static Mesh Thread(float scale)
         {
             const int steps=168,sides=5;
             var vertices=new List<Vector3>(); var indices=new List<int>();

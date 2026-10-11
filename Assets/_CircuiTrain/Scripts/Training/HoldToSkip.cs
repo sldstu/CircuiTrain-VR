@@ -71,7 +71,7 @@ namespace CircuiTrain.Training
             float dt = Mathf.Min(Time.unscaledDeltaTime, .1f);
             held = holding ? held + dt : Mathf.MoveTowards(held, 0, dt * 2f);
             ring.fillAmount = Mathf.Clamp01(held / HoldSeconds);
-            label.text = PadInput.Active ? "HOLD  A  TO SKIP  »" : "HOLD SPACE TO SKIP  »";
+            label.text = PadInput.Active ? "HOLD  ✕  TO SKIP  »" : "HOLD SPACE TO SKIP  »";
             if (clicked || held >= HoldSeconds)
             {
                 held = 0;

@@ -118,10 +118,16 @@ namespace CircuiTrain.Training
             bool passed = result.IsValid && result.outcome == AttemptOutcome.Passed;
             bool gameOver = result.failedGates.Any(g => g.id == "BOARD-HP");
             bool revenge = session.MissionId == BoardAssessment.RevengeMissionId;
+            bool houseJob = BoardAssessment.IsResidential(session.MissionId);
+            string boss = BoardAssessment.BossName(session.MissionId);
+            // The last mission of a location: its result points back to the map, where the next location opens.
+            bool lastOfLocation = revenge || session.MissionId == BoardAssessment.RevvyMissionId;
+            string nextMission = session.MissionId == BoardAssessment.MadameMissionId ? BoardAssessment.RevengeMissionId
+                : session.MissionId == BoardAssessment.ResSoloMissionId ? BoardAssessment.RevvyMissionId : null;
             var colour = passed ? GameUi.SuccessBright : gameOver ? GameUi.Danger : GameUi.Accent;
             NewCard(1200, 660, colour);
-            ResultsHeadline = passed ? "MADAME SHORT DEFEATED" : gameOver ? "GAME OVER" : result.IsValid ? "NOT YET" : "ATTEMPT INTERRUPTED";
-            CardText("Kicker", "LOCATION 1 · " + BoardMissionTitle, 16, GameUi.TextDim, 48, 36, 900, 24, FontStyle.Bold);
+            ResultsHeadline = passed ? (boss != null ? boss.ToUpperInvariant() + " DEFEATED" : "JOB DONE") : gameOver ? "GAME OVER" : result.IsValid ? "NOT YET" : "ATTEMPT INTERRUPTED";
+            CardText("Kicker", LocationLabel + BoardMissionTitle, 16, GameUi.TextDim, 48, 36, 900, 24, FontStyle.Bold);
             CardText("Title", ResultsHeadline, 50, colour, 48, 62, 1000, 64, FontStyle.Bold);
 
             var state = BoardAssessment.State(result.missionId, result.events);
@@ -148,15 +154,15 @@ namespace CircuiTrain.Training
             Tile("Time", Clock(result.activeSeconds), GameUi.Text, 450, 150);
             Tile("Mistakes", state.Mistakes.Count.ToString(), state.Mistakes.Count == 0 ? GameUi.SuccessBright : GameUi.Accent, 800, 150);
             Tile("HP lost", lost == 0 ? "0" : "−" + lost, lost == 0 ? GameUi.SuccessBright : GameUi.Danger, 450, 262);
-            Tile("Faults fixed", milestones.Count(m => m) + " / " + milestones.Length, GameUi.Text, 800, 262);
+            Tile(boss != null ? "Faults fixed" : "Steps done", milestones.Count(m => m) + " / " + milestones.Length, GameUi.Text, 800, 262);
 
             // What happened.
-            CardText("List heading", resultDisclosure == "evidence" ? "OHMAR'S NOTES" : "WHAT HAPPENED", 15, GameUi.Accent, 48, 400, 600, 22, FontStyle.Bold);
+            CardText("List heading", resultDisclosure == "evidence" ? (houseJob ? "JOB NOTES" : "OHMAR'S NOTES") : "WHAT HAPPENED", 15, GameUi.Accent, 48, 400, 600, 22, FontStyle.Bold);
             string[] lines;
             if (resultDisclosure == "evidence")
                 lines = result.feedback.Take(3).Select(c => c.headline + (string.IsNullOrEmpty(c.evidence) ? "" : " · " + c.evidence)).ToArray();
             else if (state.Mistakes.Count == 0)
-                lines = new[] { passed ? "✓  A clean run: every step safe and right first time." : "No mistakes, but the lamp is not safely lit yet." };
+                lines = new[] { passed ? "✓  A clean run: every step safe and right first time." : houseJob ? "No mistakes, but the outlets are not finished and checked yet." : "No mistakes, but the lamp is not safely lit yet." };
             else
                 lines = state.Mistakes.Take(3).Select(m => "−" + m.Cost + "   " + BoardMistake.Describe(m.Kind)).ToArray();
             for (int i = 0; i < lines.Length; i++)
@@ -167,16 +173,18 @@ namespace CircuiTrain.Training
             }
 
             if (passed && revenge) CardText("Next", "Location 1 complete. Location 2 is now open on the map.", 19, GameUi.SuccessBright, 48, 538, 1020, 30, FontStyle.Bold);
+            else if (passed && lastOfLocation) CardText("Next", "Location 2 complete. Location 3 opens on the map.", 19, GameUi.SuccessBright, 48, 538, 1020, 30, FontStyle.Bold);
+            else if (passed && nextMission == BoardAssessment.RevvyMissionId) CardText("Next", "Revvy is now open.", 19, GameUi.SuccessBright, 48, 538, 1020, 30, FontStyle.Bold);
             else if (passed) CardText("Next", "Madame Short's revenge is now open.", 19, GameUi.SuccessBright, 48, 538, 1020, 30, FontStyle.Bold);
             else if (result.IsValid) CardText("Next", "Pass this mission (60 or more) to open the next one.", 19, GameUi.TextDim, 48, 538, 1020, 30, FontStyle.Bold);
 
             var card = result.feedback.FirstOrDefault();
             PrimaryName = "";
-            if (passed && !revenge) { CardButton("Next mission", () => session.SelectMission(BoardAssessment.RevengeMissionId), GameButtonKind.Primary); PrimaryName = "Next mission"; }
-            CardButton(passed ? "Replay" : "Retry", StartBoardBoss, passed ? GameButtonKind.Secondary : GameButtonKind.Primary);
+            if (passed && nextMission != null) { CardButton("Next mission", () => session.SelectMission(nextMission), GameButtonKind.Primary); PrimaryName = "Next mission"; }
+            CardButton(passed ? "Replay" : "Retry", houseJob ? StartHouseJob : StartBoardBoss, passed ? GameButtonKind.Secondary : GameButtonKind.Primary);
             if (!passed) PrimaryName = "Retry";
-            CardButton("Back to missions", () => MissionsRequested?.Invoke(), passed && revenge ? GameButtonKind.Primary : GameButtonKind.Secondary);
-            if (passed && revenge) PrimaryName = "Back to missions";
+            CardButton("Back to missions", () => MissionsRequested?.Invoke(), passed && lastOfLocation ? GameButtonKind.Primary : GameButtonKind.Secondary);
+            if (passed && lastOfLocation) PrimaryName = "Back to missions";
             if (card != null)
             {
                 if (resultDisclosure == "evidence") CardButton("Back to result", () => resultDisclosure = "");

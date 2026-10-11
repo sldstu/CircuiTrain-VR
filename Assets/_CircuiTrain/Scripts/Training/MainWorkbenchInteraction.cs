@@ -72,7 +72,7 @@ namespace CircuiTrain.Training
             }
         }
         public string Cue => !string.IsNullOrEmpty(feedback) ? feedback : SelectionLabel;
-        public string ControlsHint => "Select: arrows / stick · Confirm: Enter / A · Inspect: right click / Y";
+        public string ControlsHint => "Select: arrows / stick · Confirm: Enter / ✕ · Inspect: right click / △";
 
         public void Initialize(IHubTrainingSession training,Camera camera,FocusTarget[] toolTargets,Transform[] slots,Bounds benchBounds,Transform board)
         {

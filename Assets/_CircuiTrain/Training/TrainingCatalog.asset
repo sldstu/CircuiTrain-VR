@@ -77,40 +77,50 @@ MonoBehaviour:
     implemented: 1
     scored: 1
   - id: RES-INTRO-01
-    title: 'Introduction · Wire termination'
-    briefing: 'This location''s introduction is coming soon.'
+    title: 'Outlet basics'
+    briefing: 'In Aling Kuryenta''s sala, meet an outlet''s three screws on a trainer board. Make it safe, wire it step by step and check it live.'
     moduleId: RES-TERM
     moduleTitle: 'Wire termination'
     competency: ELC311206
     nextMission: RES-SOLO-01
     bossId:
     bossName:
-    objectives: []
-    implemented: 0
+    objectives:
+    - 'Switch off the breaker and prove it dead'
+    - 'Watch the ground go on'
+    - 'Wire, fit and check the outlet'
+    - 'See reversed polarity on the meter'
+    implemented: 1
     scored: 0
   - id: RES-SOLO-01
-    title: 'Solo job · Wire termination'
-    briefing: 'This location''s solo job is coming soon.'
+    title: 'The sala outlet'
+    briefing: 'The sala outlet is gone and three wires hang out of the box. Install the new outlet yourself. Every mistake costs HP.'
     moduleId: RES-TERM
     moduleTitle: 'Wire termination'
     competency: ELC311206
     nextMission: RES-BOSS-01
     bossId:
     bossName:
-    objectives: []
-    implemented: 0
+    objectives:
+    - 'Make it safe'
+    - 'Wire every screw right'
+    - 'Fit and check the outlet'
+    implemented: 1
     scored: 1
   - id: RES-BOSS-01
     title: 'Revvy'
-    briefing: 'This location''s boss mission is coming soon.'
+    briefing: 'Revvy reverses things. Find every fault in the house''s outlets, fix it and check every outlet.'
     moduleId: RES-TERM
     moduleTitle: 'Wire termination'
     competency: ELC311206
     nextMission: SCH-INTRO-01
     bossId: revvy
     bossName: Revvy
-    objectives: []
-    implemented: 0
+    objectives:
+    - 'Make it safe'
+    - 'Fix every outlet'
+    - 'Check every outlet live'
+    implemented: 1
     scored: 1
   - id: SCH-INTRO-01
     title: 'Introduction · Conduit and grounding'

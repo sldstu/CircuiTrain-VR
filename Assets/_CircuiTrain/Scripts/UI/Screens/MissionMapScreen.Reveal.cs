@@ -114,7 +114,7 @@ namespace CircuiTrain.UI.Screens
             if (hintBar == null) BuildHintBar();
             hintBar.gameObject.SetActive(true);
             bool popupOpen = locationPopup != null && locationPopup.activeSelf;
-            hintText.text = popupOpen ? "STICK  CHOOSE MISSION     A  OPEN     B  CLOSE" : "STICK  CHOOSE LOCATION     A  OPEN     B  BACK";
+            hintText.text = popupOpen ? "STICK  CHOOSE MISSION     ✕  OPEN     ○  CLOSE" : "STICK  CHOOSE LOCATION     ✕  OPEN     ○  BACK";
         }
 
         void BuildHintBar()

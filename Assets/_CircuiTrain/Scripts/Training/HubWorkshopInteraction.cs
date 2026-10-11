@@ -131,7 +131,7 @@ namespace CircuiTrain.Training
             marker.position=targets[commands.FocusedTarget].bounds.center+new Vector3(0,0,-.22f);
             string job=commands.SelectedJob<0 ? "Read a job card to choose a slot." : "Job " + (commands.SelectedJob+1) + ": " + Wrap(HubToolsAssessment.Jobs[commands.SelectedJob]);
             prompt.text=commands.FocusLabel+"\n"+(session.Stage==TrainingStage.Practice ? "Choose the tool for the practice task." : job)+"\n"+
-                (OwnsNavigation ? "Left/Right: focus | Enter/A: choose | I/Y: inspect\nP/RT: place | Del/LT: return | F2/LB: task controls" : "Click: choose/read | Right click: inspect\nF2 / LB: control workstation");
+                (OwnsNavigation ? "Left/Right: focus | Enter/✕: choose | I/△: inspect\nP/R2: place | Del/L2: return | F2/L1: task controls" : "Click: choose/read | Right click: inspect\nF2 / L1: control workstation");
         }
         static string Wrap(string text) => text.Length>38 ? text.Insert(text.LastIndexOf(' ',38),'\n'.ToString()) : text;
     }

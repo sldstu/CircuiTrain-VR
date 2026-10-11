@@ -1,0 +1,533 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace CircuiTrain.Training
+{
+    /// <summary>
+    /// Location 2's outlets on the house's work wall: one or two duplex receptacles, each in its
+    /// box with a red line, white neutral and green ground tail coming out of the wall, and the
+    /// house panel's two-pole breaker. The receptacle has brass L screws on its right side, silver
+    /// N screws on its left and a green ground screw on its yoke; an unfitted receptacle hangs out
+    /// of its box on its wires so both sides can be reached, and a fitted one sits behind its
+    /// cover plate, where the meter probes go into its slots. Geometry follows the replayed
+    /// <see cref="WiringBoard"/> exactly as Location 1's board does: nothing here decides anything.
+    /// </summary>
+    public sealed class HouseOutletFixture : MonoBehaviour, IBoardFixture
+    {
+        // Device-local frame (each outlet anchor): +X along the wall (brass side), +Z up, +Y out of the wall.
+        const float BodyW=.034f, BodyH=.074f, BodyD=.028f, YokeW=.046f, YokeH=.118f, PlateW=.072f, PlateH=.116f, BoxW=.058f, BoxH=.094f, BoxD=.062f;
+        const float PulledOut=.088f, WireRadius=.0024f, CopperRadius=.00105f, LoopRadius=.0052f, LooseLift=.0035f, BendRadius=.008f;
+        const float ScrewScale=.34f, ScrewZ=.020f;
+        static readonly BoardRole[] Roles={BoardRole.Line,BoardRole.Neutral,BoardRole.Ground};
+
+        sealed class Unit
+        {
+            public char Outlet;
+            public bool Surface;
+            public Transform Anchor, Device, Plate, Face, Box;
+            /// <summary>The top face's slots: narrow (L), wide (N) and the round ground hole.</summary>
+            public readonly Transform[] Slot=new Transform[3];
+            public readonly Transform[] ScrewRoot=new Transform[3], ScrewTurn=new Transform[3];
+            public readonly MeshFilter[] Tail=new MeshFilter[3], Copper=new MeshFilter[3], Strays=new MeshFilter[3];
+            public readonly Vector3[] Grab=new Vector3[3];
+            public bool FittedShown;
+        }
+        readonly List<Unit> units=new List<Unit>();
+        readonly List<Object> owned=new List<Object>();
+        readonly List<Vector3> scratch=new List<Vector3>();
+        Material ivory, brass, zinc, greenScrew, steel, boxBlue, blackPlastic, copperMat, redInsulation, whiteInsulation, greenInsulation, sheath, plywood, slotInk, breakerWhite;
+        Mesh slottedHead, washerMesh, threadMesh;
+        Transform breakerHandle;
+        string appliedKey;
+        WiringBoard shown;
+        BoardPoint wrapEnd, wrapScrew;
+        float wrapDegrees;
+        Renderer support;
+
+        public bool Built { get; private set; }
+        public BoardLayout Layout { get; private set; }
+        public Transform Root => transform;
+        public Transform BreakerTarget { get; private set; }
+        public Vector3 BreakerPosition => BreakerTarget.position;
+        public Bounds SupportBounds => support!=null ? support.bounds:new Bounds(transform.position,Vector3.one*.1f);
+        /// <summary>The receptacle body of an outlet, for highlighting and for fitting it with the screwdriver.</summary>
+        public Transform DeviceTarget(char outlet) => Find(outlet)?.Device;
+        public bool HasOutlet(char outlet) => Find(outlet)!=null;
+
+        // ---------------------------------------------------------------- build
+        /// <summary>
+        /// Builds the outlets of a layout at the house's anchors. <paramref name="trainer"/> mounts
+        /// them on a plywood trainer board on the wall (the introduction) instead of in wall boxes.
+        /// </summary>
+        public void Build(ResidentialHouse house,BoardLayout layout,bool trainer)
+        {
+            if(Built) return;
+            Layout=layout;
+            CreateMaterials();
+            slottedHead=Track(WorkshopWiringBoard.SlottedHead(ScrewScale));
+            washerMesh=Track(WorkshopWiringBoard.Revolve("Terminal washer",ScrewScale,new Vector2(.0055f,-.001f),new Vector2(.012f,-.001f),new Vector2(.013f,0),new Vector2(.012f,.0015f),new Vector2(.0055f,.0015f),new Vector2(.0055f,-.001f)));
+            threadMesh=Track(WorkshopWiringBoard.Thread(ScrewScale));
+            Transform boardFrame=null;
+            if(trainer) boardFrame=BuildTrainerBoard(house.TrainerBoard);
+            // On the trainer board Aling Kuryenta's own outlet hangs beside the learner's, for her polarity lesson.
+            foreach(var outlet in trainer ? new[]{'A','B'}:WiringBoard.OutletsOf(layout)) {
+                Transform anchor;
+                if(trainer) {
+                    anchor=new GameObject("Outlet "+outlet+" on trainer board").transform; anchor.SetParent(boardFrame,false);
+                    anchor.localPosition=new Vector3(outlet=='A' ? -.13f:.20f,.020f,.0f);
+                } else anchor=Group(transform,"Outlet "+outlet,Vector3.zero,outlet=='A' ? house.OutletA:house.OutletB);
+                units.Add(BuildUnit(outlet,anchor,trainer));
+            }
+            BuildBreaker(house.Panel);
+            Built=true;
+            Apply(WiringBoard.Completed(layout),true);
+        }
+
+        Transform Group(Transform parent,string name,Vector3 localPosition,Transform align=null)
+        {
+            var t=new GameObject(name).transform; t.SetParent(parent,false);
+            if(align!=null) t.SetPositionAndRotation(align.position,align.rotation); else t.localPosition=localPosition;
+            return t;
+        }
+        Transform Box(Transform parent,string name,Vector3 position,Vector3 size,Material material,bool collider=false)
+        {
+            var go=GameObject.CreatePrimitive(PrimitiveType.Cube); go.name=name;
+            go.transform.SetParent(parent,false); go.transform.localPosition=position; go.transform.localScale=size;
+            go.GetComponent<Renderer>().sharedMaterial=material;
+            if(!collider) Kill(go.GetComponent<Collider>());
+            return go.transform;
+        }
+        Transform Cylinder(Transform parent,string name,Vector3 position,float radius,float height,Material material,Vector3 euler)
+        {
+            var go=GameObject.CreatePrimitive(PrimitiveType.Cylinder); go.name=name;
+            go.transform.SetParent(parent,false); go.transform.localPosition=position; go.transform.localEulerAngles=euler;
+            go.transform.localScale=new Vector3(radius*2,height*.5f,radius*2);
+            go.GetComponent<Renderer>().sharedMaterial=material; Kill(go.GetComponent<Collider>());
+            return go.transform;
+        }
+        MeshFilter MeshObject(Transform parent,string name,Material material)
+        {
+            var go=new GameObject(name); go.transform.SetParent(parent,false);
+            var filter=go.AddComponent<MeshFilter>(); var mesh=Track(new Mesh {name=name}); mesh.MarkDynamic(); filter.sharedMesh=mesh;
+            go.AddComponent<MeshRenderer>().sharedMaterial=material; return filter;
+        }
+        TextMesh Label(Transform parent,string text,Vector3 position,float size,Color color,Vector3 euler)
+        {
+            var go=new GameObject("Label "+text); go.transform.SetParent(parent,false); go.transform.localPosition=position; go.transform.localEulerAngles=euler;
+            var label=go.AddComponent<TextMesh>(); label.text=text; label.fontSize=64; label.characterSize=size; label.anchor=TextAnchor.MiddleCenter;
+            label.alignment=TextAlignment.Center; label.color=color; label.fontStyle=FontStyle.Bold;
+            label.font=Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            go.GetComponent<MeshRenderer>().sharedMaterial=label.font.material;
+            return label;
+        }
+        /// <summary>Text lying on a wall-frame face (+Y out), readable from the room.</summary>
+        static readonly Vector3 FaceText=new Vector3(90,0,0);
+
+        Transform BuildTrainerBoard(Transform anchor)
+        {
+            var frame=Group(transform,"Trainer board",Vector3.zero,anchor);
+            // Plywood on two battens, a ledge for the meter, and labelled outlet positions.
+            var ply=Box(frame,"Plywood",new Vector3(.035f,.009f,0),new Vector3(.72f,.018f,.46f),plywood);
+            ply.GetComponent<Renderer>().sharedMaterial.mainTextureScale=new Vector2(1.6f,1f);
+            Box(frame,"Batten top",new Vector3(.035f,-.006f,.17f),new Vector3(.66f,.012f,.04f),plywood);
+            Box(frame,"Batten bottom",new Vector3(.035f,-.006f,-.17f),new Vector3(.66f,.012f,.04f),plywood);
+            var ledge=Box(frame,"Meter ledge",new Vector3(.035f,.075f,-.245f),new Vector3(.66f,.13f,.016f),plywood);
+            support=ledge.GetComponent<Renderer>();
+            Label(frame,"YOUR OUTLET",new Vector3(-.13f,.0185f,.105f),.0016f,new Color(.15f,.15f,.15f),FaceText);
+            Label(frame,"PRACTICE OUTLET",new Vector3(.20f,.0185f,.105f),.0016f,new Color(.15f,.15f,.15f),FaceText);
+            Label(frame,"230 V · FROM PANEL CIRCUIT 3",new Vector3(.035f,.0185f,.205f),.0012f,new Color(.35f,.1f,.08f),FaceText);
+            return frame;
+        }
+
+        Unit BuildUnit(char outlet,Transform anchor,bool surface)
+        {
+            var u=new Unit {Outlet=outlet,Anchor=anchor,Surface=surface};
+            // The box: flush in the wall, or a surface box on the trainer board.
+            u.Box=Group(anchor,"Outlet box",new Vector3(0,surface ? BoxD*.5f:-BoxD*.5f,0));
+            float wall=.002f;
+            Box(u.Box,"Box back",new Vector3(0,-BoxD*.5f+wall*.5f,0),new Vector3(BoxW,wall,BoxH),boxBlue);
+            Box(u.Box,"Box side L",new Vector3(BoxW*.5f-wall*.5f,0,0),new Vector3(wall,BoxD,BoxH),boxBlue);
+            Box(u.Box,"Box side R",new Vector3(-BoxW*.5f+wall*.5f,0,0),new Vector3(wall,BoxD,BoxH),boxBlue);
+            Box(u.Box,"Box top",new Vector3(0,0,BoxH*.5f-wall*.5f),new Vector3(BoxW,BoxD,wall),boxBlue);
+            Box(u.Box,"Box bottom",new Vector3(0,0,-BoxH*.5f+wall*.5f),new Vector3(BoxW,BoxD,wall),boxBlue);
+            foreach(float z in new[]{.052f,-.052f}) Box(u.Box,"Mounting ear",new Vector3(0,BoxD*.5f-.001f,z),new Vector3(.012f,.002f,.012f),boxBlue);
+            // The cable enters the box from inside the wall.
+            var cable=MeshObject(anchor,"Cable sheath",sheath);
+            float back=surface ? .002f:-BoxD+.004f;
+            CableMesh.Build(cable.sharedMesh,new List<Vector3>{new Vector3(0,back-.05f,.10f),new Vector3(0,back-.01f,.07f),new Vector3(0,back+.004f,.030f)},.0058f,.02f,12);
+
+            // The receptacle: body, yoke with its mounting screws, two faces with slots, terminal screws.
+            u.Device=Group(anchor,"Duplex receptacle "+outlet,Vector3.zero);
+            Box(u.Device,"Body",Vector3.zero,new Vector3(BodyW,BodyD,BodyH),ivory,true);
+            Box(u.Device,"Yoke",new Vector3(0,BodyD*.5f-.0005f,0),new Vector3(YokeW*.42f,.0012f,YokeH),steel);
+            foreach(float z in new[]{YokeH*.5f-.006f,-YokeH*.5f+.006f}) {
+                Box(u.Device,"Yoke ear",new Vector3(0,BodyD*.5f-.0005f,z),new Vector3(YokeW,.0012f,.012f),steel);
+                Cylinder(u.Device,"Mounting screw",new Vector3(0,BodyD*.5f+.0012f,z),.0024f,.0025f,zinc,Vector3.zero);
+            }
+            u.Face=Group(u.Device,"Faces",new Vector3(0,BodyD*.5f,0));
+            // Two raised round faces, each with a narrow line slot, a wide neutral slot and a round ground hole.
+            foreach(float z in new[]{.0185f,-.0185f}) {
+                Cylinder(u.Face,"Face",new Vector3(0,.0024f,z),.0150f,.0048f,ivory,Vector3.zero);
+                var narrow=Box(u.Face,"Narrow slot (L)",new Vector3(.0063f,.0049f,z+.0035f),new Vector3(.0019f,.0006f,.0078f),slotInk);
+                var wide=Box(u.Face,"Wide slot (N)",new Vector3(-.0063f,.0049f,z+.0035f),new Vector3(.0024f,.0006f,.0094f),slotInk);
+                var hole=Cylinder(u.Face,"Ground hole",new Vector3(0,.0049f,z-.0085f),.0024f,.0006f,slotInk,Vector3.zero);
+                if(z>0) { u.Slot[0]=narrow; u.Slot[1]=wide; u.Slot[2]=hole; }
+            }
+            Cylinder(u.Face,"Face centre screw boss",new Vector3(0,.0010f,0),.0028f,.002f,ivory,Vector3.zero);
+            // Terminal screws: brass on the right side, silver on the left, green on the yoke's lower ear.
+            for(int r=0;r<3;r++) {
+                var screw=WiringBoard.Screw(outlet,Roles[r]);
+                var frame=ScrewFrameLocal(Roles[r]);
+                var root=Group(u.Device,"Terminal screw "+screw,Vector3.zero);
+                root.localPosition=frame.position; root.localRotation=frame.rotation;
+                var metal=Roles[r]==BoardRole.Line ? brass:Roles[r]==BoardRole.Neutral ? zinc:greenScrew;
+                MeshPart(root,"Washer",washerMesh,metal,new Vector3(0,.0004f,0));
+                var turn=Group(root,"Turning screw",new Vector3(0,.0009f+.0035f*ScrewScale,0));
+                MeshPart(turn,"Slotted head",slottedHead,metal,Vector3.zero);
+                MeshPart(turn,"Thread",threadMesh,metal,Vector3.zero);
+                u.ScrewRoot[r]=root; u.ScrewTurn[r]=turn;
+                var hit=root.gameObject.AddComponent<SphereCollider>(); hit.radius=.008f;
+            }
+            // The unused feed-through screws below, joined by the brass break-off tab.
+            foreach(var role in new[]{BoardRole.Line,BoardRole.Neutral}) {
+                var frame=ScrewFrameLocal(role);
+                var spare=Group(u.Device,"Feed-through screw",frame.position-new Vector3(0,0,2*ScrewZ));
+                spare.localRotation=frame.rotation;
+                var metal=role==BoardRole.Line ? brass:zinc;
+                MeshPart(spare,"Washer",washerMesh,metal,new Vector3(0,.0004f,0));
+                MeshPart(spare,"Slotted head",slottedHead,metal,new Vector3(0,.0009f+.0035f*ScrewScale,0));
+                var tab=Box(u.Device,"Break-off tab",(frame.position+spare.localPosition)*.5f,new Vector3(.0008f,.004f,ScrewZ*1.4f),metal);
+                tab.localPosition+=new Vector3(role==BoardRole.Line ? -.0006f:.0006f,0,0);
+            }
+            // The cover plate: a frame round two openings the faces come through, and its centre screw.
+            u.Plate=Group(anchor,"Cover plate",new Vector3(0,surface ? BoxD+.0045f:.0045f,0));
+            const float open=.0162f, gap=.0185f, t=.0036f;
+            Box(u.Plate,"Plate left",new Vector3(-(PlateW*.5f+open)*.5f,0,0),new Vector3(PlateW*.5f-open,t,PlateH),ivory);
+            Box(u.Plate,"Plate right",new Vector3((PlateW*.5f+open)*.5f,0,0),new Vector3(PlateW*.5f-open,t,PlateH),ivory);
+            Box(u.Plate,"Plate top",new Vector3(0,0,(PlateH*.5f+gap+open)*.5f),new Vector3(2*open,t,PlateH*.5f-gap-open),ivory);
+            Box(u.Plate,"Plate middle",new Vector3(0,0,0),new Vector3(2*open,t,2*(gap-open)),ivory);
+            Box(u.Plate,"Plate bottom",new Vector3(0,0,-(PlateH*.5f+gap+open)*.5f),new Vector3(2*open,t,PlateH*.5f-gap-open),ivory);
+            Cylinder(u.Plate,"Plate screw",new Vector3(0,t*.5f+.0006f,0),.0026f,.0012f,ivory,Vector3.zero);
+            for(int r=0;r<3;r++) {
+                u.Tail[r]=MeshObject(anchor,"Tail "+Roles[r],Roles[r]==BoardRole.Line ? redInsulation:Roles[r]==BoardRole.Neutral ? whiteInsulation:greenInsulation);
+                u.Copper[r]=MeshObject(anchor,"Copper "+Roles[r],copperMat);
+                u.Strays[r]=MeshObject(anchor,"Loose strands "+Roles[r],copperMat);
+            }
+            return u;
+        }
+        Transform MeshPart(Transform parent,string name,Mesh mesh,Material material,Vector3 position)
+        {
+            var part=Group(parent,name,position);
+            part.gameObject.AddComponent<MeshFilter>().sharedMesh=mesh;
+            part.gameObject.AddComponent<MeshRenderer>().sharedMaterial=material; return part;
+        }
+
+        /// <summary>
+        /// A screw's working frame on the receptacle (device-local): +Y out of its head, +Z the way
+        /// the wire comes up to it from below. Side screws face sideways; the ground screw faces out.
+        /// </summary>
+        static Pose ScrewFrameLocal(BoardRole role)
+        {
+            switch(role) {
+                case BoardRole.Line: return new Pose(new Vector3(BodyW*.5f,-.002f,ScrewZ),Quaternion.LookRotation(Vector3.forward,Vector3.right));
+                case BoardRole.Neutral: return new Pose(new Vector3(-BodyW*.5f,-.002f,ScrewZ),Quaternion.LookRotation(Vector3.forward,Vector3.left));
+                default: return new Pose(new Vector3(-.011f,BodyD*.5f-.0004f,-YokeH*.5f+.0105f),Quaternion.LookRotation(Vector3.forward,Vector3.up));
+            }
+        }
+
+        void BuildBreaker(Transform panel)
+        {
+            // The house panel's branch breaker for this circuit: a two-pole module with a tied handle,
+            // mounted on the open panel's breaker rail, labelled for the sala outlets.
+            var breaker=Group(transform,"Sala outlets breaker",Vector3.zero,panel);
+            breaker.position+=panel.up*.072f+panel.forward*.005f+panel.right*.040f;
+            Box(breaker,"Breaker body",new Vector3(0,.008f,0),new Vector3(.036f,.016f,.082f),breakerWhite);
+            Box(breaker,"Pole divider",new Vector3(0,.0165f,0),new Vector3(.0012f,.002f,.05f),steel);
+            breakerHandle=Group(breaker,"Tied handle pivot",new Vector3(0,.016f,0));
+            Box(breakerHandle,"Handle",new Vector3(0,.012f,0),new Vector3(.030f,.024f,.011f),blackPlastic);
+            Box(breakerHandle,"Handle tie bar",new Vector3(0,.0245f,0),new Vector3(.033f,.003f,.006f),blackPlastic);
+            Label(breaker,"C16  2P",new Vector3(0,.0168f,-.032f),.0007f,new Color(.1f,.1f,.1f),FaceText);
+            var tag=Box(breaker,"Circuit tag",new Vector3(0,.0168f,.050f),new Vector3(.05f,.0006f,.012f),breakerWhite);
+            Label(breaker,"SALA OUTLETS",new Vector3(0,.0175f,.050f),.00062f,new Color(.55f,.08f,.06f),FaceText);
+            Label(breaker,"ON",new Vector3(.024f,.0168f,.030f),.0006f,new Color(.1f,.45f,.15f),FaceText);
+            Label(breaker,"OFF",new Vector3(.024f,.0168f,-.022f),.0006f,new Color(.6f,.08f,.06f),FaceText);
+            BreakerTarget=breaker;
+            var hit=breaker.gameObject.AddComponent<BoxCollider>(); hit.center=new Vector3(0,.016f,0); hit.size=new Vector3(.05f,.04f,.095f);
+        }
+
+        // ---------------------------------------------------------------- state
+        public void Apply(WiringBoard state,bool force=false)
+        {
+            if(!Built || state==null) return;
+            shown=state;
+            string key=Key(state);
+            if(force || key!=appliedKey) {
+                appliedKey=key;
+                // An outlet that is not part of this job (her outlet on the trainer board) shows finished and fitted.
+                foreach(var u in units) ApplyUnit(System.Array.IndexOf(state.Outlets,u.Outlet)>=0 ? state:FinishedOutlets,u);
+            }
+            // Handle up is ON, down is OFF; a trip leaves it in the middle.
+            breakerHandle.localRotation=Quaternion.Euler(state.BreakerState==BreakerState.On ? -38:state.BreakerState==BreakerState.Off ? 38:6,0,0);
+        }
+        static WiringBoard finished;
+        static WiringBoard FinishedOutlets => finished ??= WiringBoard.Completed(BoardLayout.TwoOutlets).Power(BreakerState.On,false);
+        static string Key(WiringBoard state)
+        {
+            var sb=new System.Text.StringBuilder(96);
+            foreach(var end in state.Ends) { var e=state.End(end); sb.Append((int)e.Strip).Append((int)e.Wrap).Append(e.Seated ? 1:0).Append(e.StrayStrands ? 1:0).Append((int)e.Terminal).Append('|'); }
+            foreach(var screw in state.Screws) sb.Append(state.Tight(screw) ? 1:0);
+            foreach(var outlet in state.Outlets) sb.Append(state.Fitted(outlet) ? 'F':'o');
+            return sb.ToString();
+        }
+        void ApplyUnit(WiringBoard state,Unit u)
+        {
+            bool fitted=state.Fitted(u.Outlet);
+            u.FittedShown=fitted;
+            u.Device.localPosition=fitted ? new Vector3(0,(u.Surface ? BoxD:0)-BodyD*.5f+.0015f,0):new Vector3(0,(u.Surface ? BoxD:0)+PulledOut,-.008f);
+            u.Device.localRotation=fitted ? Quaternion.identity:Quaternion.Euler(-8,0,0);
+            u.Plate.gameObject.SetActive(fitted);
+            for(int r=0;r<3;r++) {
+                var screw=WiringBoard.Screw(u.Outlet,Roles[r]);
+                SetScrew(screw,0,state.Tight(screw) ? 0:1);
+            }
+            for(int r=0;r<3;r++) BuildTail(state,u,r);
+        }
+
+        /// <summary>
+        /// Where a tail leaves the cable: out of the box mouth while the outlet hangs out, deep in the
+        /// box once it is fitted, so the folded wires stay behind the cover plate.
+        /// </summary>
+        Vector3 TailExit(Unit u,int r) => u.FittedShown
+            ? new Vector3(r==0 ? .006f:r==1 ? -.006f:0,(u.Surface ? BoxD:0)-BoxD+.012f,-.030f)
+            : new Vector3(r==0 ? .006f:r==1 ? -.006f:0,(u.Surface ? BoxD:0)+.004f,-.024f);
+        Vector3 TailRest(Unit u,int r) => new Vector3(r==0 ? .034f:r==1 ? -.034f:.002f,(u.Surface ? BoxD:0)+.062f,-.090f-(r==2 ? .012f:0));
+        static Vector3 RestDirection(int r) => new Vector3(r==0 ? .25f:r==1 ? -.25f:0,.35f,-1f).normalized;
+
+        void BuildTail(WiringBoard state,Unit u,int r)
+        {
+            var tail=WiringBoard.Tail(u.Outlet,Roles[r]);
+            var end=state.End(tail);
+            var exit=TailExit(u,r);
+            var route=new List<Vector3>{exit+new Vector3(0,-.03f,0),exit};
+            scratch.Clear();
+            var strayRoutes=new List<List<Vector3>>();
+            bool wrapping=wrapDegrees!=0 && wrapEnd==tail && !end.Seated && end.Strip!=StripLength.None;
+            if(end.Seated || wrapping) {
+                var screw=wrapping ? wrapScrew:end.Terminal;
+                var frame=ScrewWorldFrame(screw);
+                var toAnchor=Matrix4x4.TRS(u.Anchor.position,u.Anchor.rotation,Vector3.one).inverse*Matrix4x4.TRS(frame.position,frame.rotation,Vector3.one);
+                // In the screw's frame: insulation comes up from -Z, the copper loops round the shank.
+                var local=new List<Vector3>(); var copper=new List<Vector3>();
+                bool ccw=wrapping ? wrapDegrees<0:end.Wrap==WireWrap.CounterClockwise;
+                bool pushedOut=!wrapping && ccw && state.Tight(screw);
+                float back=end.Strip==StripLength.Long ? .028f:.009f, h=CopperRadius;
+                float x=ccw ? (pushedOut ? .0012f+LoopRadius*1.7f:LoopRadius):-LoopRadius;
+                // The ground screw sits low on the yoke: once the outlet is fitted its wire comes to it from
+                // inside the box, behind the device, so nothing shows below the cover plate.
+                bool tucked=u.FittedShown && WiringBoard.RoleOf(screw)==BoardRole.Ground;
+                local.Add(tucked ? new Vector3(x,-.016f,-back-.010f):new Vector3(x,WireRadius*.6f,-back-.03f)); local.Add(new Vector3(x,h,-back-.008f)); local.Add(new Vector3(x,h,-back));
+                if(wrapping) {
+                    float sweep=Mathf.Min(Mathf.Abs(wrapDegrees),ccw || end.Strip==StripLength.Long ? 270:235);
+                    var centre=new Vector3(0,h,0);
+                    if(ccw) { copper.Add(new Vector3(LoopRadius,h,-back)); copper.Add(new Vector3(LoopRadius,h,0)); WorkshopWiringBoard.Arc(centre,LoopRadius,h,90,90-sweep,copper); }
+                    else { copper.Add(new Vector3(-LoopRadius,h,-back)); copper.Add(new Vector3(-LoopRadius,h,-.0012f)); WorkshopWiringBoard.Arc(centre,LoopRadius,h,270,270+sweep,copper); }
+                } else if(ccw) {
+                    var centre=pushedOut ? new Vector3(.0012f,h,-.005f):new Vector3(0,h,0);
+                    float radius=pushedOut ? LoopRadius*1.7f:LoopRadius;
+                    copper.Add(new Vector3(centre.x+radius,h,-back)); copper.Add(new Vector3(centre.x+radius,h,centre.z));
+                    WorkshopWiringBoard.Arc(centre,radius,h,90,pushedOut ? -110:-180,copper);
+                } else {
+                    copper.Add(new Vector3(-LoopRadius,h,-back)); copper.Add(new Vector3(-LoopRadius,h,-.0012f));
+                    WorkshopWiringBoard.Arc(new Vector3(0,h,0),LoopRadius,h,270,end.Strip==StripLength.Long ? 540:505,copper);
+                    if(end.Strip==StripLength.Long) {
+                        // The excess bare copper runs on and touches the neighbouring screw.
+                        var neighbour=ScrewWorldFrame(WiringBoard.Neighbour(screw)).position;
+                        var n=Quaternion.Inverse(frame.rotation)*(neighbour-frame.position);
+                        copper.Add(Vector3.Lerp(copper[copper.Count-1],n,.85f));
+                    }
+                }
+                if(end.StrayStrands) strayRoutes.AddRange(WorkshopWiringBoard.Splay(new Vector3(LoopRadius,h,-.0015f),new Vector3(1,0,-.2f).normalized,.008f,h));
+                for(int i=0;i<local.Count;i++) local[i]=toAnchor.MultiplyPoint3x4(local[i]);
+                for(int i=0;i<copper.Count;i++) copper[i]=toAnchor.MultiplyPoint3x4(copper[i]);
+                foreach(var s in strayRoutes) for(int i=0;i<s.Count;i++) s[i]=toAnchor.MultiplyPoint3x4(s[i]);
+                // From the box, a slack bend out to the screw's approach.
+                route.Add(Vector3.Lerp(exit,local[0],.5f)+new Vector3(0,u.FittedShown ? -.004f:.012f,-.010f));
+                route.AddRange(local);
+                scratch.AddRange(copper);
+                u.Grab[r]=copper.Count>0 ? Vector3.Lerp(local[local.Count-1],copper[0],.5f):local[local.Count-1];
+            } else {
+                var rest=TailRest(u,r); var dir=RestDirection(r);
+                route.Add(Vector3.Lerp(exit,rest,.45f)+new Vector3(0,.035f,.01f));
+                route.Add(rest-dir*.012f); route.Add(rest);
+                u.Grab[r]=rest-dir*.008f;
+                if(end.Strip!=StripLength.None) {
+                    float length=end.Strip==StripLength.Long ? .024f:.014f;
+                    scratch.Add(rest); scratch.Add(rest+dir*length);
+                    u.Grab[r]=rest+dir*(length*.6f);
+                    if(end.StrayStrands) strayRoutes.AddRange(Fray(rest+dir*length,dir));
+                }
+            }
+            CableMesh.Build(u.Tail[r].sharedMesh,route,WireRadius,BendRadius,10);
+            if(scratch.Count>=2) CableMesh.Build(u.Copper[r].sharedMesh,scratch,CopperRadius,.001f,8); else u.Copper[r].sharedMesh.Clear();
+            BuildStrays(u.Strays[r].sharedMesh,strayRoutes);
+        }
+        /// <summary>
+        /// A frayed end (anchor space): a few loose copper strands, about 8 mm, splaying out from the
+        /// tip in every direction around the wire's own line, the way a cut end unravels.
+        /// </summary>
+        static List<List<Vector3>> Fray(Vector3 tip,Vector3 dir)
+        {
+            var side=Vector3.Cross(dir,Vector3.up); if(side.sqrMagnitude<.01f) side=Vector3.Cross(dir,Vector3.right); side.Normalize();
+            var other=Vector3.Cross(dir,side);
+            var result=new List<List<Vector3>>();
+            for(int s=0;s<5;s++) {
+                float a=s*Mathf.PI*2/5+.4f, spread=.0022f+.0006f*(s%2), length=.0065f+.0012f*((s*3)%4);
+                var radial=Mathf.Cos(a)*side+Mathf.Sin(a)*other;
+                var mid=tip+dir*length*.5f+radial*spread*.45f;
+                var end=tip+dir*length+radial*spread+radial*.0012f*Mathf.Sin(a*3);
+                result.Add(new List<Vector3>{tip-dir*.0015f,mid,end});
+            }
+            return result;
+        }
+        void BuildStrays(Mesh mesh,List<List<Vector3>> routes)
+        {
+            if(routes.Count==0) { mesh.Clear(); return; }
+            var combine=new CombineInstance[routes.Count]; var temp=new Mesh[routes.Count];
+            for(int i=0;i<routes.Count;i++) {
+                temp[i]=new Mesh(); CableMesh.Build(temp[i],routes[i],.00034f,.0018f,5);
+                combine[i]=new CombineInstance {mesh=temp[i],transform=Matrix4x4.identity};
+            }
+            mesh.Clear(); mesh.CombineMeshes(combine,true,true);
+            foreach(var m in temp) Kill(m);
+        }
+
+        // ---------------------------------------------------------------- previews
+        public void PreviewWrap(WiringBoard state,BoardPoint end,BoardPoint screw,float degrees)
+        {
+            if(!Built || state==null) return;
+            wrapEnd=end; wrapScrew=screw; wrapDegrees=degrees;
+            Apply(state,true);
+        }
+        MeshFilter stripCopper, stripSlug;
+        public void PreviewStrip(BoardPoint point,float pull)
+        {
+            if(!Built) return;
+            if(stripCopper==null) { stripCopper=MeshObject(transform,"Strip preview copper",copperMat); stripSlug=MeshObject(transform,"Strip preview insulation",whiteInsulation); }
+            bool show=pull>=0 && WiringBoard.IsTail(point) && Find(WiringBoard.OutletOf(point))!=null;
+            stripCopper.gameObject.SetActive(show); stripSlug.gameObject.SetActive(show);
+            if(!show) return;
+            var u=Find(WiringBoard.OutletOf(point)); int r=(int)WiringBoard.RoleOf(point)-1;
+            stripCopper.transform.SetPositionAndRotation(u.Anchor.position,u.Anchor.rotation);
+            stripSlug.transform.SetPositionAndRotation(u.Anchor.position,u.Anchor.rotation);
+            stripSlug.GetComponent<MeshRenderer>().sharedMaterial=r==0 ? redInsulation:r==1 ? whiteInsulation:greenInsulation;
+            var rest=TailRest(u,r); var dir=RestDirection(r);
+            float exposed=Mathf.Clamp01(pull)*WiringBoard.StripCentimetresPerPull*.01f;
+            u.Copper[r].sharedMesh.Clear(); u.Strays[r].sharedMesh.Clear();
+            CableMesh.Build(stripCopper.sharedMesh,new List<Vector3>{rest,rest+dir*Mathf.Max(.0005f,exposed)},CopperRadius,.001f,8);
+            CableMesh.Build(stripSlug.sharedMesh,new List<Vector3>{rest+dir*exposed,rest+dir*(exposed+.012f)},WireRadius,.001f,10);
+        }
+        public void SetScrew(BoardPoint point,float degrees,float loose)
+        {
+            if(!WiringBoard.IsOutletScrew(point)) return;
+            var u=Find(WiringBoard.OutletOf(point)); if(u==null) return;
+            int r=(int)WiringBoard.RoleOf(point)-1;
+            var frame=ScrewFrameLocal(Roles[r]);
+            u.ScrewRoot[r].localPosition=frame.position+frame.rotation*Vector3.up*(LooseLift*Mathf.Clamp01(loose));
+            u.ScrewTurn[r].localRotation=Quaternion.Euler(0,degrees,0);
+        }
+
+        // ---------------------------------------------------------------- positions
+        Unit Find(char outlet) { foreach(var u in units) if(u.Outlet==outlet) return u; return null; }
+        Pose ScrewWorldFrame(BoardPoint screw)
+        {
+            var u=Find(WiringBoard.OutletOf(screw));
+            var local=ScrewFrameLocal(WiringBoard.RoleOf(screw));
+            return new Pose(u.Device.TransformPoint(local.position),u.Device.rotation*local.rotation);
+        }
+        /// <summary>Where a probe or tool meets this point: a screw head, a slot of a fitted outlet, or a wire end.</summary>
+        public Vector3 TerminalPosition(BoardPoint point)
+        {
+            if(WiringBoard.IsTail(point)) return WireEndPosition(point);
+            var u=Find(WiringBoard.OutletOf(point)); if(u==null) return transform.position;
+            if(u.FittedShown) {
+                // A fitted outlet is checked through its top face: narrow slot L, wide slot N, round ground hole.
+                return u.Slot[(int)WiringBoard.RoleOf(point)-1].position+u.Anchor.up*.001f;
+            }
+            var frame=ScrewWorldFrame(point);
+            return frame.position+frame.rotation*Vector3.up*.003f;
+        }
+        public Vector3 WireEndPosition(BoardPoint point)
+        {
+            var u=Find(WiringBoard.OutletOf(point)); if(u==null) return transform.position;
+            int r=(int)WiringBoard.RoleOf(point)-1;
+            return u.Anchor.TransformPoint(u.Grab[r]);
+        }
+        public Vector3 RestPosition(BoardPoint point)
+        {
+            var u=Find(WiringBoard.OutletOf(point)); if(u==null) return transform.position;
+            return u.Anchor.TransformPoint(TailRest(u,(int)WiringBoard.RoleOf(point)-1));
+        }
+        public Vector3 WireDirection(BoardPoint point)
+        {
+            var u=Find(WiringBoard.OutletOf(point)); if(u==null) return Vector3.down;
+            return u.Anchor.TransformDirection(RestDirection((int)WiringBoard.RoleOf(point)-1));
+        }
+        public Transform PointTarget(BoardPoint point)
+        {
+            var u=Find(WiringBoard.OutletOf(point)); if(u==null) return null;
+            int r=(int)WiringBoard.RoleOf(point)-1;
+            return WiringBoard.IsTail(point) ? u.Tail[r].transform:u.FittedShown ? u.Slot[r]:u.ScrewRoot[r];
+        }
+        public Quaternion WorkFrame(BoardPoint point)
+        {
+            if(WiringBoard.IsOutletScrew(point)) return ScrewWorldFrame(point).rotation;
+            var u=Find(WiringBoard.OutletOf(point)); if(u==null) return transform.rotation;
+            // A loose tail: +Z along the wire toward its tip, +Y toward the room.
+            return Quaternion.LookRotation(WireDirection(point),u.Anchor.up);
+        }
+        /// <summary>The side of a receptacle a point is worked from: its screw's outward normal (the ground screw is reached from the front-left).</summary>
+        public Vector3 SideNormal(BoardPoint point)
+        {
+            var u=Find(WiringBoard.OutletOf(point)); if(u==null) return Vector3.back;
+            var role=WiringBoard.RoleOf(point);
+            return role==BoardRole.Line ? u.Device.right:role==BoardRole.Neutral ? -u.Device.right:(u.Device.up-u.Device.right*.6f).normalized;
+        }
+        public Vector3 OutletCentre(char outlet) { var u=Find(outlet); return u==null ? transform.position:u.Device.position; }
+        /// <summary>A probe comes into a fitted outlet's slots from the room, onto a screw head along its axis, onto a wire end from the room.</summary>
+        public Vector3 ProbeApproach(BoardPoint point)
+        {
+            var u=Find(WiringBoard.OutletOf(point)); if(u==null) return Vector3.up;
+            if(WiringBoard.IsOutletScrew(point) && !u.FittedShown) return ScrewWorldFrame(point).rotation*Vector3.up;
+            return u.Anchor.up;
+        }
+        public Vector3 OutletOut(char outlet) { var u=Find(outlet); return u==null ? Vector3.back:u.Anchor.up; }
+
+        // ---------------------------------------------------------------- materials
+        void CreateMaterials()
+        {
+            ivory=Lit("Receptacle ivory",new Color(.93f,.90f,.82f),.55f);
+            brass=Lit("Brass terminal",new Color(.82f,.64f,.30f),.65f,.9f);
+            zinc=Lit("Silver terminal",new Color(.78f,.80f,.82f),.65f,.9f);
+            greenScrew=Lit("Green ground screw",new Color(.10f,.48f,.18f),.55f,.6f);
+            steel=Lit("Yoke steel",new Color(.70f,.71f,.72f),.5f,.8f);
+            boxBlue=Lit("PVC box blue",new Color(.16f,.33f,.62f),.35f);
+            blackPlastic=Lit("Breaker handle black",new Color(.05f,.055f,.06f),.35f);
+            breakerWhite=Lit("Breaker white",new Color(.93f,.93f,.91f),.45f);
+            copperMat=Lit("Bare copper",new Color(.96f,.56f,.30f),.55f,.55f);
+            redInsulation=Lit("Line red THHN",new Color(.74f,.06f,.05f),.48f);
+            whiteInsulation=Lit("Neutral white THHN",new Color(.93f,.93f,.90f),.48f);
+            greenInsulation=Lit("Ground green THHN",new Color(.08f,.52f,.20f),.48f);
+            sheath=Lit("Cable sheath",new Color(.86f,.85f,.82f),.30f);
+            plywood=Lit("Trainer plywood",new Color(.80f,.66f,.47f),.18f);
+            slotInk=Lit("Slot shadow",new Color(.05f,.05f,.05f),.1f);
+        }
+        Material Lit(string name,Color color,float smoothness,float metallic=0)
+        {
+            var m=new Material(Shader.Find("Universal Render Pipeline/Lit")) {name=name,color=color};
+            m.SetFloat("_Smoothness",smoothness); m.SetFloat("_Metallic",metallic); return Track(m);
+        }
+        T Track<T>(T item) where T:Object { owned.Add(item); return item; }
+        static void Kill(Object item) { if(item==null) return; if(Application.isPlaying) Destroy(item); else DestroyImmediate(item); }
+        void OnDestroy() { foreach(var item in owned) if(item!=null) Kill(item); }
+    }
+}

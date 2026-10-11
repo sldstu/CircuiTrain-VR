@@ -1,4 +1,4 @@
-Started 2026-10-09T18:27:09.0765646Z
+Started 2026-10-11T08:56:35.7288709Z
 INPUT: temporary cloned settings route synthetic devices to Main; production settings are preserved.
 INPUT: native pointer/controller devices are temporarily suspended for repeatable samples and restored on exit.
 FOCUS: requested Main Game view once on entering Play Mode.
@@ -46,4 +46,4 @@ PASS Original briefing enters Tool basics' Ohmar welcome without assessment evid
 PASS Main must contain its real playable workshop
 PASS The entire requested walkthrough reached its final completion sentinel
 PASS Main shell route reached Tool basics' welcome without creating assessment evidence
-PASSED 2026-10-09T18:27:32.1041185Z
+PASSED 2026-10-11T08:57:12.9770201Z

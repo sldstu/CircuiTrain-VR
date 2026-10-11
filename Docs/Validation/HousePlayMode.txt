@@ -1,0 +1,98 @@
+Started 2026-10-11T08:57:16.9585908Z
+PASS Main's durable training provider started
+PASS Internal account signs in
+PASS Location 2 is locked for a new learner
+PASS Location 1: Tool basics recorded
+PASS Location 1: First connection recorded
+PASS Location 1: HUB-MADAME-01 passed
+PASS Location 1: HUB-MADAME-02 passed
+PASS After Location 1, only the outlet introduction is open
+PASS The introduction opens in the house, on its trainer board
+PASS The camera is in Aling Kuryenta's house
+PASS The header names the mission: LOCATION 2 · MISSION 1 · OUTLET BASICS
+PASS Aling Kuryenta speaks first, as the homeowner, with no wiring advice
+PASS Then the guide, not a character, sets the lesson
+PASS Start: first make it safe
+LOG Guide: House breaker OFF first. Never work on a live outlet.
+PASS Clicking the house breaker switches the sala outlets OFF
+PASS The guide asks to prove the wires dead: Prove it dead. Meter on V~, probe the white neutral wire and the red line wire. 0 V means safe.
+Pick up the meter (2).
+LOG ProveDead:ANeutral-ALine reads 0.0 (AcVolts)
+PASS The meter reads 0.0 V between the neutral and line wires: dead
+PASS Isolated: the ground is demonstrated
+PASS Her ground is on the green screw; the learner's turn
+PASS Dragging the stripper strips the red line wire
+LOG Confirmation: ✓ Stripped 2.2 cm
+PASS Clicking the red wire with the pliers picks it up
+LOG Gesture repeated: Circling the brass screw hooks the red wire onto it
+PASS Circling the brass screw hooks the red wire onto it
+PASS Hooked clockwise
+PASS Circling the brass screw with the screwdriver tightens it
+PASS Red line on brass, tight and clean
+LOG TestCircuit:AN-AL reads OL (Ohms)
+LOG CheckOutlet:AN-AL reads 230 (AcVolts)
+LOG Meter view: outlet (0.52, 0.34, 0.45) (0.65, 0.34, 0.45) (0.52, 0.74, 0.43) (0.66, 0.74, 0.43)
+PASS Checking live, the whole outlet is in view, clear of the dialogue
+PASS The multimeter is shown close up on screen while it is in use
+PASS The meter itself is held out of the picture, so it never covers the outlet
+PASS The probes go straight into the slots from the room
+LOG CheckOutlet:AG-AL reads 230 (AcVolts)
+LOG CheckOutlet:AG-AN reads 0.0 (AcVolts)
+PASS The outlet is wired, fitted and checked live with no mistake
+LOG Polarity demo: Between the slots: 230 V. A lamp would still light, so it looks fine. | meter 230
+PASS Her swapped outlet reads 0.0 V from line to ground
+PASS Outlet basics complete
+PASS The lesson card shows
+PASS The solo job is now open
+PASS Next mission: the sala outlet
+PASS The homeowner speaks first
+PASS Then the guide sets the solo job
+PASS The solo job starts, no help
+LOG Overview: outlet at (0.55, 0.25, 2.12), breaker at (0.34, 0.83, 1.85), camera (14.19, 1.69, 1.74) field 52
+PASS The job overview shows the outlet and the panel's breaker clear of the HUD
+PASS Not in use, the meter is put away, not left lying on the floor
+LOG ProveDead:ANeutral-ALine reads 0.0 (AcVolts)
+PASS The white wire lands on the brass screw: the board accepts any screw
+LOG TestCircuit:AN-AL reads OL (Ohms)
+LOG CheckOutlet:AN-AL reads 230 (AcVolts)
+LOG CheckOutlet:AG-AL reads 230 (AcVolts)
+LOG CheckOutlet:AG-AN reads 0.0 (AcVolts)
+PASS The sala outlet is installed: passed with 100 HP
+PASS The result card shows JOB DONE
+PASS Next mission: Revvy
+PASS Revvy is hidden until his entrance
+PASS Aling Kuryenta tells what she noticed, in her own words
+PASS The guide names Revvy and sets the job
+PASS Start plays Revvy's entrance before the fight
+PASS He bursts out of the second outlet with his wires flying
+PASS His name comes up as he lands
+PASS All 20 of his joints are animated
+PASS He arrives with his entrance and laughs
+PASS His voice plays
+PASS After his entrance the fight starts with Revvy in the sala
+PASS His live portrait shows under his health bar
+LOG Revvy overview: A (0.50, 0.43, 2.96) B (0.70, 0.40, 2.77) Revvy (0.25, 0.46, 2.71) breaker (0.34, 0.85, 2.59)
+PASS The fight overview shows both outlets, the breaker and Revvy
+LOG Revvy floor gap standing: -0.002
+PASS Revvy stands on the floor, neither floating nor sunk (-0.002 m)
+PASS Revvy's house starts live: first, the breaker
+PASS Taking the outlet out before proving it dead costs HP
+PASS Revvy laughs at the mistake
+LOG ProveDead:AN-AL reads 0.0 (AcVolts)
+LOG TestCircuit:AN-AL reads OL (Ohms)
+LOG CheckOutlet:AN-AL reads 230 (AcVolts)
+LOG CheckOutlet:AG-AL reads 230 (AcVolts)
+LOG CheckOutlet:AG-AN reads 0.0 (AcVolts)
+LOG CheckOutlet:BN-BL reads 230 (AcVolts)
+LOG CheckOutlet:BG-BL reads 230 (AcVolts)
+LOG CheckOutlet:BG-BN reads 0.0 (AcVolts)
+PASS Each fault put right hurts him
+PASS Revvy's house is put right: passed with 95 HP
+PASS His defeat plays before the result card
+LOG Revvy floor gap slumped: 0.017
+PASS Slumped, he rests on the floor: neither floating nor sunk (0.017 m)
+PASS He vanishes: REVVY DEFEATED
+LOG Revvy result: card=True headline=REVVY DEFEATED inRoom=False gone=True stage=Result
+PASS The result card says REVVY DEFEATED
+PASS He stays gone after his defeat
+PASSED 2026-10-11T08:58:56.8162792Z

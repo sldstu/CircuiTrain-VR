@@ -46,7 +46,21 @@ namespace CircuiTrain.Training
                 "She's back, and she hid more than one fault. Every mistake costs you. Make it safe, fix everything and light the lamp.",
                 "Make the board safe","Fix every bad connection","Light the lamp");
             parts[3].bossId=bossIds[0]; parts[3].bossName=bosses[0];
-            for(int location=1;location<5;location++) {
+            // Location 2, Aling Kuryenta's house: the outlet, step by step from the trainer board to the wall.
+            TrainingMissionDefinition House(string id,string title,string next,bool scored,bool implemented,string briefing,params string[] objectives) => new TrainingMissionDefinition {
+                id=id,title=title,moduleId=moduleIds[1],moduleTitle=titles[1],competency=units[1],nextMission=next,implemented=implemented,scored=scored,
+                briefing=briefing,objectives=objectives };
+            parts[4]=House("RES-INTRO-01","Outlet basics","RES-SOLO-01",false,true,
+                "In Aling Kuryenta's sala, meet an outlet's three screws on a trainer board. Make it safe, wire it step by step and check it live.",
+                "Switch off the breaker and prove it dead","Watch the ground go on","Wire, fit and check the outlet","See reversed polarity on the meter");
+            parts[5]=House("RES-SOLO-01","The sala outlet","RES-BOSS-01",true,true,
+                "The sala outlet is gone and three wires hang out of the box. Install the new outlet yourself. Every mistake costs HP.",
+                "Make it safe","Wire every screw right","Fit and check the outlet");
+            parts[6]=House("RES-BOSS-01",bosses[1],"SCH-INTRO-01",true,true,
+                "Revvy reverses things. Find every fault in the house's outlets, fix it and check every outlet.",
+                "Make it safe","Fix every outlet","Check every outlet live");
+            parts[6].bossId=bossIds[1]; parts[6].bossName=bosses[1];
+            for(int location=2;location<5;location++) {
                 int index=1+location*3;
                 TrainingMissionDefinition Part(string suffix,string title,string next,bool scored,string briefing) => new TrainingMissionDefinition {
                     id=prefixes[location]+suffix,title=title,moduleId=moduleIds[location],moduleTitle=titles[location],competency=units[location],

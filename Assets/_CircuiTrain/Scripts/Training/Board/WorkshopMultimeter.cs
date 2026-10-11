@@ -24,6 +24,9 @@ namespace CircuiTrain.Training
         readonly Vector3[] lastProbe=new Vector3[2];
         readonly Quaternion[] lastProbeRotation=new Quaternion[2];
         readonly Vector3[] restPosition=new Vector3[2];
+        /// <summary>A placed probe stays where it was put in the world, even while the meter body is moved.</summary>
+        readonly bool[] placed=new bool[2];
+        readonly Pose[] placedPose=new Pose[2];
         readonly Quaternion[] restRotation=new Quaternion[2];
         Renderer[] bodyRenderers;
         public MeterMode Mode { get; private set; }
@@ -134,26 +137,37 @@ namespace CircuiTrain.Training
             unit.text=value==WiringBoard.OpenDisplay || value=="Err" ? "":Mode==MeterMode.AcVolts ? "V":"Ω";
         }
 
-        /// <summary>Places a probe tip at a world point, leaning back toward the viewer.</summary>
-        public void PlaceProbe(bool red,Vector3 worldTip,Vector3 towardViewer)
+        /// <summary>
+        /// Places a probe tip at a world point, coming in along <paramref name="surface"/> (straight
+        /// down onto a bench by default; into a wall outlet's slots from the room) and leaning back toward the viewer.
+        /// </summary>
+        public void PlaceProbe(bool red,Vector3 worldTip,Vector3 towardViewer,Vector3? surface=null)
         {
             var probe=probes[red ? 1:0];
-            var lean=Vector3.Slerp(Vector3.up,towardViewer.normalized,.32f).normalized;
+            var lean=Vector3.Slerp(surface ?? Vector3.up,towardViewer.normalized,.32f).normalized;
             var rotation=Quaternion.LookRotation(-lean,Mathf.Abs(Vector3.Dot(lean,Vector3.forward))>.95f ? Vector3.up:Vector3.forward);
             probe.rotation=rotation;
             probe.position=worldTip-rotation*new Vector3(0,0,ProbeLength*.5f+.009f);
+            int i=red ? 1:0; placed[i]=true; placedPose[i]=new Pose(probe.position,probe.rotation);
             RedrawLeads();
         }
 
         public void RestProbe(bool red)
         {
             int i=red ? 1:0;
+            placed[i]=false;
             probes[i].localPosition=restPosition[i]; probes[i].localRotation=restRotation[i];
             RedrawLeads();
         }
         public void RestProbes() { RestProbe(false); RestProbe(true); }
 
         Vector3 lastBody; Quaternion lastBodyRotation;
+        void LateUpdate()
+        {
+            if(!Built || !placed[0] && !placed[1]) return;
+            for(int i=0;i<2;i++) if(placed[i]) probes[i].SetPositionAndRotation(placedPose[i].position,placedPose[i].rotation);
+            RedrawLeads();
+        }
         public void RedrawLeads()
         {
             // Moving the meter body moves both jacks, so every lead follows it.
@@ -174,15 +188,18 @@ namespace CircuiTrain.Training
             Vector3 tailOut=transform.InverseTransformDirection(probes[i].TransformDirection(Vector3.back));
             float span=Vector3.Distance(start,tail);
             // A leaded cable leaves the jack upward, then the slack of a 90 cm lead drapes onto
-            // whatever is underneath it before rising into the probe.
+            // whatever is underneath it before rising into the probe. Hung on a wall, the meter's
+            // leads sag toward the floor and lie against the wall instead.
+            bool level=Vector3.Dot(transform.up,Vector3.up)>.7f;
+            var down=level ? Vector3.down:transform.InverseTransformDirection(Vector3.down);
             Vector3 c1=start+Vector3.up*Mathf.Min(.05f,span*.25f)+Vector3.back*Mathf.Min(.06f,span*.3f);
             Vector3 c2=tail+tailOut*Mathf.Min(.08f,span*.35f);
-            float slack=Mathf.Min(.30f,.5f*Mathf.Sqrt(Mathf.Max(0,LeadLength*LeadLength-span*span)));
+            float slack=Mathf.Min(level ? .30f:.16f,.5f*Mathf.Sqrt(Mathf.Max(0,LeadLength*LeadLength-span*span)));
             var points=new List<Vector3>(50);
             for(int s=0;s<=48;s++) {
                 float t=s/48f, u=1-t;
-                var p=u*u*u*start+3*u*u*t*c1+3*u*t*t*c2+t*t*t*tail;
-                p.y=Mathf.Max(p.y-Mathf.Sin(t*Mathf.PI)*slack,FloorAt(p)+LeadRadius);
+                var p=u*u*u*start+3*u*u*t*c1+3*u*t*t*c2+t*t*t*tail+down*Mathf.Sin(t*Mathf.PI)*slack;
+                p.y=Mathf.Max(p.y,FloorAt(p,level)+LeadRadius);
                 points.Add(p);
             }
             CableMesh.Build((i==0 ? blackCable:redCable).sharedMesh,points,LeadRadius,.012f,8);
@@ -194,11 +211,12 @@ namespace CircuiTrain.Training
         /// Height a lead can rest at above this point (meter-local). Edges ramp down instead of
         /// stepping, so a lead drapes over the meter body or the board edge rather than through it.
         /// </summary>
-        float FloorAt(Vector3 local)
+        float FloorAt(Vector3 local,bool level)
         {
             const float ramp=1.2f;
-            // The meter sits level on the bench, so the bench top is local y = 0.
+            // The meter's back is on its bench (or wall), so that surface is local y = 0.
             float floor=Mathf.Max(0,Thickness+.002f-Outside(Mathf.Abs(local.x)-Width*.5f,Mathf.Abs(local.z)-Length*.5f)*ramp);
+            if(!level) return floor;
             var world=transform.TransformPoint(local);
             foreach(var b in Supports) {
                 float height=b.max.y-Outside(Mathf.Max(b.min.x-world.x,world.x-b.max.x),Mathf.Max(b.min.z-world.z,world.z-b.max.z))*ramp;

@@ -136,6 +136,7 @@ namespace CircuiTrain.Training
         public bool BoardMissionCleared(string learnerId,string missionId) =>
             missionId==BoardAssessment.BasicsMissionId ? BasicsComplete(learnerId)
             : missionId==BoardAssessment.ConnectMissionId ? BoardLessonComplete(learnerId)
+            : BoardAssessment.IsResidential(missionId) ? ResidentialCleared(learnerId,missionId)
             : HasPassed(learnerId,missionId);
 
         static void ValidateBoardLearning(LearningRecord r)

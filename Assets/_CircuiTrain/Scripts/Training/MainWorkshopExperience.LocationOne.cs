@@ -33,7 +33,7 @@ namespace CircuiTrain.Training
             "Bulb: a circle with a cross. It lights when the path is complete.",
             "Wire: a line joins the parts. Follow the path from battery to bulb."
         };
-        string LocationControlsHint => session.Stage==TrainingStage.SymbolPractice ? "Choose part: arrows / stick / point · Confirm: click / Enter / A":
+        string LocationControlsHint => session.Stage==TrainingStage.SymbolPractice ? "Choose part: arrows / stick / point · Confirm: click / Enter / ✕":
             session.Stage==TrainingStage.SymbolTeaching ? "Watch the blue symbol and its matching part.":
             session.Stage==TrainingStage.BridgeDemonstration ? practice.DemoControls:
             practice.InLesson ? session.Stage==TrainingStage.Demonstration ? practice.DemoControls:session.Stage==TrainingStage.Teaching ? "Watch, then try it yourself.":practice.ControlsHint:"";

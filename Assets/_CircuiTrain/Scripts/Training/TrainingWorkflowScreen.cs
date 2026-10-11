@@ -245,7 +245,7 @@ namespace CircuiTrain.Training
             Label("HUB-TOOLS-01 · Tool identification and selection",26);
             if(workstation!=null && workstation.Commands.CanInteract) {
                 Label("Select tools and job cards in the workshop, or use the task controls below. Choosing a job reads it; placement requires a separate confirmation.",18);
-                Button("Control workstation / Return to task controls (F2 or LB)",()=>workstation.SetNavigation(!workstation.OwnsNavigation));
+                Button("Control workstation / Return to task controls (F2 or L1)",()=>workstation.SetNavigation(!workstation.OwnsNavigation));
             }
             if(!string.IsNullOrEmpty(session.Message)) Label(session.Message);
             switch(session.Stage) {

@@ -1,0 +1,15 @@
+{
+  "source": "Assets/_CircuiTrain/Art/Environment/ResidentialHouse/Household light fixture.glb",
+  "output": "light_fixture.glb",
+  "triangles_before": 1935300,
+  "triangles_after": 60000,
+  "texture_size": 2048,
+  "height_m": 0.3,
+  "dimensions_m": [
+    0.1872,
+    0.1872,
+    0.3
+  ],
+  "method": "Voxel surface rebuild, edge-collapse reduction, smart UV unwrap, selected-to-active base colour, roughness/metal and normal bake",
+  "seconds": 45.9
+}

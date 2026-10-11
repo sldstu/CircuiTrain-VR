@@ -15,9 +15,9 @@ namespace CircuiTrain.Training
     /// Presentation only: a cinematic never records evidence. Its callback does that afterwards.
     /// </summary>
     [DefaultExecutionOrder(45)]
-    public sealed class MainBoardCinematic : MonoBehaviour
+    public sealed partial class MainBoardCinematic : MonoBehaviour
     {
-        public enum Kind { None, ShortDemo, Entrance, Victory, GameOver }
+        public enum Kind { None, ShortDemo, Entrance, Victory, GameOver, RevvyEntrance, RevvyVictory, RevvyGameOver }
         MainBoardStation station;
         Camera view;
         FocusRig rig;
@@ -51,7 +51,9 @@ namespace CircuiTrain.Training
         public float Elapsed => elapsed;
         public string Caption => caption!=null ? caption.text:"";
         public string Title => title!=null ? title.text:"";
-        public float Length => Current==Kind.ShortDemo ? 21:Current==Kind.Entrance ? 8.5f:Current==Kind.Victory ? 11.6f:Current==Kind.GameOver ? 6:0;
+        public float Length => Current switch {
+            Kind.ShortDemo => 21, Kind.Entrance => 8.5f, Kind.Victory => 11.6f, Kind.GameOver => 6,
+            Kind.RevvyEntrance => 9.6f, Kind.RevvyVictory => 11.6f, Kind.RevvyGameOver => 6, _ => 0 };
         /// <summary>Every cinematic can be skipped once the mission has been played before; the experience decides.</summary>
         public bool Skippable => Active && SkipAllowed;
         /// <summary>Set by the experience: true only when this learner has played the mission before.</summary>
@@ -107,6 +109,7 @@ namespace CircuiTrain.Training
             Current=kind; finished=complete; elapsed=0; beat=-1; bars=0; flashAlpha=0; shake=0; SkipAllowed=false; Paused=false;
             caption.text=""; title.text="";
             if(kind==Kind.Victory) SaveBossPose();
+            if(kind==Kind.RevvyVictory) SaveRevvyDetail();
             homeField=view.fieldOfView;
             station.CinematicOwned=true; practice.CinematicInputBlocked=true; operation.CinematicOwned=true; rig.SuspendFraming(true);
             if(cameraData!=null) { priorPostProcessing=cameraData.renderPostProcessing; cameraData.renderPostProcessing=true; }
@@ -180,6 +183,7 @@ namespace CircuiTrain.Training
         /// </summary>
         void LateUpdate()
         {
+            RevvyLateUpdate();
             if(Current!=Kind.Victory || Paused || elapsed<4.4f || elapsed>=9.4f || boss==null || !bossPoseSaved || bossGone) return;
             if(contactRenderers==null || contactRenderers.Length==0 || contactRenderers[0]==null || !contactRenderers[0].enabled) return;
             float lift=Mathf.Max(0f,fallLift-(LowestPoint()-floorY));
@@ -196,6 +200,11 @@ namespace CircuiTrain.Training
             // A skipped defeat still ends with her gone.
             if(kind==Kind.Victory && callback) Vanish();
             if(kind==Kind.Victory) ReleaseDetail();
+            // A skipped entrance still lands him; a skipped defeat still ends with him gone.
+            if(kind==Kind.RevvyEntrance) LandRevvy();
+            if(kind==Kind.RevvyVictory && callback) VanishRevvy();
+            if(kind==Kind.RevvyVictory && revvyDetail!=null) revvyDetail.ForceLOD(-1);
+            if(kind==Kind.RevvyEntrance || kind==Kind.RevvyVictory || kind==Kind.RevvyGameOver) revvyEffects?.SetTimeScale(1);
             practice.CinematicInputBlocked=false; operation.CinematicOwned=false;
             if(!station.OwnsCamera) rig.SuspendFraming(false);
             view.fieldOfView=homeField;
@@ -224,6 +233,9 @@ namespace CircuiTrain.Training
                 case Kind.Entrance: Entrance(); break;
                 case Kind.Victory: Victory(); break;
                 case Kind.GameOver: GameOver(); break;
+                case Kind.RevvyEntrance: RevvyEntrance(); break;
+                case Kind.RevvyVictory: RevvyVictory(); break;
+                case Kind.RevvyGameOver: RevvyGameOver(); break;
             }
             if(Active && elapsed>=Length) Finish(true);
         }
@@ -482,6 +494,7 @@ namespace CircuiTrain.Training
         {
             if(volume!=null && volume.sharedProfile!=null) Destroy(volume.sharedProfile);
             if(contactMesh!=null) Destroy(contactMesh);
+            if(revvyContactMesh!=null) Destroy(revvyContactMesh);
         }
     }
 }

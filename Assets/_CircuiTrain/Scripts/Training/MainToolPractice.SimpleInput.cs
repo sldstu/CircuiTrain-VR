@@ -142,13 +142,13 @@ namespace CircuiTrain.Training
         }
         static string ControlledHint(ToolUsePractice p)
         {
-            if(p.Tool==1) return p.MeterChoice==0 ? "Choose: arrows / D-pad · Confirm: click / Enter / A · Cancel: Esc / B":
-                "Choose: arrows / D-pad · Move clip: mouse / WASD / stick · Attach: click / Enter / A · Cancel: Esc / B";
-            if(p.Tool==0 && p.Locked) return "Turn: arrows / rotate stick clockwise · Cancel: Esc / B";
-            return p.Tool>=2 ? p.PlacedLocked ? "Release: let go of right click / RT · Cancel: Esc / B":
-                p.Grip>.8f ? "Keep holding right click / RT · Move: mouse / WASD / stick · Lock: click / Enter / A · Cancel: Esc / B":
-                "Move: mouse / WASD / stick · Grip: hold right click / RT · Cancel: Esc / B":
-                "Move: mouse / WASD / stick · Lock: click / Enter / A · Cancel: Esc / B";
+            if(p.Tool==1) return p.MeterChoice==0 ? "Choose: arrows / D-pad · Confirm: click / Enter / ✕ · Cancel: Esc / ○":
+                "Choose: arrows / D-pad · Move clip: mouse / WASD / stick · Attach: click / Enter / ✕ · Cancel: Esc / ○";
+            if(p.Tool==0 && p.Locked) return "Turn: arrows / rotate stick clockwise · Cancel: Esc / ○";
+            return p.Tool>=2 ? p.PlacedLocked ? "Release: let go of right click / R2 · Cancel: Esc / ○":
+                p.Grip>.8f ? "Keep holding right click / R2 · Move: mouse / WASD / stick · Lock: click / Enter / ✕ · Cancel: Esc / ○":
+                "Move: mouse / WASD / stick · Grip: hold right click / R2 · Cancel: Esc / ○":
+                "Move: mouse / WASD / stick · Lock: click / Enter / ✕ · Cancel: Esc / ○";
         }
         public void ArrangePracticeTools() { if(State?.Selected!=true) ArrangeLampTools(); }
     }

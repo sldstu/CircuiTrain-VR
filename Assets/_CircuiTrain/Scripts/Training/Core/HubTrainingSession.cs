@@ -31,6 +31,9 @@ namespace CircuiTrain.Training
         bool ShortIdentifyFault(int target=0); bool ShortSetFault(ShortCircuitFault fault); bool ShortRepairFault();
         bool RefresherSafetyReady { get; }
         bool IsBoardCampaign { get; } bool IsBasicsMission { get; } bool IsConnectMission { get; } bool IsBoardBoss { get; } bool IsBoardMission { get; }
+        /// <summary>Location 2: the residential house missions, its introduction, and any HP-scored board mission.</summary>
+        bool IsResidentialMission { get; } bool IsResidentialIntro { get; } bool IsScoredBoard { get; }
+        OutletLessonProgress OutletLesson { get; } bool ReplayingOutlet { get; } bool ReplayOutlet();
         bool BasicsComplete { get; } BoardGuidedProgress BoardLesson { get; } BoardMissionState BoardState { get; } int BoardSymbolIndex { get; }
         BoardBasicsProgress BasicsLesson { get; } bool ReplayingBasics { get; }
         void BeginBasicsDemonstration(); void BasicsDemonstrationCompleted(); bool ReplayBasics();
@@ -125,6 +128,7 @@ namespace CircuiTrain.Training
             repository.CompleteOrientation(LearnerId); Stage=TrainingStage.Teaching;
             if(IsBasicsMission) StartBasics();
             else if(IsConnectMission) StartConnect();
+            else if(IsResidentialIntro) StartOutlet();
             else if(IsLocationOne) ContinueLocationIntroduction();
             Notify();
         }
@@ -184,7 +188,7 @@ namespace CircuiTrain.Training
         }
         public void Begin()
         {
-            if(boardCampaign && BoardAssessment.IsLocationOne(MissionId)) { BeginBoardBoss(); return; }
+            if(boardCampaign && BoardAssessment.IsBoardCampaign(MissionId)) { BeginBoardBoss(); return; }
             if(IsLocationOne) { BeginLocationBoss(); return; }
             if(Stage==TrainingStage.Assessment) return;
             if(Stage!=TrainingStage.Ready && Stage!=TrainingStage.Result) throw new InvalidOperationException("Finish preparation first.");
@@ -294,7 +298,7 @@ namespace CircuiTrain.Training
         {
             if(run!=null) throw new InvalidOperationException("Finish this attempt first.");
             // Board missions are retried directly; their practice is the guided first connection.
-            if(boardCampaign && BoardAssessment.IsLocationOne(MissionId)) return;
+            if(boardCampaign && BoardAssessment.IsBoardCampaign(MissionId)) return;
             if(IsLocationOne) { BeginLocationRefresher(); return; }
             if(MissionId==ToolSafetyAssessment.MissionId) { BeginLampRefresher(); return; }
             repository.StartPracticalRefresher(LearnerId);

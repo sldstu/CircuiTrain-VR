@@ -64,6 +64,7 @@ namespace CircuiTrain.Training
         void SyncBoardPresentation()
         {
             boardStation.Sync();
+            SyncHousePresentation();
             if(!session.IsBoardCampaign) return;
             bool boss=session.IsBoardBoss;
             // Once she has fallen and vanished, she stays gone on the result screen.
@@ -76,7 +77,7 @@ namespace CircuiTrain.Training
                 bossPerformance?.SetPresentation(BossReaction.Idle); portraitPerformance?.SetPresentation(BossReaction.Idle);
             }
             var result=session.Result;
-            if(boss && session.Stage==TrainingStage.Result && result!=null && result.id==boardAssessmentId && result.id!=boardCinematicShown && result.IsValid
+            if((boss || IsRevvy) && session.Stage==TrainingStage.Result && result!=null && result.id==boardAssessmentId && result.id!=boardCinematicShown && result.IsValid
                 && (result.outcome==AttemptOutcome.Passed || result.failedGates.Any(g=>g.id=="BOARD-HP")))
                 boardResultAt=Time.unscaledTime+(result.outcome==AttemptOutcome.Passed ? 1.1f:.9f);
             if(session.IsConnectMission && session.Stage==TrainingStage.BoardDemonstration && !boardCinematic.Active)
@@ -94,15 +95,19 @@ namespace CircuiTrain.Training
             if(!session.IsBoardCampaign) return;
             HideDefeatedBoss();
             bool cinematicPlaying=boardCinematic.Active;
-            bool fight=session.IsBoardBoss && session.Stage==TrainingStage.Assessment && !cinematicPlaying;
+            bool fight=session.IsScoredBoard && session.Stage==TrainingStage.Assessment && !cinematicPlaying;
+            // Madame Short's bar and portrait only in her fights; the solo outlet job has the player's HP alone.
+            bool madame=fight && session.IsBoardBoss, revvy=fight && IsRevvy;
             bool paused=session.Paused && session.Stage!=TrainingStage.Result;
-            playerStatus.gameObject.SetActive(fight); bossStatus.gameObject.SetActive(fight); portraitPanel.gameObject.SetActive(fight);
-            if(portraitCamera!=null) portraitCamera.enabled=fight && !paused;
-            if(portraitModel!=null) portraitModel.SetActive(fight);
-            if(bossEffects!=null) bossEffects.Ambient=fight && !paused;
-            if(portraitEffects!=null) portraitEffects.Ambient=fight && !paused;
-            if(fight) AnimatePortraitBackdrop();
-            caption.gameObject.SetActive(!session.IsBoardBoss);
+            playerStatus.gameObject.SetActive(fight); bossStatus.gameObject.SetActive(madame || revvy); portraitPanel.gameObject.SetActive(madame || revvy);
+            if(portraitCamera!=null) portraitCamera.enabled=(madame || revvy) && !paused;
+            if(portraitModel!=null) portraitModel.SetActive(madame);
+            if(bossEffects!=null) bossEffects.Ambient=madame && !paused;
+            if(portraitEffects!=null) portraitEffects.Ambient=madame && !paused;
+            ApplyRevvyHud(fight,paused);
+            if(madame || revvy) AnimatePortraitBackdrop();
+            caption.gameObject.SetActive(!session.IsScoredBoard);
+            if(HouseMission) diagramPanel.gameObject.SetActive(false);
             bool symbols=session.IsConnectMission && (session.Stage==TrainingStage.BoardSymbolTeaching || session.Stage==TrainingStage.BoardSymbolPractice || session.Stage==TrainingStage.BoardGuided);
             if(BoardAssessment.IsLocationOne(session.MissionId) && !session.IsBasicsMission) diagramPanel.gameObject.SetActive(symbols && !cinematicPlaying);
             diagram.AcSupply=session.IsBoardMission;
@@ -120,6 +125,7 @@ namespace CircuiTrain.Training
             if(startReady!=boardStartReady) { boardStartReady=startReady; dirty=true; }
             damageAlpha=Mathf.MoveTowards(damageAlpha,0,Time.unscaledDeltaTime*1.6f);
             damageFlash.color=new Color(.85f,.05f,.03f,damageAlpha*.38f);
+            UpdateHousePresentation();
             if(boardCinematic.Active) {
                 // The first time through, cinematics play in full; replays can hold to skip.
                 boardCinematic.SkipAllowed=ReplayingMission;
@@ -129,7 +135,12 @@ namespace CircuiTrain.Training
                 boardResultAt=-1; var result=session.Result;
                 if(result!=null && session.Stage==TrainingStage.Result) {
                     boardCinematicShown=result.id;
-                    if(result.outcome==AttemptOutcome.Passed) boardCinematic.PlayVictory(()=> { HideDefeatedBoss(); dirty=true; });
+                    if(IsRevvy) {
+                        // Afterwards the camera steps back to the wall he spoiled, now put right.
+                        if(result.outcome==AttemptOutcome.Passed) boardCinematic.PlayRevvyVictory(()=> { boardStation.ResetPresentation(); dirty=true; });
+                        else boardCinematic.PlayRevvyGameOver(lastBoardEffect==Vector3.zero ? boardStation.Fixture.TerminalPosition(BoardPoint.AL):lastBoardEffect,()=>dirty=true);
+                    }
+                    else if(result.outcome==AttemptOutcome.Passed) boardCinematic.PlayVictory(()=> { HideDefeatedBoss(); dirty=true; });
                     else boardCinematic.PlayGameOver(lastBoardEffect==Vector3.zero ? boardStation.Board.BulbPosition:lastBoardEffect,()=>dirty=true);
                 }
                 dirty=true;
@@ -162,21 +173,23 @@ namespace CircuiTrain.Training
                 if(feedback.text!=BoardHint && string.IsNullOrEmpty(error) && session.Stage!=TrainingStage.BoardSymbolPractice) dirty=true;
                 if(session.Stage==TrainingStage.BoardGuided || session.Stage==TrainingStage.BoardGuidedFix) { if(line.text!=boardStation.GuideLine) dirty=true; }
             }
-            if(session.IsBoardBoss && (session.Stage==TrainingStage.Assessment || session.Stage==TrainingStage.Result)) {
+            if(session.IsScoredBoard && (session.Stage==TrainingStage.Assessment || session.Stage==TrainingStage.Result)) {
                 var state=boardStation.State; if(state==null) return;
                 playerLabel.text="YOUR HP"; playerValue.text=state.HP.ToString();
                 playerHealth.rectTransform.anchorMax=new Vector2(state.HP01,1);
                 playerHealth.color=GameUi.IntegrityColour(state.HP01); playerValue.color=playerHealth.color;
-                bossLabel.text="MADAME SHORT"; bossValue.text=Mathf.RoundToInt(state.BossHealth01*100)+"%";
-                bossHealth.rectTransform.anchorMax=new Vector2(state.BossHealth01,1);
-                bossPerformance?.SetHealth(state.BossHealth01); portraitPerformance?.SetHealth(state.BossHealth01);
+                if(session.IsBoardBoss) {
+                    bossLabel.text="MADAME SHORT"; bossValue.text=Mathf.RoundToInt(state.BossHealth01*100)+"%";
+                    bossHealth.rectTransform.anchorMax=new Vector2(state.BossHealth01,1);
+                    bossPerformance?.SetHealth(state.BossHealth01); portraitPerformance?.SetHealth(state.BossHealth01);
+                } else if(IsRevvy) UpdateRevvyHealth(state);
                 int mistakes=state.Mistakes.Count, milestones=state.MilestonesReached;
                 if(lastBoardMistakes>=0 && mistakes>lastBoardMistakes) {
                     var mistake=state.Mistakes[mistakes-1];
                     damageAlpha=mistake.Severity==MistakeSeverity.Dangerous ? 1:.55f;
                     Notice("−"+mistake.Cost+" HP · "+BoardMistake.Describe(mistake.Kind));
-                    React(BossReaction.Laugh);
-                } else if(lastBoardMilestones>=0 && milestones>lastBoardMilestones && !state.Complete) React(BossReaction.Hurt);
+                    if(session.IsBoardBoss || IsRevvy) React(BossReaction.Laugh);
+                } else if((session.IsBoardBoss || IsRevvy) && lastBoardMilestones>=0 && milestones>lastBoardMilestones && !state.Complete) React(BossReaction.Hurt);
                 lastBoardMistakes=mistakes; lastBoardMilestones=milestones;
             }
         }
@@ -184,6 +197,7 @@ namespace CircuiTrain.Training
         bool DrawBoardControls()
         {
             if(boardCinematic.Active) { HideResults(); Say(""); return true; }
+            if(session.IsResidentialMission) return DrawHouseControls();
             var stage=session.Stage;
             if(stage!=TrainingStage.Result && stage!=TrainingStage.IntroductionComplete) HideResults();
             if(session.IsBasicsMission) {
@@ -252,10 +266,11 @@ namespace CircuiTrain.Training
             dirty=true;
         }
 
-        string BoardMissionTitle => session.MissionId==BoardAssessment.BasicsMissionId ? "MISSION 1 · TOOL BASICS"
+        string LocationLabel => BoardAssessment.IsResidential(session.MissionId) ? "LOCATION 2 · ":BoardAssessment.IsLocationOne(session.MissionId) ? "LOCATION 1 · ":"";
+        string BoardMissionTitle => HouseMission ? HouseMissionTitle : session.MissionId==BoardAssessment.BasicsMissionId ? "MISSION 1 · TOOL BASICS"
             : session.MissionId==BoardAssessment.ConnectMissionId ? "MISSION 2 · FIRST CONNECTION"
             : session.MissionId==BoardAssessment.MadameMissionId ? "MISSION 3 · MADAME SHORT":"MISSION 4 · MADAME SHORT'S REVENGE";
-        string BoardMissionPhase => session.SavePending ? "SAVING RESULT":session.Paused && session.Stage==TrainingStage.Assessment ? "PAUSED":session.Stage switch {
+        string BoardMissionPhase => HouseMission ? HouseMissionPhase : session.SavePending ? "SAVING RESULT":session.Paused && session.Stage==TrainingStage.Assessment ? "PAUSED":session.Stage switch {
             TrainingStage.Orientation => "MANONG OHMAR · THE JOB",
             TrainingStage.Teaching => "MEET THE TOOL · TOOL "+(Mathf.Clamp(session.Lesson,0,3)+1)+" OF 4",
             TrainingStage.Demonstration => "WATCH · TOOL "+(Mathf.Clamp(session.Lesson,0,3)+1)+" OF 4",
@@ -275,9 +290,9 @@ namespace CircuiTrain.Training
             _ => "" };
         bool AnnounceBoardTransition(bool missionChanged)
         {
-            if(!session.IsBoardCampaign || !BoardAssessment.IsLocationOne(session.MissionId)) return false;
+            if(!session.IsBoardCampaign || !BoardAssessment.IsBoardCampaign(session.MissionId)) return false;
             if(missionChanged && (session.Stage==TrainingStage.Orientation || session.Stage==TrainingStage.Ready)) {
-                Notice(session.IsBoardBoss ? "BOSS MISSION":"NEW MISSION"); WorkshopSoundPlayer.Play(WorkshopCue.MissionStart);
+                Notice(BoardAssessment.BossName(session.MissionId)!=null ? "BOSS MISSION":"NEW MISSION"); WorkshopSoundPlayer.Play(WorkshopCue.MissionStart);
             } else if(session.Stage==TrainingStage.IntroductionComplete && announcedStage!=session.Stage) {
                 Notice("MISSION COMPLETE · NEXT MISSION UNLOCKED"); WorkshopSoundPlayer.Play(WorkshopCue.MissionEnd);
             } else if(session.Stage==TrainingStage.BoardGuidedFix && announcedStage==TrainingStage.BoardDemonstration) {

@@ -5,9 +5,14 @@ using System.Linq;
 
 namespace CircuiTrain.Training
 {
-    public enum BoardScenario { GuidedBuild, GuidedFix, MadameShort, MadameRevenge, ToolBasics }
+    /// <summary>Starting fixtures. Append only: replayed evidence depends on these values.</summary>
+    public enum BoardScenario { GuidedBuild, GuidedFix, MadameShort, MadameRevenge, ToolBasics,
+        // Location 2, the residential house.
+        ResidentialIntro, ResidentialSolo, Revvy }
     public enum MistakeSeverity { Small, Workmanship, Dangerous }
-    public enum BoardMistakeKind { LiveWork, EnergizedShort, NotIsolated, UnverifiedWork, UntestedEnergize, OhmsOnLive, ExposedCopper, WrongWrap }
+    public enum BoardMistakeKind { LiveWork, EnergizedShort, NotIsolated, UnverifiedWork, UntestedEnergize, OhmsOnLive, ExposedCopper, WrongWrap,
+        // Location 2 outlets (appended).
+        EnergizedLiveGround, EnergizedReversedPolarity, EnergizedWrongTerminal }
     /// <summary>What the scene should show for the latest observation.</summary>
     public enum BoardEffect { None, Trip, Shock, Lit, Beep }
 
@@ -21,30 +26,37 @@ namespace CircuiTrain.Training
         public static MistakeSeverity SeverityOf(BoardMistakeKind kind) => kind switch {
             BoardMistakeKind.LiveWork => MistakeSeverity.Dangerous,
             BoardMistakeKind.EnergizedShort => MistakeSeverity.Dangerous,
+            BoardMistakeKind.EnergizedLiveGround => MistakeSeverity.Dangerous,
             BoardMistakeKind.ExposedCopper => MistakeSeverity.Workmanship,
             BoardMistakeKind.WrongWrap => MistakeSeverity.Workmanship,
+            BoardMistakeKind.EnergizedReversedPolarity => MistakeSeverity.Workmanship,
+            BoardMistakeKind.EnergizedWrongTerminal => MistakeSeverity.Workmanship,
             _ => MistakeSeverity.Small };
         public static int CostOf(MistakeSeverity severity) => severity==MistakeSeverity.Dangerous ? 40 : severity==MistakeSeverity.Workmanship ? 15 : 5;
         public static string Describe(BoardMistakeKind kind) => kind switch {
-            BoardMistakeKind.LiveWork => "Worked on the board while the breaker was ON",
+            BoardMistakeKind.LiveWork => "Worked on the wiring while the breaker was ON",
             BoardMistakeKind.EnergizedShort => "Switched power into a short circuit",
             BoardMistakeKind.NotIsolated => "Worked with the breaker tripped instead of switched OFF",
             BoardMistakeKind.UnverifiedWork => "Touched the wiring before proving it dead with the meter",
             BoardMistakeKind.UntestedEnergize => "Switched on without testing the circuit first",
             BoardMistakeKind.OhmsOnLive => "Used the ohms setting on a live circuit",
             BoardMistakeKind.ExposedCopper => "Left bare copper sticking out past the terminal",
+            BoardMistakeKind.EnergizedLiveGround => "Powered an outlet with the line on its ground screw",
+            BoardMistakeKind.EnergizedReversedPolarity => "Powered an outlet with line and neutral swapped",
+            BoardMistakeKind.EnergizedWrongTerminal => "Powered an outlet with a wire on the wrong screw",
             _ => "Wrapped the wire counter-clockwise, so it squeezed out loose" };
         public BoardMistake Copy() => (BoardMistake)MemberwiseClone();
     }
 
     /// <summary>
-    /// Replayable work on the wiring board for one mission or practice. Every consequence —
+    /// Replayable work on a wiring board for one mission or practice. Every consequence —
     /// trips, live work, tests, HP — is derived from the recorded actions and the board graph.
     /// </summary>
     public sealed class BoardMissionState
     {
         public BoardScenario Scenario { get; private set; }
         public WiringBoard Board { get; private set; }
+        public BoardLayout Layout => Board.Layout;
         readonly List<BoardMistake> mistakes=new List<BoardMistake>();
         public IReadOnlyList<BoardMistake> Mistakes => mistakes;
         public bool IsolationVerified { get; private set; }
@@ -64,6 +76,8 @@ namespace CircuiTrain.Training
         public bool Demonstrated { get; internal set; }
         readonly HashSet<string> inspected=new HashSet<string>();
         public bool Inspected(string target) => inspected.Contains(target);
+        /// <summary>Outlet checks done on the live, finished outlets since power last came on: "A:LN", "A:GL", "A:GN".</summary>
+        readonly HashSet<string> checks=new HashSet<string>();
         bool untestedCharged, notIsolatedCharged, unverifiedCharged, ohmsCharged;
         BoardAnalysis cachedAnalysis; int cachedAt=-1;
 
@@ -83,18 +97,34 @@ namespace CircuiTrain.Training
                 unverifiedCharged=unverifiedCharged, ohmsCharged=ohmsCharged };
             c.mistakes.AddRange(mistakes.Select(m=>m.Copy()));
             foreach(var i in inspected) c.inspected.Add(i);
+            foreach(var k in checks) c.checks.Add(k);
             return c;
         }
 
         public BoardAnalysis Analysis { get { if(cachedAt!=Events) { cachedAnalysis=Board.Analyze(); cachedAt=Events; } return cachedAnalysis; } }
         public int HP => Math.Max(0,100-mistakes.Sum(m=>m.Cost));
         public float HP01 => HP/100f;
-        public bool Scored => Scenario==BoardScenario.MadameShort || Scenario==BoardScenario.MadameRevenge;
+        public bool Scored => Scenario==BoardScenario.MadameShort || Scenario==BoardScenario.MadameRevenge || Scenario==BoardScenario.ResidentialSolo || Scenario==BoardScenario.Revvy;
         public bool GameOver => Scored && HP<60;
-        public bool Complete => Board.BreakerState==BreakerState.On && Analysis.Lit && Analysis.ReadyToEnergize;
+        public bool IsOutletJob => Layout!=BoardLayout.LampTrainer;
+        public bool Complete => IsOutletJob
+            ? Board.BreakerState==BreakerState.On && Analysis.ReadyToEnergize && Board.Outlets.All(o=>Board.Fitted(o) && OutletChecked(o))
+            : Board.BreakerState==BreakerState.On && Analysis.Lit && Analysis.ReadyToEnergize;
         public int MistakeCount(MistakeSeverity severity) => mistakes.Count(m=>m.Severity==severity);
 
-        // ---------- Madame Short's health: verified progress, never time or clicks ----------
+        // ---------- Outlet checks: line–neutral, line–ground and neutral–ground on the live outlet ----------
+        public static readonly string[] CheckPairs={"LN","GL","GN"};
+        public static string CheckKey(BoardRole a,BoardRole b)
+        {
+            char x=a.ToString()[0], y=b.ToString()[0];
+            return x<y ? x+""+y : y+""+x;
+        }
+        public bool Checked(char outlet,string pair) => checks.Contains(outlet+":"+pair);
+        public bool OutletChecked(char outlet) => CheckPairs.All(p=>Checked(outlet,p));
+
+        // ---------- The boss's health: verified progress, never time or clicks ----------
+        /// <summary>This outlet screw holds its own conductor, cleanly and tight.</summary>
+        public bool ScrewRight(BoardPoint screw) => Board.RoleAt(screw)==WiringBoard.RoleOf(screw) && !Board.BridgesNeighbour(screw);
         public bool[] Milestones {
             get {
                 var a=Analysis; var b=Board;
@@ -105,6 +135,13 @@ namespace CircuiTrain.Training
                     case BoardScenario.MadameRevenge:
                         return new[]{ EverIsolated, b.Contact(BoardPoint.OutL), clean,
                             new[]{BoardPoint.SwIn,BoardPoint.SwOut,BoardPoint.LampL,BoardPoint.OutN}.All(p=>b.Contact(p) && !b.BridgesNeighbour(p)), Complete };
+                    case BoardScenario.ResidentialSolo:
+                        return new[]{ EverIsolated, ScrewRight(BoardPoint.AL), ScrewRight(BoardPoint.AN), ScrewRight(BoardPoint.AG), Complete };
+                    case BoardScenario.Revvy:
+                        return new[]{ EverIsolated,
+                            b.RoleAt(BoardPoint.AL)==BoardRole.Line && b.RoleAt(BoardPoint.AN)==BoardRole.Neutral,
+                            b.RoleAt(BoardPoint.BL)==BoardRole.Line && b.RoleAt(BoardPoint.BG)==BoardRole.Ground,
+                            b.Screws.All(ScrewRight) && clean, Complete };
                     default: return Array.Empty<bool>();
                 }
             }
@@ -115,26 +152,28 @@ namespace CircuiTrain.Training
         // ---------- Observations ----------
         internal bool Apply(TrainingAction action,string target,string value,int eventIndex)
         {
-            if(!BoardAssessment.Valid(action,target,value)) return false;
+            if(!BoardAssessment.Valid(action,target,value,Layout)) return false;
             Events++; LastEffect=BoardEffect.None;
             switch(action) {
                 case TrainingAction.BoardDemonstration: Demonstrated=true; return true;
                 case TrainingAction.BoardInspect: inspected.Add(target); return true;
                 case TrainingAction.BoardWork: {
                     var point=BoardAssessment.WorkPoint(target);
-                    if(Board.BreakerState==BreakerState.On) {
-                        Mistake(BoardMistakeKind.LiveWork,point.ToString(),eventIndex);
-                        Effect(BoardEffect.Shock,WiringBoard.NodeId(point));
-                        return false;
-                    }
-                    if(Board.BreakerState==BreakerState.Tripped && !notIsolatedCharged) { notIsolatedCharged=true; Mistake(BoardMistakeKind.NotIsolated,point.ToString(),eventIndex); }
-                    else if(Board.BreakerState==BreakerState.Off && !IsolationVerified && !unverifiedCharged) { unverifiedCharged=true; Mistake(BoardMistakeKind.UnverifiedWork,point.ToString(),eventIndex); }
-                    return true;
+                    return TouchWiring(point.ToString(),WiringBoard.NodeId(point),eventIndex);
+                }
+                case TrainingAction.BoardMount: {
+                    WiringBoard.TryParseOutlet(target,out char outlet);
+                    // Unscrewing an outlet from its box handles it by its live terminals.
+                    if(!TouchWiring("outlet-"+outlet,WiringBoard.NodeId(WiringBoard.Screw(outlet,BoardRole.Line)),eventIndex)) return false;
+                    bool fit=value=="fit";
+                    if(fit==Board.Fitted(outlet)) return false;
+                    Board.SetFitted(outlet,fit); return true;
                 }
                 case TrainingAction.BoardStrip: {
                     WiringBoard.TryParsePoint(target,out var point);
+                    if(!Board.HasEnd(point) || Board.Energized || OutletClosed(point)) return false;
                     var end=Board.EndRef(point);
-                    if(Board.Energized || end.Seated) return false;
+                    if(end.Seated) return false;
                     float pull=float.Parse(value,CultureInfo.InvariantCulture);
                     end.Strip=pull>WiringBoard.LongStripPull ? StripLength.Long:StripLength.Good;
                     end.StrayStrands=false; end.Wrap=WireWrap.None;
@@ -142,29 +181,36 @@ namespace CircuiTrain.Training
                 }
                 case TrainingAction.BoardSeat: {
                     WiringBoard.TryParsePoint(target,out var point);
+                    if(!Board.HasEnd(point) || Board.Energized || OutletClosed(point)) return false;
                     var end=Board.EndRef(point);
-                    if(Board.Energized || end.Seated || end.Strip==StripLength.None || Board.Tight(point)) return false;
-                    end.Seated=true; end.Wrap=value=="cw" ? WireWrap.Clockwise:WireWrap.CounterClockwise;
+                    BoardAssessment.TrySeat(value,out var screw,out bool clockwise);
+                    var onto=WiringBoard.IsTail(point) ? screw ?? WiringBoard.HomeScrew(point):point;
+                    if(end.Seated || end.Strip==StripLength.None || Board.Tight(onto)) return false;
+                    if(WiringBoard.IsTail(point) && (WiringBoard.OutletOf(onto)!=WiringBoard.OutletOf(point) || Board.TailAt(onto)!=null)) return false;
+                    end.Seated=true; end.Terminal=onto; end.Wrap=clockwise ? WireWrap.Clockwise:WireWrap.CounterClockwise;
                     WiringChanged(); return true;
                 }
                 case TrainingAction.BoardTurn: {
                     WiringBoard.TryParsePoint(target,out var point);
-                    if(Board.Energized) return false;
+                    if(!Board.Screws.Contains(point) || Board.Energized || OutletClosed(point)) return false;
                     bool tighten=value=="tighten";
                     if(tighten==Board.Tight(point)) return false;
                     Board.SetTight(point,tighten);
                     if(tighten) {
-                        var end=Board.EndRef(point);
-                        if(end.Seated && end.Wrap==WireWrap.CounterClockwise) Mistake(BoardMistakeKind.WrongWrap,point.ToString(),eventIndex);
-                        if(end.Seated && end.Strip==StripLength.Long) Mistake(BoardMistakeKind.ExposedCopper,point.ToString(),eventIndex);
+                        var under=WiringBoard.IsOutletScrew(point) ? Board.TailAt(point):point;
+                        var end=under!=null ? Board.EndRef(under.Value):null;
+                        if(end!=null && end.Seated && end.Wrap==WireWrap.CounterClockwise) Mistake(BoardMistakeKind.WrongWrap,point.ToString(),eventIndex);
+                        if(end!=null && end.Seated && end.Strip==StripLength.Long) Mistake(BoardMistakeKind.ExposedCopper,point.ToString(),eventIndex);
                     }
                     WiringChanged(); return true;
                 }
                 case TrainingAction.BoardRemove: {
                     WiringBoard.TryParsePoint(target,out var point);
+                    if(!Board.HasEnd(point) || Board.Energized || OutletClosed(point)) return false;
                     var end=Board.EndRef(point);
-                    if(Board.Energized || !end.Seated || Board.Tight(point)) return false;
+                    if(!end.Seated || Board.Tight(end.Terminal)) return false;
                     end.Seated=false; end.Wrap=WireWrap.None;
+                    if(WiringBoard.IsTail(point)) end.Terminal=WiringBoard.HomeScrew(point);
                     WiringChanged(); return true;
                 }
                 case TrainingAction.BoardBreaker: {
@@ -178,6 +224,7 @@ namespace CircuiTrain.Training
                     return Energized(eventIndex);
                 }
                 case TrainingAction.BoardSwitch: {
+                    if(IsOutletJob) return false;
                     bool on=value=="on";
                     if(on==Board.SwitchOn) return false;
                     Board.SwitchOn=on;
@@ -186,6 +233,7 @@ namespace CircuiTrain.Training
                 }
                 case TrainingAction.BoardMeasure: {
                     var (black,red)=BoardAssessment.ProbePair(target);
+                    if(!Board.Has(black) || !Board.Has(red)) return false;
                     var mode=(MeterMode)Enum.Parse(typeof(MeterMode),value);
                     var reading=Board.Measure(mode,black,red);
                     LastReading=reading; HasReading=true; LastBlack=black; LastRed=red;
@@ -196,16 +244,40 @@ namespace CircuiTrain.Training
                     if(mode==MeterMode.Ohms && !Board.Energized && spans) {
                         TestedSinceChange=true; HasTest=true; LastTest=reading; LastTestSwitchOn=Board.SwitchOn; untestedCharged=false;
                     }
+                    // A check counts on a fitted, live outlet: probes in its slots, one pair of roles at a time.
+                    char outlet=WiringBoard.OutletOf(black);
+                    if(mode==MeterMode.AcVolts && Board.Energized && WiringBoard.IsOutletScrew(black) && WiringBoard.IsOutletScrew(red)
+                        && WiringBoard.OutletOf(red)==outlet && black!=red && Board.Fitted(outlet))
+                        checks.Add(outlet+":"+CheckKey(WiringBoard.RoleOf(black),WiringBoard.RoleOf(red)));
                     return true;
                 }
             }
             return false;
         }
 
+        /// <summary>A tool or a hand touches the wiring: the isolation rules decide whether that is safe.</summary>
+        bool TouchWiring(string where,string at,int eventIndex)
+        {
+            if(Board.BreakerState==BreakerState.On) {
+                Mistake(BoardMistakeKind.LiveWork,where,eventIndex);
+                Effect(BoardEffect.Shock,at);
+                return false;
+            }
+            if(Board.BreakerState==BreakerState.Tripped && !notIsolatedCharged) { notIsolatedCharged=true; Mistake(BoardMistakeKind.NotIsolated,where,eventIndex); }
+            else if(Board.BreakerState==BreakerState.Off && !IsolationVerified && !unverifiedCharged) { unverifiedCharged=true; Mistake(BoardMistakeKind.UnverifiedWork,where,eventIndex); }
+            return true;
+        }
+        /// <summary>An outlet screwed into its box hides its screws and tails: pull it out first.</summary>
+        bool OutletClosed(BoardPoint point)
+        {
+            char outlet=WiringBoard.OutletOf(point);
+            return outlet!='\0' && Board.Fitted(outlet);
+        }
+
         bool Energized(int eventIndex)
         {
             var live=Board.Analyze();
-            cachedAt=-1;
+            cachedAt=-1; checks.Clear();
             if(live.Live.State==CircuiTrain.Graph.CircuitState.LiveHazardous) {
                 // Protection trips; the trip is not isolation and the incident stays recorded.
                 Board.BreakerState=BreakerState.Tripped;
@@ -215,12 +287,25 @@ namespace CircuiTrain.Training
                 StartIsolation();
                 return false;
             }
+            if(IsOutletJob) {
+                // Nothing trips: the danger waits in the outlet for whoever plugs something in.
+                foreach(var outlet in live.LiveGround) {
+                    var screw=WiringBoard.Screw(outlet,BoardRole.Ground);
+                    Mistake(BoardMistakeKind.EnergizedLiveGround,screw.ToString(),eventIndex); Effect(BoardEffect.Shock,WiringBoard.NodeId(screw));
+                }
+                foreach(var outlet in live.ReversedPolarity) Mistake(BoardMistakeKind.EnergizedReversedPolarity,"outlet-"+outlet,eventIndex);
+                bool explained(BoardPoint s) => live.LiveGround.Contains(WiringBoard.OutletOf(s)) || live.ReversedPolarity.Contains(WiringBoard.OutletOf(s));
+                var other=live.WrongTerminals.FirstOrDefault(s=>!explained(s));
+                if(live.WrongTerminals.Any(s=>!explained(s))) Mistake(BoardMistakeKind.EnergizedWrongTerminal,other.ToString(),eventIndex);
+                if(!TestedSinceChange && !untestedCharged) { untestedCharged=true; Mistake(BoardMistakeKind.UntestedEnergize,"",eventIndex); }
+                return true;
+            }
             if(Board.SwitchOn && !TestedSinceChange && !untestedCharged) { untestedCharged=true; Mistake(BoardMistakeKind.UntestedEnergize,"",eventIndex); }
             if(live.Lit) Effect(BoardEffect.Lit,WiringBoard.Lamp);
             return true;
         }
-        void StartIsolation() { IsolationVerified=false; unverifiedCharged=false; notIsolatedCharged=false; }
-        void WiringChanged() { TestedSinceChange=false; untestedCharged=false; }
+        void StartIsolation() { IsolationVerified=false; unverifiedCharged=false; notIsolatedCharged=false; checks.Clear(); }
+        void WiringChanged() { TestedSinceChange=false; untestedCharged=false; checks.Clear(); }
         void Effect(BoardEffect effect,string at) { LastEffect=effect; LastEffectAt=at; EffectSequence++; }
         void Mistake(BoardMistakeKind kind,string where,int eventIndex)
         {
@@ -232,6 +317,9 @@ namespace CircuiTrain.Training
     /// <summary>Starting boards. Faults are physical terminations, never flags.</summary>
     public static class BoardScenarios
     {
+        public static BoardLayout LayoutOf(BoardScenario scenario) => scenario==BoardScenario.Revvy ? BoardLayout.TwoOutlets
+            : scenario==BoardScenario.ResidentialIntro || scenario==BoardScenario.ResidentialSolo ? BoardLayout.Outlet : BoardLayout.LampTrainer;
+
         public static WiringBoard Start(BoardScenario scenario)
         {
             switch(scenario) {
@@ -249,13 +337,29 @@ namespace CircuiTrain.Training
                     // and the red line is not yet landed at the switch.
                     return WiringBoard.Completed().Unprepared(BoardPoint.SwIn)
                         .Termination(BoardPoint.LampL,StripLength.Good,WireWrap.Clockwise,true,true,true).Power(BreakerState.On,false);
-                default:
+                case BoardScenario.MadameRevenge:
                     // Revenge: an open line (counter-clockwise hook pushed out at L) hides a short
                     // (over-stripped return at the lamp holder); four device-side ends to prepare.
                     return WiringBoard.Completed()
                         .Termination(BoardPoint.OutL,StripLength.Good,WireWrap.CounterClockwise,true,true)
                         .Termination(BoardPoint.LampN,StripLength.Long,WireWrap.Clockwise,true,true)
                         .Unprepared(BoardPoint.SwIn).Unprepared(BoardPoint.SwOut).Unprepared(BoardPoint.LampL).Unprepared(BoardPoint.OutN)
+                        .Power(BreakerState.On,false);
+                case BoardScenario.ResidentialIntro:
+                case BoardScenario.ResidentialSolo:
+                    // A live branch: the old outlet is gone, and three frayed tails hang out of the box.
+                    return new WiringBoard(BoardLayout.Outlet)
+                        .Frayed(BoardPoint.ALine).Frayed(BoardPoint.ANeutral).Frayed(BoardPoint.AGround).Power(BreakerState.On,false);
+                default:
+                    // Revvy reverses things. Outlet A: line and neutral swapped (a lamp still lights).
+                    // Outlet B: line and ground swapped (a metal case would be live). Madame Short's
+                    // leftover: outlet A's ground hooked the wrong way, pushed out loose under its screw.
+                    return WiringBoard.Completed(BoardLayout.TwoOutlets)
+                        .Landed(BoardPoint.ALine,BoardPoint.AN,StripLength.Good,WireWrap.Clockwise,true,true)
+                        .Landed(BoardPoint.ANeutral,BoardPoint.AL,StripLength.Good,WireWrap.Clockwise,true,true)
+                        .Landed(BoardPoint.AGround,BoardPoint.AG,StripLength.Good,WireWrap.CounterClockwise,true,true)
+                        .Landed(BoardPoint.BLine,BoardPoint.BG,StripLength.Good,WireWrap.Clockwise,true,true)
+                        .Landed(BoardPoint.BGround,BoardPoint.BL,StripLength.Good,WireWrap.Clockwise,true,true)
                         .Power(BreakerState.On,false);
             }
         }

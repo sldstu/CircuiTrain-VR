@@ -17,6 +17,9 @@ namespace CircuiTrain.Training
         string announcedMission="",announcedResult="";
         int announcedContext=-1;
         public string MissionTitle => missionTitle?.text ?? "";
+        /// <summary>The dialogue's current line, for checks.</summary>
+        public string DialogueLine => line?.text ?? "";
+        public string DialogueSpeaker => speaker?.text ?? "";
         public string MissionPhase => missionPhase?.text ?? "";
         public string MissionToast => missionToast!=null && missionToast.gameObject.activeInHierarchy ? toastText.text:"";
         public string InstructionRole => speaker?.text ?? "";
@@ -107,9 +110,9 @@ namespace CircuiTrain.Training
         void UpdateMissionPresentation()
         {
             if(missionHeader==null) return;
-            if(session.IsBoardCampaign && BoardAssessment.IsLocationOne(session.MissionId)) {
-                missionTitle.text="LOCATION 1 · "+BoardMissionTitle; missionPhase.text=BoardMissionPhase;
-                missionHeader.gameObject.SetActive(!(session.IsBoardBoss && session.Stage==TrainingStage.Assessment) || session.Paused);
+            if(session.IsBoardCampaign && BoardAssessment.IsBoardCampaign(session.MissionId)) {
+                missionTitle.text=LocationLabel+BoardMissionTitle; missionPhase.text=BoardMissionPhase;
+                missionHeader.gameObject.SetActive(!(session.IsScoredBoard && session.Stage==TrainingStage.Assessment) || session.Paused);
                 return;
             }
             missionHeader.gameObject.SetActive(true);

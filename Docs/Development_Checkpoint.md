@@ -1,6 +1,16 @@
 # Development checkpoint
 
-Updated **2026-10-09**. Owner-approved scope is **five locations and sixteen parts**: Location 1 has four missions (Tool basics, First connection, Madame Short, Madame Short's revenge) on a TESDA-style 230 V wiring board; Locations 2-5 have three each (introduction, solo job, boss). Location 1 is playable in desktop Main. EditMode **277/277** passed, the [board walkthrough](Validation/BoardPlayMode.txt) passed **175 checks** in Main and the [shell smoke](Validation/TrainingShellPlayMode.txt) **44**. See [First location status](First_Location_Status.md) and GDD Section 9.1.
+Updated **2026-10-11**. Owner-approved scope is **five locations and sixteen parts**: Location 1 has four missions (Tool basics, First connection, Madame Short, Madame Short's revenge) on a TESDA-style 230 V wiring board; Locations 2-5 have three each (introduction, solo job, boss). Locations 1 and 2 are playable in desktop Main. EditMode **292/292** passed, the [board walkthrough](Validation/BoardPlayMode.txt) passed **175 checks** in Main, the [house walkthrough](Validation/HousePlayMode.txt) **56** and the [shell smoke](Validation/TrainingShellPlayMode.txt) **44**. See [First location status](First_Location_Status.md) and GDD Sections 9.1 and 9.2.
+
+## Latest: Location 2, Aling Kuryenta's house (2026-10-11)
+
+- The house: `ResidentialHouseSetup` (`CircuiTrain/Location 2/Build Residential House` or `Temp/circuitrain-house-setup.request`) builds Aling Kuryenta's sala 14 m beside the workshop in Main: plaster walls, tiled floor, jalousie window, door, the optimized props (`Tools/EnvironmentPipeline/optimize_props.py`), a wall clock, a calendar and a Mayon painting, lights, anchors (`ResidentialHouse`), Aling Kuryenta and Revvy. It only replaces its own root and backs Main up first.
+- The work: `HouseOutletFixture` (a procedural duplex outlet with brass, silver and green screws, yoke, faces with slots, cover plate, wall box, wire tails and the house panel's two-pole breaker), behind the station's `IBoardFixture`, so the Location 1 gestures work on it: strip, pick up a tail and circle the screw to hook it, tighten, unscrew and fit the outlet, probe with the meter.
+- Missions: Outlet basics (guided on the trainer board, two demonstrations), The sala outlet (solo, HP) and Revvy (two outlets, live, reversed polarity, live ground and Madame Short's loose ground; HP). Aling Kuryenta only says what is wrong, as the homeowner; instructions are the neutral GUIDE.
+- The meter in the house: held out of the picture and shown as a live close-up (`MainBoardStation.House` meter close-up); probes go into the slots from the room; every outlet close-up is fitted above the dialogue.
+- Revvy: `RevvyMotion` and `RevvyPerformance` pose his 20-bone rig every frame (spring bounce, hops left and right, a spin hop, laugh, hurt, angry, dizzy defeat; feet kept on the floor), `RevvyVoice` synthesizes his voice and noises, `RevvyNoodles` twirls coiled wires round his head and waist, copper antennae and wire whips with sparking tips, and `MadameShortEffects` gives him cyan arcs and sparks. `MainBoardCinematic.Revvy` plays his entrance (out of the second outlet in a flip), defeat and game over; his live portrait sits under his health bar.
+- Controls show the PS4 controller (✕ ○ □ △, L1/R1/R2, OPTIONS) everywhere, Location 1 included.
+- Remaining: Location 2 mission card pictures and map reveal, physical controller and phone testing, Locations 3-5.
 
 ## Latest: real-game presentation (2026-10-09, evening)
 

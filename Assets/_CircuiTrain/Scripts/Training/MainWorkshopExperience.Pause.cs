@@ -195,7 +195,7 @@ namespace CircuiTrain.Training
                 return;
             }
 
-            pauseHint.text = PadInput.Active ? "STICK  MOVE     A  SELECT     B  BACK" : "ESC  RESUME";
+            pauseHint.text = PadInput.Active ? "STICK  MOVE     ✕  SELECT     ○  BACK" : "ESC  RESUME";
             if (Time.frameCount == menuOpenedFrame) return;
             bool back = toggle || pad != null && pad.enabled && pad.buttonEast.wasPressedThisFrame;
             if (back)
@@ -234,7 +234,7 @@ namespace CircuiTrain.Training
                 Destroy(child.gameObject);
             }
 
-            pauseMission.text = (BoardAssessment.IsLocationOne(session.MissionId) ? "LOCATION 1 · " : "") + BoardMissionTitle;
+            pauseMission.text = LocationLabel + BoardMissionTitle;
             pausePhase.text = BoardMissionPhase;
             bool scored = session.Stage == TrainingStage.Assessment;
             MenuButton("Resume", ClosePauseMenu, GameButtonKind.Primary, GameUi.Skin.iconPlay);
@@ -272,8 +272,8 @@ namespace CircuiTrain.Training
             DrawPause();
         }
 
-        bool CanRestart => session.IsBoardBoss ? session.Stage == TrainingStage.Assessment || session.Stage == TrainingStage.Ready
-            : session.ReplayingBasics || session.ReplayingConnect;
+        bool CanRestart => session.IsScoredBoard ? session.Stage == TrainingStage.Assessment || session.Stage == TrainingStage.Ready
+            : session.ReplayingBasics || session.ReplayingConnect || session.ReplayingOutlet;
 
         void Confirm(bool ask, string title, string body, string label, Action action)
         {
@@ -298,6 +298,15 @@ namespace CircuiTrain.Training
                 // An attempt under way is closed as unfinished; the fight starts again from the entrance.
                 if (session.Stage == TrainingStage.Assessment) Command(() => session.Submit(EndReason.Abandoned));
                 StartBoardBoss();
+            }
+            else if (session.IsScoredBoard)
+            {
+                if (session.Stage == TrainingStage.Assessment) Command(() => session.Submit(EndReason.Abandoned));
+                StartHouseJob();
+            }
+            else if (session.IsResidentialIntro)
+            {
+                Command(() => { session.SelectMission(BoardAssessment.ResIntroMissionId); session.ReplayOutlet(); boardStation.ResetPresentation(); });
             }
             else if (session.IsBasicsMission)
             {
@@ -332,8 +341,9 @@ namespace CircuiTrain.Training
         void DrawMissionPage()
         {
             GameUi.Heading(pauseDetail, "Heading", "This mission", 26).rectTransform.Let(r => GameUi.Row(r, 40, 40, 44));
-            bool boss = session.IsBoardBoss;
-            DetailText("Kind", boss ? "BOSS MISSION · NO HELP · HP IS YOUR SCORE" : session.ReplayingBasics || session.ReplayingConnect ? "PLAYING AGAIN · NOT RECORDED" : "GUIDED LESSON · NOT SCORED",
+            bool boss = session.IsScoredBoard;
+            bool again = session.ReplayingBasics || session.ReplayingConnect || session.ReplayingOutlet;
+            DetailText("Kind", boss ? (BoardAssessment.BossName(session.MissionId) != null ? "BOSS MISSION" : "SOLO JOB") + " · NO HELP · HP IS YOUR SCORE" : again ? "PLAYING AGAIN · NOT RECORDED" : "GUIDED LESSON · NOT SCORED",
                 17, boss ? GameUi.PurpleBright : GameUi.Guide, 90, 28, FontStyle.Bold);
             float top = 136;
             if (boss && session.Stage == TrainingStage.Assessment)
@@ -375,7 +385,7 @@ namespace CircuiTrain.Training
                 top += 118;
             }
 
-            DetailText("Saved", boss ? "Restart or leaving now saves this attempt as unfinished." : session.ReplayingBasics || session.ReplayingConnect
+            DetailText("Saved", boss ? "Restart or leaving now saves this attempt as unfinished." : again
                 ? "This is practice: nothing is recorded." : "Your progress is saved after every step.", 17, GameUi.TextDim, top + 10, 52);
         }
 
@@ -385,13 +395,13 @@ namespace CircuiTrain.Training
             string[,] rows =
             {
                 { "STICK", "Move between parts", "MOUSE", "Point at a part" },
-                { "A (HOLD)", "Use the tool: circle the stick, push up to strip", "LEFT DRAG", "Strip, hook or turn" },
-                { "Y / RB", "Next tool", "1 – 4", "Pick a tool" },
-                { "LB", "Previous tool", "WHEEL", "Zoom" },
-                { "X", "Turn the meter dial", "CLICK METER", "Turn the dial" },
-                { "B", "Back, put the tool down", "RIGHT CLICK", "Back" },
-                { "START / B", "Pause", "ESC", "Pause" },
-                { "HOLD A", "Skip a replayed scene", "HOLD SPACE", "Skip a replayed scene" },
+                { "✕ (HOLD)", "Use the tool: circle the stick, push up to strip", "LEFT DRAG", "Strip, hook or turn" },
+                { "△ / R1", "Next tool", "1 – 4", "Pick a tool" },
+                { "L1", "Previous tool", "WHEEL", "Zoom" },
+                { "□", "Turn the meter dial", "CLICK METER", "Turn the dial" },
+                { "○", "Back, put the tool down", "RIGHT CLICK", "Back" },
+                { "OPTIONS / ○", "Pause", "ESC", "Pause" },
+                { "HOLD ✕", "Skip a replayed scene", "HOLD SPACE", "Skip a replayed scene" },
             };
             DetailText("Pad", "CONTROLLER", 15, GameUi.Accent, 92, 22, FontStyle.Bold);
             var mouseHeading = GameUi.Label(pauseDetail, "Mouse heading", "MOUSE AND KEYBOARD", 15, GameUi.Accent, FontStyle.Bold, TextAnchor.UpperLeft);

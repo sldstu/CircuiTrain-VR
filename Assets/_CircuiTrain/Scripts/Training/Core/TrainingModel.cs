@@ -19,7 +19,9 @@ namespace CircuiTrain.Training
         ShortIdentifyFault, ShortSetFault, ShortRepairFault, ShortDemonstration,
         // Location 1 wiring board (append only: recorded values keep their meaning).
         BoardWork, BoardStrip, BoardSeat, BoardTurn, BoardRemove, BoardBreaker, BoardSwitch, BoardMeasure, BoardInspect,
-        BoardDemonstration, BoardSymbolShow, BoardSymbolMatch }
+        BoardDemonstration, BoardSymbolShow, BoardSymbolMatch,
+        // Location 2 outlets: screw an outlet into its box or pull it out.
+        BoardMount }
 
     [Serializable] public sealed class EvidenceEvent
     {

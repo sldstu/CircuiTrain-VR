@@ -8,7 +8,7 @@ namespace CircuiTrain.Training
 {
     public sealed partial class MainBoardStation
     {
-        enum Gesture { None, Strip, Hook, Turn, Unhook }
+        enum Gesture { None, Strip, Hook, Turn, Unhook, Mount }
         /// <summary>Degrees the pliers circle to close a hook, and the screwdriver turns to tighten or loosen.</summary>
         public const float HookDegrees=240, TurnDegrees=360;
         /// <summary>A strip drag this fraction of the screen height long pulls the full 4 cm.</summary>
@@ -20,6 +20,8 @@ namespace CircuiTrain.Training
         readonly InputAction[] toolKeys=new InputAction[4];
         Gesture gesture;
         BoardPoint gesturePoint;
+        /// <summary>The wire end being hooked: the point itself on the lamp board, the carried tail on an outlet.</summary>
+        BoardPoint gestureEnd;
         float gestureValue, lastAngle, wrongWay, shownWrap;
         Vector2 gestureStart;
         int lastQuadrant=-1;
@@ -28,7 +30,7 @@ namespace CircuiTrain.Training
         public int SymbolHovered { get; private set; } = -1;
         /// <summary>The terminal being looked at closely (clicked with no tool in hand).</summary>
         public BoardPoint? Inspecting { get; private set; }
-        public string ControlsHint => padMode && SymbolPicking ? "Stick: move between parts · A: choose"
+        public string ControlsHint => padMode && SymbolPicking ? "Stick: move between parts · ✕: choose"
             : padMode && Interactive ? PadHint
             : !Interactive ? SymbolPicking ? "Point at the part · Click to choose":""
             : gesture==Gesture.Strip ? "Pull to strip · Release to cut"
@@ -37,6 +39,7 @@ namespace CircuiTrain.Training
             : gesture==Gesture.Unhook ? "Keep pulling away from the screw"
             : SelectedTool==(int)BoardTool.Meter ? "Click terminals to place probes · Dial: click the meter, Q / E or wheel · Right click: put down"
             : SelectedTool==(int)BoardTool.Stripper ? "Drag a wire end to strip it · Right click: put down"
+            : SelectedTool==(int)BoardTool.Pliers && OnHouse ? (Carried!=null ? "Circle the screw the wire goes on · Right click: let go":"Click a wire end to pick it up · Drag a loose hook away to take it off · Right click: put down")
             : SelectedTool==(int)BoardTool.Pliers ? "Circle a screw to hook the wire · Drag a loose hook away to take it off · Right click: put down"
             : SelectedTool==(int)BoardTool.Screwdriver ? "Circle a screw: clockwise tightens, counter-clockwise loosens · Right click: put down"
             : Inspecting!=null ? "Tools: 1–4 · Right click: step back"
@@ -79,6 +82,7 @@ namespace CircuiTrain.Training
             }
             if(back.WasPressedThisFrame()) {
                 if(gesture!=Gesture.None) CancelGesture();
+                else if(Carried!=null) { Carried=null; WorkshopSoundPlayer.Play(WorkshopCue.Cancel); }
                 else if(Inspecting!=null) { Inspecting=null; WorkshopSoundPlayer.Play(WorkshopCue.Cancel); }
                 else if(SelectedTool>=0) SelectTool(-1);
                 else if(Zone!=BoardZone.Overview) { Zone=BoardZone.Overview; WorkshopSoundPlayer.Play(WorkshopCue.Cancel); }
@@ -97,9 +101,13 @@ namespace CircuiTrain.Training
             ShowHover();
             if(HoveredPoint!=null && SelectedTool>=0 && StartKeyboardGesture(HoveredPoint.Value)) return;
             if(!press.WasPressedThisFrame() || overUi) return;
-            if(Hit(cursor,Board.BreakerTarget,48)) { ToggleBreaker(); return; }
-            if(Hit(cursor,Board.SwitchTarget,36)) { ToggleSwitch(); return; }
-            if(SelectedTool==(int)BoardTool.Meter && Hit(cursor,Meter.transform,0)) { SetMeterMode((MeterMode)(((int)MeterMode+1)%3)); return; }
+            if(Hit(cursor,Fixture.BreakerTarget,48)) { ToggleBreaker(); return; }
+            if(!OnHouse && Hit(cursor,Board.SwitchTarget,36)) { ToggleSwitch(); return; }
+            if(OnHouse && HoveredPoint==null && SelectedTool==(int)BoardTool.Screwdriver && Zone!=BoardZone.Overview) {
+                char outlet=HouseDeviceAt(cursor);
+                if(outlet!='\0') { BeginMount(outlet,cursor); return; }
+            }
+            if(SelectedTool==(int)BoardTool.Meter && (Hit(cursor,Meter.transform,0) || OverMeterInset(cursor))) { SetMeterMode((MeterMode)(((int)MeterMode+1)%3)); return; }
             int tool=ToolAt(cursor);
             if(tool>=0) { SelectTool(SelectedTool==tool ? -1:tool); return; }
             if(Zone==BoardZone.Overview || HoveredPoint==null) {
@@ -112,6 +120,7 @@ namespace CircuiTrain.Training
         void Begin(BoardPoint point,Vector2 cursor)
         {
             if(BasicsRefuses(point)) return;
+            if(OnHouse) { BeginHouse(point,cursor); return; }
             var board=state.Board; var end=board.End(point);
             switch((BoardTool?)(SelectedTool<0 ? null:(BoardTool?)SelectedTool)) {
                 case null:
@@ -143,11 +152,11 @@ namespace CircuiTrain.Training
         void Refuse(string message,Vector3 at) { Say(message,Tone.Warn,(Vector3?)at); WorkshopSoundPlayer.Play(WorkshopCue.Error); }
         void StartGesture(Gesture kind,BoardPoint point,Vector2 cursor)
         {
-            gesture=kind; gesturePoint=point; gestureValue=0; keyboardGesture=false; lastQuadrant=-1;
+            gesture=kind; gesturePoint=point; gestureEnd=point; gestureValue=0; keyboardGesture=false; lastQuadrant=-1;
             wrongWay=0; wrongWarned=false; shownWrap=0; gestureStart=cursor;
             lastAngle=AngleAround(point,cursor); HideBubble();
-            if(kind==Gesture.Strip) Board.PreviewStrip(point,0);
-            WorkshopSoundPlayer.Play(kind==Gesture.Turn ? WorkshopCue.Lock:WorkshopCue.Grip);
+            if(kind==Gesture.Strip) Fixture.PreviewStrip(point,0);
+            WorkshopSoundPlayer.Play(kind==Gesture.Turn || kind==Gesture.Mount ? WorkshopCue.Lock:WorkshopCue.Grip);
         }
         void UpdateGesture(Vector2 cursor)
         {
@@ -163,7 +172,7 @@ namespace CircuiTrain.Training
             }
             float angle=AngleAround(gesturePoint,cursor);
             // Too close to the screw's centre to tell which way the hand is going.
-            if(((Vector2)TerminalScreen(gesturePoint)-cursor).sqrMagnitude<14*14*ScreenScale) { lastAngle=angle; return; }
+            if(((Vector2)view.WorldToScreenPoint(GestureCentre)-cursor).sqrMagnitude<14*14*ScreenScale) { lastAngle=angle; return; }
             // Screen angles grow counter-clockwise; work in clockwise degrees as seen from above.
             float delta=-Mathf.DeltaAngle(lastAngle,angle); lastAngle=angle;
             if(Mathf.Abs(delta)>60) delta=0;
@@ -172,7 +181,7 @@ namespace CircuiTrain.Training
         void SetStripPull(float pull)
         {
             if(Mathf.FloorToInt(pull*10)>Mathf.FloorToInt(gestureValue*10)) WorkshopSoundPlayer.Play(WorkshopCue.Strip);
-            gestureValue=pull; Board.PreviewStrip(gesturePoint,pull);
+            gestureValue=pull; Fixture.PreviewStrip(gesturePoint,pull);
         }
         void ApplyRotation(float delta)
         {
@@ -181,8 +190,16 @@ namespace CircuiTrain.Training
                 PreviewHook();
                 // The hook closes by itself once the pliers have gone far enough round.
                 if(Mathf.Abs(gestureValue)>=HookDegrees) {
-                    var point=gesturePoint; bool clockwise=gestureValue>0;
-                    EndGesture(); SeatHook(point,clockwise);
+                    var point=gesturePoint; var end=gestureEnd; bool clockwise=gestureValue>0;
+                    EndGesture();
+                    if(OnHouse) SeatHook(end,clockwise,point); else SeatHook(point,clockwise);
+                }
+            } else if(gesture==Gesture.Mount) {
+                bool fitted=state.Board.Fitted(mountOutlet);
+                // Clockwise screws a hanging outlet in; counter-clockwise takes a fitted one out.
+                gestureValue=fitted ? Mathf.Clamp(gestureValue+delta,-TurnDegrees,25):Mathf.Clamp(gestureValue+delta,-25,TurnDegrees);
+                if(fitted && gestureValue<=-TurnDegrees || !fitted && gestureValue>=TurnDegrees) {
+                    var outlet=mountOutlet; EndGesture(); MountOutlet(outlet,!fitted);
                 }
             } else if(gesture==Gesture.Turn) {
                 bool tight=state.Board.Tight(gesturePoint);
@@ -197,7 +214,7 @@ namespace CircuiTrain.Training
                     }
                 }
                 float loose=tight ? Mathf.Clamp01(-gestureValue/TurnDegrees):1-Mathf.Clamp01(gestureValue/TurnDegrees);
-                Board.SetScrew(gesturePoint,gestureValue,loose);
+                Fixture.SetScrew(gesturePoint,gestureValue,loose);
                 if(Mathf.FloorToInt(Mathf.Abs(gestureValue)/30)!=Mathf.FloorToInt(Mathf.Abs(before)/30)) WorkshopSoundPlayer.Play(WorkshopCue.ScrewTurn);
                 if(tight && gestureValue<=-TurnDegrees || !tight && gestureValue>=TurnDegrees) {
                     var point=gesturePoint;
@@ -210,7 +227,7 @@ namespace CircuiTrain.Training
             // The copper follows the pliers round the screw, in 8° steps.
             float wrap=Mathf.Abs(gestureValue)<12 ? 0:Mathf.Round(gestureValue/8)*8;
             if(wrap==shownWrap) return;
-            shownWrap=wrap; Board.PreviewWrap(state.Board,gesturePoint,wrap);
+            shownWrap=wrap; Fixture.PreviewWrap(state.Board,gestureEnd,gesturePoint,wrap);
         }
         void FinishGesture()
         {
@@ -233,16 +250,20 @@ namespace CircuiTrain.Training
                     Say("Drag it away from the screw to take the hook off.",Tone.Warn,point);
                     WorkshopSoundPlayer.Play(WorkshopCue.Cancel);
                     break;
+                case Gesture.Mount:
+                    Say("Keep turning: one full circle.",Tone.Warn,point);
+                    WorkshopSoundPlayer.Play(WorkshopCue.Cancel);
+                    break;
             }
         }
         void EndGesture()
         {
             var kind=gesture; var point=gesturePoint;
             gesture=Gesture.None; keyboardGesture=false; gestureValue=0; shownWrap=0;
-            if(kind==Gesture.Strip) Board.PreviewStrip(point,-1);
+            if(kind==Gesture.Strip) Fixture.PreviewStrip(point,-1);
             if(state==null || kind==Gesture.None) return;
-            if(kind==Gesture.Hook) Board.PreviewWrap(state.Board,point,0);
-            else Board.Apply(state.Board,true);
+            if(kind==Gesture.Hook) Fixture.PreviewWrap(state.Board,gestureEnd,point,0);
+            else Fixture.Apply(state.Board,true);
         }
         void CancelGesture() { if(gesture!=Gesture.None) EndGesture(); keyboardGesture=false; }
 
@@ -250,6 +271,7 @@ namespace CircuiTrain.Training
         bool keyboardGesture;
         bool StartKeyboardGesture(BoardPoint point)
         {
+            if(OnHouse) return StartHouseKeyboardGesture(point);
             var move=rotate.ReadValue<Vector2>();
             var end=state.Board.End(point);
             // Keyboard: W with the pliers pulls a loose hook off its screw.
@@ -288,7 +310,7 @@ namespace CircuiTrain.Training
         BoardPoint? PointAt(Vector2 cursor)
         {
             float best=Zone==BoardZone.Overview ? 26:64; best*=best*ScreenScale; BoardPoint? found=null;
-            foreach(var point in WiringBoard.Points) {
+            foreach(var point in TargetPoints) {
                 if(!PointInZone(point)) continue;
                 foreach(var world in GrabPoints(point)) {
                     var screen=view.WorldToScreenPoint(world); if(screen.z<=0) continue;
@@ -301,22 +323,24 @@ namespace CircuiTrain.Training
         /// <summary>The screw, and for a loose end its tip and the last few centimetres of insulation.</summary>
         IEnumerable<Vector3> GrabPoints(BoardPoint point)
         {
-            yield return Board.TerminalPosition(point);
-            if(state.Board.End(point).Seated) yield break;
-            yield return Board.WireEndPosition(point);
-            var rest=Board.RestPosition(point); var along=Board.transform.TransformDirection(Vector3.back);
+            yield return Fixture.TerminalPosition(point);
+            if(WiringBoard.IsOutletScrew(point) || state.Board.End(point).Seated) yield break;
+            yield return Fixture.WireEndPosition(point);
+            var rest=Fixture.RestPosition(point); var along=-Fixture.WireDirection(point);
             yield return rest+along*.015f; yield return rest+along*.030f;
         }
-        Vector3 TerminalScreen(BoardPoint point) => view.WorldToScreenPoint(Board.TerminalPosition(point));
+        Vector3 TerminalScreen(BoardPoint point) => view.WorldToScreenPoint(Fixture.TerminalPosition(point));
         float ScreenScale => Mathf.Max(.4f,Screen.height/1080f)*Mathf.Max(.4f,Screen.height/1080f);
-        bool PointInZone(BoardPoint point) => Zone==BoardZone.Overview || ZoneOf(point)==Zone;
-        static BoardZone ZoneOf(BoardPoint point) => point==BoardPoint.OutL || point==BoardPoint.OutN ? BoardZone.Supply:point==BoardPoint.SwIn || point==BoardPoint.SwOut ? BoardZone.Switch:BoardZone.Lamp;
-        Vector3 ZoneCentre(BoardZone zone) => zone==BoardZone.Supply ? (Board.TerminalPosition(BoardPoint.OutL)+Board.TerminalPosition(BoardPoint.OutN))*.5f
+        bool PointInZone(BoardPoint point) => OnHouse ? HousePointInZone(point):Zone==BoardZone.Overview || ZoneOf(point)==Zone;
+        BoardZone ZoneOf(BoardPoint point) => OnHouse ? HouseZoneOf(point):LampZoneOf(point);
+        static BoardZone LampZoneOf(BoardPoint point) => point==BoardPoint.OutL || point==BoardPoint.OutN ? BoardZone.Supply:point==BoardPoint.SwIn || point==BoardPoint.SwOut ? BoardZone.Switch:BoardZone.Lamp;
+        Vector3 ZoneCentre(BoardZone zone) => OnHouse ? HouseZoneCentre(zone) : zone==BoardZone.Supply ? (Board.TerminalPosition(BoardPoint.OutL)+Board.TerminalPosition(BoardPoint.OutN))*.5f
             : zone==BoardZone.Switch ? (Board.TerminalPosition(BoardPoint.SwIn)+Board.TerminalPosition(BoardPoint.SwOut))*.5f+new Vector3(0,0,.03f)
             : zone==BoardZone.Lamp ? (Board.TerminalPosition(BoardPoint.LampL)+Board.TerminalPosition(BoardPoint.LampN))*.5f+new Vector3(0,.01f,.03f)
             : zone==BoardZone.Panel ? Board.SupplyPanel.position:Board.transform.position;
         BoardZone ZoneAt(Vector2 cursor)
         {
+            if(OnHouse) return HouseZoneAt(cursor);
             float best=150*150*ScreenScale; var found=BoardZone.Overview;
             foreach(var zone in new[]{BoardZone.Supply,BoardZone.Switch,BoardZone.Lamp}) {
                 var screen=view.WorldToScreenPoint(ZoneCentre(zone)); if(screen.z<=0) continue;
@@ -343,19 +367,19 @@ namespace CircuiTrain.Training
         }
         float AngleAround(BoardPoint point,Vector2 cursor)
         {
-            var centre=TerminalScreen(point);
+            var centre=gesture==Gesture.Mount ? view.WorldToScreenPoint(GestureCentre):TerminalScreen(point);
             return Mathf.Atan2(cursor.y-centre.y,cursor.x-centre.x)*Mathf.Rad2Deg;
         }
         Vector3 PointerOnBoard()
         {
             var ray=view.ScreenPointToRay(PointerScreen);
-            var plane=new Plane(Vector3.up,Board.transform.position+Vector3.up*WorkshopWiringBoard.PlateTop);
-            return plane.Raycast(ray,out float distance) ? ray.GetPoint(distance):Board.transform.position;
+            var plane=OnHouse ? HousePlane():new Plane(Vector3.up,Board.transform.position+Vector3.up*WorkshopWiringBoard.PlateTop);
+            return plane.Raycast(ray,out float distance) ? ray.GetPoint(distance):Fixture.Root.position;
         }
         void ShowHover()
         {
             Transform target=null;
-            if(HoveredPoint!=null) target=Board.PointTarget(HoveredPoint.Value);
+            if(HoveredPoint!=null) target=Fixture.PointTarget(HoveredPoint.Value);
             hoverGlow.NoMovement();
             if(target!=null) hoverGlow.Highlight(target,Vector3.zero); else hoverGlow.Hide();
         }
@@ -392,6 +416,7 @@ namespace CircuiTrain.Training
                 if(!(session.IsConnectMission && session.Stage==TrainingStage.BoardSymbolTeaching)) guidance.Hide();
                 GuideLine=""; practice.BoardRailHint=-1; guideTarget=null; return;
             }
+            if(OnHouse) { PresentHouseGuidance(); return; }
             var step=session.IsBasicsMission ? session.BasicsLesson.Step:BoardCoach.Next(state);
             string key=step.ToString();
             if(key!=lastStepKey) {

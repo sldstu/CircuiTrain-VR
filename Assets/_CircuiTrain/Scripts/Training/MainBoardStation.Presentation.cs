@@ -5,7 +5,7 @@ namespace CircuiTrain.Training
 {
     public sealed partial class MainBoardStation
     {
-        bool ownsCamera;
+        bool ownsCamera, framedHouse;
         Vector3 basePosition;
         Quaternion baseRotation;
         float homeFieldOfView, shakeUntil, shakeStrength, shakeLength;
@@ -26,6 +26,8 @@ namespace CircuiTrain.Training
             Vector3 position; Quaternion rotation; float field;
             if(Inspecting!=null) CloseLook(Inspecting.Value,out position,out rotation,out field);
             else Desired(Zone,out position,out rotation,out field);
+            // Moving between the workshop and the house is a cut, not a 14 m swoop.
+            if(OnHouse!=framedHouse) { framedHouse=OnHouse; basePosition=position; baseRotation=rotation; view.fieldOfView=field; }
             float ease=1-Mathf.Exp(-6.5f*Time.unscaledDeltaTime);
             basePosition=Vector3.Lerp(basePosition,position,ease);
             baseRotation=Quaternion.Slerp(baseRotation,rotation,ease);
@@ -40,6 +42,7 @@ namespace CircuiTrain.Training
         /// <summary>The desktop framing for one work zone: whole board, a device close-up or the wall panel.</summary>
         public void Desired(BoardZone zone,out Vector3 position,out Quaternion rotation,out float field)
         {
+            if(OnHouse) { HouseFrame(zone,out position,out rotation,out field); return; }
             Vector3 focus; float pitch,distance; Vector2 viewport;
             switch(zone) {
                 case BoardZone.Supply: case BoardZone.Switch: case BoardZone.Lamp:
@@ -57,6 +60,7 @@ namespace CircuiTrain.Training
         /// <summary>A close look at one terminal: the screw, how the copper is hooked and any loose strands.</summary>
         public void CloseLook(BoardPoint point,out Vector3 position,out Quaternion rotation,out float field)
         {
+            if(OnHouse) { HouseCloseLook(point,out position,out rotation,out field); return; }
             var focus=Board.TerminalPosition(point)+new Vector3(0,0,-.012f);
             const float pitch=62, distance=.17f; field=30;
             rotation=Quaternion.Euler(pitch,0,0);

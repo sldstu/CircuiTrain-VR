@@ -24,14 +24,15 @@ namespace CircuiTrain.EditorTools
     /// the recorded board API for the remaining steps, and saves screenshots for review.
     /// </summary>
     [InitializeOnLoad]
-    public static class MainBoardPlayMode
+    public static partial class MainBoardPlayMode
     {
         const string Request="Temp/circuitrain-board-playmode.request";
         const string StopRequest="Temp/circuitrain-board-stop.request";
         const string ClearSettingsRequest="Temp/circuitrain-clear-settings.request";
         const string RoomDumpRequest="Temp/circuitrain-room-dump.request";
-        const string Report="Docs/Validation/BoardPlayMode.txt";
-        const string Folder="Docs/Validation/BoardPlayMode";
+        // Location 1's walkthrough, or Location 2's (MainBoardPlayMode.House.cs) while its run is on.
+        static string Report => HouseRun ? "Docs/Validation/HousePlayMode.txt":"Docs/Validation/BoardPlayMode.txt";
+        static string Folder => HouseRun ? "Docs/Validation/HousePlayMode":"Docs/Validation/BoardPlayMode";
         const string Pending="CircuiTrain.BoardSmoke.Pending", Running="CircuiTrain.BoardSmoke.Running";
         static IEnumerator routine;
         static bool ticking, completed;
@@ -77,11 +78,11 @@ namespace CircuiTrain.EditorTools
                 smokeSettings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
                 InputSystem.settings=smokeSettings;
                 mouse=InputSystem.AddDevice<Mouse>(); keyboard=InputSystem.AddDevice<Keyboard>(); gamepad=InputSystem.AddDevice<Gamepad>();
-                completed=false; routine=Exercise(); nextFrame=Time.frameCount+5; deadline=EditorApplication.timeSinceStartup+900;
+                completed=false; routine=HouseRun ? ExerciseHouse():Exercise(); nextFrame=Time.frameCount+5; deadline=EditorApplication.timeSinceStartup+900;
                 try { EditorWindow.GetWindow(typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView",true)).Focus(); } catch { }
             }
             if(state==PlayModeStateChange.ExitingPlayMode) Cleanup();
-            if(state==PlayModeStateChange.EnteredEditMode) SessionState.SetBool(Pending,false);
+            if(state==PlayModeStateChange.EnteredEditMode) { SessionState.SetBool(Pending,false); SessionState.SetBool(HouseFlag,false); }
         }
         static void Update()
         {
@@ -110,6 +111,10 @@ namespace CircuiTrain.EditorTools
             if(File.Exists(Request) && !EditorApplication.isCompiling && !EditorApplication.isUpdating && !EditorApplication.isPlayingOrWillChangePlaymode) {
                 File.Delete(Request);
                 try { Run(); } catch(Exception ex) { File.WriteAllText(Report,"FAILED TO START: "+ex); }
+            }
+            if(File.Exists(HouseRequest) && !EditorApplication.isCompiling && !EditorApplication.isUpdating && !EditorApplication.isPlayingOrWillChangePlaymode) {
+                File.Delete(HouseRequest);
+                try { RunHouse(); } catch(Exception ex) { File.WriteAllText("Docs/Validation/HousePlayMode.txt","FAILED TO START: "+ex); }
             }
             if(routine==null || !EditorApplication.isPlaying) return;
             EditorApplication.QueuePlayerLoopUpdate();

@@ -84,7 +84,7 @@ namespace CircuiTrain.Training
             workbench=gameObject.AddComponent<MainWorkbenchInteraction>();
             if(!session.IsLocationOne && !session.IsBoardCampaign) workbench.Initialize(session,roomCamera,tools,destinations,bench,transform.Find("Disconnected practice board"));
             workbench.Changed+=()=> { if(workbench.OwnsInput && focusRig.Current!=workbench.Focus) Frame(workbench.Focus); UpdateMissionPresentation(); dirty=true; };
-            BuildHud(); BuildLocationPresentation(bench); BuildShortPresentation(); BuildBoardPresentation(bench);
+            BuildHud(); BuildLocationPresentation(bench); BuildShortPresentation(); BuildBoardPresentation(bench); BuildHousePresentation(); BuildRevvyPresentation();
             BuildPauseMenu(); boardStation.PauseRequested+=OpenPauseMenu;
             session.Changed+=Changed; initialized=true;
             foreach(var tool in tools.Concat(safetyTools)) tool.GetComponentInChildren<GhostDemo>(true)?.UseWorldUpPresentation();
@@ -237,7 +237,7 @@ namespace CircuiTrain.Training
             selectedButton=selection!=null && selection.transform.IsChildOf(actions) ? selection.name:null;
             firstButton=null;
             foreach(Transform child in actions) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
-            speaker.text="MANONG OHMAR"; caption.text="Ohmar’s House & Garage";
+            speaker.text="MANONG OHMAR"; caption.text=session.IsResidentialMission ? "Aling Kuryenta’s House":"Ohmar’s House & Garage";
             StyleMissionText();
             line.text="";
             actionGrid.constraintCount=5;

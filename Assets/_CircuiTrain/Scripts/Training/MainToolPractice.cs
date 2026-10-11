@@ -53,7 +53,7 @@ namespace CircuiTrain.Training
         public event Action PresentationChanged;
         public string Instruction => ShortControlsActive && (!session.ShortState.IsolationVerified || !session.ShortState.FaultIdentified) ? session.ShortState.Cue : BridgeVisible ? BridgeInstruction : LampActive ? LampInstruction : State?.Completed==true ? "Done." :
             State?.Selected!=true ? "Your turn. Select the "+LessonNames[Math.Clamp(session.Lesson,0,3)].ToLowerInvariant()+" in the rack." : State.Controlled ? ControlledInstruction(State):State.Using ? "Using the tool…" : "Point at the highlighted target, then Use.";
-        public string ControlsHint => State?.Completed==true ? "" : Controlling ? ControlledHint(State):"Choose: arrows / stick · Select: click / A";
+        public string ControlsHint => State?.Completed==true ? "" : Controlling ? ControlledHint(State):"Choose: arrows / stick · Select: click / ✕";
 
         public void Initialize(IHubTrainingSession training, Camera camera, FocusTarget[] targets, Bounds bench)
         {

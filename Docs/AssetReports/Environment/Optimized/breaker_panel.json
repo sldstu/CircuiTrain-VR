@@ -1,0 +1,15 @@
+{
+  "source": "Assets/_CircuiTrain/Art/Environment/ResidentialHouse/Residential breaker panel.glb",
+  "output": "breaker_panel.glb",
+  "triangles_before": 1899877,
+  "triangles_after": 60000,
+  "texture_size": 2048,
+  "height_m": 0.45,
+  "dimensions_m": [
+    0.2779,
+    0.2407,
+    0.45
+  ],
+  "method": "Voxel surface rebuild, edge-collapse reduction, smart UV unwrap, selected-to-active base colour, roughness/metal and normal bake",
+  "seconds": 91.9
+}

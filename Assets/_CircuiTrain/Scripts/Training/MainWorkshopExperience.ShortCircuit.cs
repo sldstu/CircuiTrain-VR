@@ -101,6 +101,7 @@ namespace CircuiTrain.Training
         }
         void React(BossReaction reaction)
         {
+            if(IsRevvy) { ReactRevvy(reaction); return; }
             bossPerformance?.SetPresentation(reaction,true); portraitPerformance?.SetPresentation(reaction,true);
             // Her electricity answers: a laugh crackles, a hit throws sparks.
             if(reaction==BossReaction.Laugh) { bossEffects?.Crackle(1.5f); portraitEffects?.Crackle(1.5f); }

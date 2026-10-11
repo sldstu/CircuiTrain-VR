@@ -77,7 +77,7 @@ namespace CircuiTrain.Training
                 railLabels[i]=RailText(face,"Tool name",RailNames[i],18,TextAnchor.MiddleCenter);
                 RailPlace(railLabels[i].rectTransform,3,57,138,25);
             }
-            railFooter=RailText(toolRail,"Rack hint","SELECT · A / ENTER",14,TextAnchor.MiddleCenter);
+            railFooter=RailText(toolRail,"Rack hint","SELECT · ✕ / ENTER",14,TextAnchor.MiddleCenter);
             RailPlace(railFooter.rectTransform,16,449,147,19); railFooter.color=GameUi.TextDim; railFooter.fontStyle=FontStyle.Bold;
             toolRail.gameObject.SetActive(false); LayoutToolRail();
         }
@@ -120,11 +120,13 @@ namespace CircuiTrain.Training
         {
             if(toolRail==null) return;
             LayoutToolRail();
-            toolRail.anchorMin=toolRail.anchorMax=new Vector2(1,session.IsShortCircuitMission || session.IsBoardBoss ? .46f:.64f);
+            // A boss's portrait hangs under the bars at top right, so the rail sits lower.
+            bool boss=session.IsShortCircuitMission || session.IsBoardBoss || session.MissionId==BoardAssessment.RevvyMissionId;
+            toolRail.anchorMin=toolRail.anchorMax=new Vector2(1,boss ? .46f:.64f);
             bool visible=!CinematicInputBlocked && (ShortControlsActive || LampActive || BridgeVisible || ToolLesson || BoardRailVisible);
             visible&=!session.Paused && !session.SavePending;
             int selected=BoardRailVisible ? BoardRailSelected:State?.Selected==true && InLesson ? State.Tool:-1;
-            railFooter.text=session.Stage==TrainingStage.Teaching || session.Stage==TrainingStage.Demonstration || session.Stage==TrainingStage.BridgeDemonstration ? "WATCH · THEN TRY":"SELECT · A / ENTER";
+            railFooter.text=session.Stage==TrainingStage.Teaching || session.Stage==TrainingStage.Demonstration || session.Stage==TrainingStage.BridgeDemonstration ? "WATCH · THEN TRY":"SELECT · ✕ / ENTER";
             ApplyToolVisibility(session.MissionId!=ToolSafetyAssessment.MissionId || LampVisible);
             if(railWasVisible!=visible) { toolRail.gameObject.SetActive(visible); railWasVisible=visible; railHighlighted=-2; }
             int highlighted=BoardRailVisible ? BoardRailHovered>=0 ? BoardRailHovered:BoardRailHint>=0 ? BoardRailHint:selected:selected>=0 ? selected:lampFocused;

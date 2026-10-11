@@ -8,7 +8,9 @@ using UnityEngine.InputSystem;
 
 namespace CircuiTrain.Training
 {
-    public enum BoardZone { Overview, Supply, Switch, Lamp, Panel }
+    public enum BoardZone { Overview, Supply, Switch, Lamp, Panel,
+        // Location 2: an outlet's face (fitted) and its two sides (hanging out of its box).
+        OutletA, OutletB, OutletALine, OutletANeutral, OutletBLine, OutletBNeutral }
 
     /// <summary>
     /// Location 1's wiring board on Main's real bench. Every hands-on action becomes a recorded
@@ -68,12 +70,21 @@ namespace CircuiTrain.Training
         float feedbackUntil, measureAt=-1;
         WiringBoard overrideBoard;
         float overrideLamp=-1;
+        ResidentialHouse house;
+        HouseOutletFixture houseFixture;
+        string houseKey="";
+        /// <summary>The fixture being worked on: Location 1's lamp board, or Location 2's outlets in the house.</summary>
+        public IBoardFixture Fixture => OnHouse ? houseFixture:(IBoardFixture)Board;
+        public HouseOutletFixture HouseFixture => houseFixture;
+        public ResidentialHouse House => house;
+        public bool OnHouse => houseFixture!=null && session!=null && session.IsResidentialMission;
 
         bool Interactive => Active && !CinematicOwned && !MenuPaused && !session.Paused && !session.SavePending &&
-            (session.IsBoardBoss ? session.Stage==TrainingStage.Assessment
+            (session.IsScoredBoard ? session.Stage==TrainingStage.Assessment
             : session.IsBasicsMission ? session.Stage==TrainingStage.BasicsPractice
             : session.Stage==TrainingStage.BoardGuided || session.Stage==TrainingStage.BoardGuidedFix);
         bool Guided => Active && (session.IsConnectMission && (session.Stage==TrainingStage.BoardGuided || session.Stage==TrainingStage.BoardGuidedFix)
+            || session.IsResidentialIntro && session.Stage==TrainingStage.BoardGuided
             || session.IsBasicsMission && session.Stage==TrainingStage.BasicsPractice);
         public bool SymbolPicking => Active && !CinematicOwned && !MenuPaused && session.IsConnectMission && session.Stage==TrainingStage.BoardSymbolPractice && !session.Paused;
         void RequestPause() => PauseRequested?.Invoke();
@@ -84,6 +95,7 @@ namespace CircuiTrain.Training
             toolRenderers=tools.Select(t=>t.GetComponentsInChildren<Renderer>(true)).ToArray();
             jaws=tools.Select(t=>t.GetComponentInChildren<PracticeToolArticulation>(true)).ToArray();
             root=new GameObject("Location 1 wiring board").transform; root.SetParent(transform,false);
+            house=FindAnyObjectByType<ResidentialHouse>(FindObjectsInactive.Include);
             var boardObject=new GameObject("Wiring board"); boardObject.transform.SetParent(root,false);
             var centre=new Vector3(bench.center.x,bench.max.y+WorkshopWiringBoard.BoardThickness,bench.center.z+.07f);
             boardObject.transform.position=centre;
@@ -123,11 +135,17 @@ namespace CircuiTrain.Training
                 if(active) { Zone=BoardZone.Overview; CancelGesture(); SelectTool(-1); ResetMeter(); PlaceToolsAtRest(); Sparks.ClearScorch(); lastEffectSequence=-1; effectOwner=""; HideBubble(); }
                 else { StopBasicsDemo(); controls.Disable(); practice.BoardRailVisible=false; guidance.Hide(); hoverGlow.Hide(); ReleaseCamera(); RestoreToolScale(); }
             }
+            if(Active) {
+                // Location 2 works on the house's outlets; Location 1's board stays out of the way.
+                EnsureHouse();
+                if(Board.gameObject.activeSelf==OnHouse) Board.gameObject.SetActive(!OnHouse);
+                if(houseFixture!=null && houseFixture.gameObject.activeSelf!=OnHouse) houseFixture.gameObject.SetActive(OnHouse);
+            }
             dirty=true;
         }
         void OnDisable() { if(Active) { Active=false; if(root!=null) root.gameObject.SetActive(false); if(practice!=null) { practice.BoardOwnsTools=false; practice.BoardRailVisible=false; } controls?.Disable(); ReleaseCamera(); RestoreToolScale(); } }
         void RestoreToolScale() { if(tools!=null && toolScale!=null) for(int i=0;i<tools.Length;i++) if(tools[i]!=null) tools[i].transform.localScale=toolScale[i]; }
-        void OnDestroy() { controls?.Dispose(); DisposeAudio(); DisposeOverlay(); }
+        void OnDestroy() { controls?.Dispose(); DisposeAudio(); DisposeOverlay(); DisposeMeterInset(); }
 
         void RefreshState()
         {
@@ -135,7 +153,8 @@ namespace CircuiTrain.Training
             var next=session.BoardState; if(next==null) return;
             // Tool basics' last lesson keeps its probes on the board after it is done, so the reading stays in view.
             string owner=session.MissionId+"|"+(session.Snapshot?.id ?? session.Result?.id ?? (session.IsBasicsMission ? "basics"+(session.ReplayingBasics ? "-again-":"-")+Mathf.Min(session.BasicsLesson.Lesson,BoardBasicsProgress.LessonCount-1)
-                : session.IsConnectMission ? (session.BoardLesson.Build.Complete && session.BoardLesson.Demonstrated ? "fix":"build"):"ready"));
+                : session.IsConnectMission ? (session.BoardLesson.Build.Complete && session.BoardLesson.Demonstrated ? "fix":"build")
+                : session.IsResidentialIntro ? "outlet-lesson"+(session.ReplayingOutlet ? "-again":""):"ready"));
             bool sameRun=owner==effectOwner;
             if(!sameRun) {
                 // A different run or lesson phase: start from its board without replaying old effects.
@@ -143,7 +162,7 @@ namespace CircuiTrain.Training
                 ResetMeter(); CancelGesture(); Inspecting=null;
             }
             state=next;
-            if(overrideBoard==null) Board.Apply(state.Board);
+            if(overrideBoard==null) Fixture.Apply(state.Board);
             if(sameRun && state.EffectSequence>lastEffectSequence) PlayEffect(state.LastEffect,state.LastEffectAt);
             lastEffectSequence=state.EffectSequence;
             UpdateMeterReading();
@@ -174,9 +193,11 @@ namespace CircuiTrain.Training
         void LateUpdate()
         {
             if(!Active) return;
-            float targetLamp=overrideLamp>=0 ? overrideLamp:state!=null && state.Analysis.Lit ? 1:0;
-            LampLevel=Mathf.MoveTowards(LampLevel,targetLamp,Time.unscaledDeltaTime*(targetLamp>LampLevel ? 3.5f:9f));
-            Board.SetLamp(LampLevel*(LampLevel>.98f ? 1:.85f+.15f*Mathf.PerlinNoise(Time.unscaledTime*18,0)));
+            if(!OnHouse) {
+                float targetLamp=overrideLamp>=0 ? overrideLamp:state!=null && state.Analysis.Lit ? 1:0;
+                LampLevel=Mathf.MoveTowards(LampLevel,targetLamp,Time.unscaledDeltaTime*(targetLamp>LampLevel ? 3.5f:9f));
+                Board.SetLamp(LampLevel*(LampLevel>.98f ? 1:.85f+.15f*Mathf.PerlinNoise(Time.unscaledTime*18,0)));
+            }
             UpdateBasicsDemo();
             PresentTools();
             PresentGuidance();
@@ -184,6 +205,7 @@ namespace CircuiTrain.Training
             Meter.RedrawLeads();
             UpdateCamera();
             UpdateOverlay();
+            UpdateMeterInset();
         }
 
         // ---------------------------------------------------------------- cinematic hooks
@@ -191,14 +213,19 @@ namespace CircuiTrain.Training
         public void ShowOverride(WiringBoard board,float lamp)
         {
             overrideBoard=board; overrideLamp=lamp;
-            if(board!=null) Board.Apply(board);
+            if(board!=null) Fixture.Apply(board);
         }
         public void ClearOverride()
         {
             overrideBoard=null; overrideLamp=-1; Board.PreviewStrip(BoardPoint.OutL,-1);
-            if(state!=null) Board.Apply(state.Board,true);
+            if(state!=null) Fixture.Apply(state.Board,true);
         }
-        public Vector3 ShortSitePosition(BoardPoint point) => Vector3.Lerp(Board.TerminalPosition(point),Board.TerminalPosition(WiringBoard.Neighbour(point)),.5f)+Vector3.up*.004f;
+        public Vector3 ShortSitePosition(BoardPoint point)
+        {
+            // The bare copper sits between the screw the end is landed on and its neighbour.
+            var screw=WiringBoard.IsTail(point) && state!=null ? state.Board.End(point).Terminal:point;
+            return Vector3.Lerp(Fixture.TerminalPosition(screw),Fixture.TerminalPosition(WiringBoard.Neighbour(screw)),.5f)+Vector3.up*.004f;
+        }
 
         // ---------------------------------------------------------------- feedback
         /// <summary>A short confirmation or warning beside the work. Shown in every mission, bosses included.</summary>
@@ -207,7 +234,7 @@ namespace CircuiTrain.Training
             Feedback=message; feedbackUntil=Time.unscaledTime+3.2f;
             ShowBubble(message,tone,at);
         }
-        void Say(string message,Tone tone,BoardPoint at) => Say(message,tone,(Vector3?)Board.TerminalPosition(at));
+        void Say(string message,Tone tone,BoardPoint at) => Say(message,tone,(Vector3?)Fixture.TerminalPosition(at));
         void PlayEffect(BoardEffect effect,string at)
         {
             Vector3 where=Board.transform.position;
@@ -215,15 +242,17 @@ namespace CircuiTrain.Training
                 case BoardEffect.Trip: {
                     var analysis=state.Analysis;
                     var site=analysis.ShortSite ?? (WiringBoard.TryParsePoint(at,out var p) ? p:(BoardPoint?)null) ?? PointFromNode(at);
-                    where=site!=null ? ShortSitePosition(site.Value):Board.BulbPosition;
+                    where=site!=null ? ShortSitePosition(site.Value):OnHouse ? Fixture.BreakerPosition:Board.BulbPosition;
                     Sparks.Burst(where,1.2f); Sparks.Scorch(where+Vector3.down*.003f,.022f);
                     LampLevel=0; PlayBang(); Shake(.45f,.010f);
-                    Say("Short circuit! The breaker tripped.",Tone.Bad,Board.BreakerPosition);
+                    Say("Short circuit! The breaker tripped.",Tone.Bad,Fixture.BreakerPosition);
                     break;
                 }
                 case BoardEffect.Shock: {
                     var p=PointFromNode(at);
-                    where=p!=null ? Board.TerminalPosition(p.Value):Board.transform.position;
+                    where=p!=null ? Fixture.TerminalPosition(p.Value):Fixture.Root.position;
+                    if(OnHouse && p!=null && WiringBoard.RoleOf(p.Value)==BoardRole.Ground)
+                        Say("Live ground! The line is on the green screw: a metal case would shock.",Tone.Bad,p.Value);
                     Sparks.Shock(where); PlayZap(); Shake(.35f,.008f);
                     break;
                 }
@@ -235,7 +264,7 @@ namespace CircuiTrain.Training
         }
         static BoardPoint? PointFromNode(string node)
         {
-            foreach(var point in WiringBoard.Points) if(WiringBoard.NodeId(point)==node || point.ToString()==node) return point;
+            foreach(BoardPoint point in System.Enum.GetValues(typeof(BoardPoint))) if(WiringBoard.NodeId(point)==node || point.ToString()==node) return point;
             return null;
         }
 
@@ -250,19 +279,19 @@ namespace CircuiTrain.Training
         bool Touch(BoardTool tool,BoardPoint point)
         {
             bool safe=Act(TrainingAction.BoardWork,BoardAssessment.Work(tool,point));
-            if(!safe) Say(session.IsBoardBoss ? "Zap! That terminal is live.":"Zap! The board is live. Breaker OFF first.",Tone.Bad,point);
+            if(!safe) Say(session.IsScoredBoard ? "Zap! That terminal is live.":OnHouse ? "Zap! The wires are live. House breaker OFF first.":"Zap! The board is live. Breaker OFF first.",Tone.Bad,point);
             return safe;
         }
         public bool ToggleBreaker()
         {
-            if(session.IsBasicsMission) { Refuse("The breaker stays OFF in Tool basics.",Board.BreakerPosition); return false; }
+            if(session.IsBasicsMission) { Refuse("The breaker stays OFF in Tool basics.",Fixture.BreakerPosition); return false; }
             var board=state.Board;
             string value=board.BreakerState==BreakerState.On ? "off":board.BreakerState==BreakerState.Tripped ? "off":"on";
             bool accepted=Act(TrainingAction.BoardBreaker,"breaker",value);
             WorkshopSoundPlayer.Play(accepted ? WorkshopCue.Switch:WorkshopCue.Error);
             PlayClack();
-            if(!accepted && board.BreakerState==BreakerState.Tripped) Say("A tripped breaker must go fully OFF first.",Tone.Warn,Board.BreakerPosition);
-            else if(accepted && state.Board.BreakerState!=BreakerState.Tripped) Say(value=="on" ? "Breaker ON":"Breaker OFF",Tone.Plain,Board.BreakerPosition);
+            if(!accepted && board.BreakerState==BreakerState.Tripped) Say("A tripped breaker must go fully OFF first.",Tone.Warn,Fixture.BreakerPosition);
+            else if(accepted && state.Board.BreakerState!=BreakerState.Tripped) Say(value=="on" ? "Breaker ON":"Breaker OFF",Tone.Plain,Fixture.BreakerPosition);
             AfterCircuitChange();
             return accepted;
         }
@@ -288,6 +317,12 @@ namespace CircuiTrain.Training
             if(!Touch(BoardTool.Pliers,point)) return false;
             return SeatHook(point,clockwise);
         }
+        /// <summary>Location 2: hooks wire end <paramref name="tail"/> onto <paramref name="screw"/>.</summary>
+        public bool HookOnto(BoardPoint tail,BoardPoint screw,bool clockwise)
+        {
+            if(!Touch(BoardTool.Pliers,tail)) return false;
+            return SeatHook(tail,clockwise,screw);
+        }
         public bool Turn(BoardPoint point,bool tighten)
         {
             if(!Touch(BoardTool.Screwdriver,point)) return false;
@@ -296,17 +331,18 @@ namespace CircuiTrain.Training
         public bool Unhook(BoardPoint point)
         {
             if(!Touch(BoardTool.Pliers,point)) return false;
-            bool accepted=Act(TrainingAction.BoardRemove,point.ToString());
+            var end=EndAt(point);
+            bool accepted=Act(TrainingAction.BoardRemove,end.ToString());
             WorkshopSoundPlayer.Play(accepted ? WorkshopCue.Grip:WorkshopCue.Error);
             if(accepted) Say("Unhooked",Tone.Plain,point);
-            else if(state.Board.Tight(point)) Say("The screw is still tight. Loosen it first.",Tone.Warn,point);
+            else if(state.Board.Tight(state.Board.End(end).Terminal)) Say("The screw is still tight. Loosen it first.",Tone.Warn,point);
             return accepted;
         }
         public bool Inspect(BoardPoint point) => Act(TrainingAction.BoardInspect,point.ToString());
         /// <summary>The pliers pulled a loose hook off its screw (already touching it).</summary>
         bool PullOff(BoardPoint point)
         {
-            bool accepted=Act(TrainingAction.BoardRemove,point.ToString());
+            bool accepted=Act(TrainingAction.BoardRemove,EndAt(point).ToString());
             WorkshopSoundPlayer.Play(accepted ? WorkshopCue.Grip:WorkshopCue.Error);
             if(accepted) Say("Unhooked",Tone.Plain,point);
             return accepted;
@@ -327,11 +363,12 @@ namespace CircuiTrain.Training
             else Say("✓ Stripped "+length,Tone.Good,point);
             return true;
         }
-        bool SeatHook(BoardPoint point,bool clockwise)
+        bool SeatHook(BoardPoint point,bool clockwise,BoardPoint? onto=null)
         {
             bool coach=Guided;
-            bool accepted=Act(TrainingAction.BoardSeat,point.ToString(),clockwise ? "cw":"ccw");
+            bool accepted=Act(TrainingAction.BoardSeat,point.ToString(),onto!=null ? BoardAssessment.Seat(onto.Value,clockwise):clockwise ? "cw":"ccw");
             WorkshopSoundPlayer.Play(accepted ? WorkshopCue.Seat:WorkshopCue.Error);
+            if(onto!=null) { if(accepted) Carried=null; point=onto.Value; }
             if(accepted) {
                 if(!coach) Say("Hooked",Tone.Plain,point);
                 else if(clockwise) Say("✓ Hooked clockwise",Tone.Good,point);
@@ -345,7 +382,7 @@ namespace CircuiTrain.Training
             bool accepted=Act(TrainingAction.BoardTurn,point.ToString(),tighten ? "tighten":"loosen");
             WorkshopSoundPlayer.Play(accepted ? WorkshopCue.Done:WorkshopCue.Error);
             if(!accepted) return false;
-            var end=state.Board.End(point);
+            var end=state.Board.End(EndAt(point));
             if(!tighten) Say("Loosened",Tone.Plain,point);
             else if(!coach) Say("Tightened",Tone.Plain,point);
             else if(end.Seated && end.Wrap==WireWrap.CounterClockwise) Say("Tightened, but the hook was pushed out.",Tone.Warn,point);
@@ -366,7 +403,8 @@ namespace CircuiTrain.Training
         public void PlaceProbe(bool red,BoardPoint point)
         {
             if(red) RedProbe=point; else BlackProbe=point;
-            Meter.PlaceProbe(red,Board.TerminalPosition(point)+Vector3.up*.003f,(view.transform.position-Board.TerminalPosition(point)).normalized+(red ? Vector3.right:Vector3.left)*.35f);
+            var at=Fixture.TerminalPosition(point); var approach=Fixture.ProbeApproach(point);
+            Meter.PlaceProbe(red,at+approach*.003f,(view.transform.position-at).normalized+(red ? view.transform.right:-view.transform.right)*.35f,approach);
             WorkshopSoundPlayer.Play(WorkshopCue.Clip);
             UpdateMeterReading();
             if(BlackProbe!=null && RedProbe!=null && MeterMode!=MeterMode.Off) RecordMeasurement();
@@ -398,8 +436,8 @@ namespace CircuiTrain.Training
         public void ShowMeter(MeterMode mode,BoardPoint? black,BoardPoint? red,WiringBoard board)
         {
             MeterMode=mode; Meter.SetMode(mode); BlackProbe=black; RedProbe=red; measureAt=-1;
-            if(black!=null) Meter.PlaceProbe(false,Board.TerminalPosition(black.Value)+Vector3.up*.003f,(view.transform.position-Board.TerminalPosition(black.Value)).normalized+Vector3.left*.35f); else Meter.RestProbe(false);
-            if(red!=null) Meter.PlaceProbe(true,Board.TerminalPosition(red.Value)+Vector3.up*.003f,(view.transform.position-Board.TerminalPosition(red.Value)).normalized+Vector3.right*.35f); else Meter.RestProbe(true);
+            if(black!=null) { var at=Fixture.TerminalPosition(black.Value); var approach=Fixture.ProbeApproach(black.Value); Meter.PlaceProbe(false,at+approach*.003f,(view.transform.position-at).normalized-view.transform.right*.35f,approach); } else Meter.RestProbe(false);
+            if(red!=null) { var at=Fixture.TerminalPosition(red.Value); var approach=Fixture.ProbeApproach(red.Value); Meter.PlaceProbe(true,at+approach*.003f,(view.transform.position-at).normalized+view.transform.right*.35f,approach); } else Meter.RestProbe(true);
             var reading=board.Measure(mode,black,red); MeterDisplay=mode==MeterMode.Off ? "":reading.Display; Meter.Show(MeterDisplay,reading.Beep);
         }
         public void ResetPresentation() { ResetMeter(); SelectTool(-1); Zone=BoardZone.Overview; Inspecting=null; CancelGesture(); HideBubble(); }
@@ -450,33 +488,46 @@ namespace CircuiTrain.Training
             for(int i=0;i<tools.Length;i++) if(i!=(int)BoardTool.Meter && tools[i].gameObject.activeSelf==false) tools[i].gameObject.SetActive(true);
             if(tools.Length>1 && tools[1].gameObject.activeSelf) tools[1].gameObject.SetActive(false);
             // The meter is set down beside the work while it is in use.
-            var meterTarget=SelectedTool==(int)BoardTool.Meter || BlackProbe!=null || RedProbe!=null ? MeterWorkPose():(meterRestPosition,meterRestRotation);
+            // In the house it always rests on the drop cloth below the work.
+            var meterTarget=OnHouse || SelectedTool==(int)BoardTool.Meter || BlackProbe!=null || RedProbe!=null ? MeterWorkPose():(meterRestPosition,meterRestRotation);
             var meterTransform=Meter.transform;
-            meterTransform.SetPositionAndRotation(Vector3.Lerp(meterTransform.position,meterTarget.Item1,1-Mathf.Exp(-10*Time.unscaledDeltaTime)),
+            // In the house the meter is out only while it is in use; it appears at its place at once.
+            bool meterOut=!OnHouse || MeterInHand;
+            if(Meter.gameObject.activeSelf!=meterOut) {
+                Meter.gameObject.SetActive(meterOut);
+                if(meterOut) { meterTransform.SetPositionAndRotation(meterTarget.Item1,meterTarget.Item2); Meter.RedrawLeads(); }
+            }
+            if(OnHouse) meterTransform.SetPositionAndRotation(meterTarget.Item1,meterTarget.Item2);
+            else meterTransform.SetPositionAndRotation(Vector3.Lerp(meterTransform.position,meterTarget.Item1,1-Mathf.Exp(-10*Time.unscaledDeltaTime)),
                 Quaternion.Slerp(meterTransform.rotation,meterTarget.Item2,1-Mathf.Exp(-10*Time.unscaledDeltaTime)));
             if(SelectedTool<0 || SelectedTool==(int)BoardTool.Meter || CinematicOwned) { heldOffset=Vector3.zero; return; }
-            tools[SelectedTool].transform.localScale=toolScale[SelectedTool]*HeldScale;
+            // An outlet's screws are small: the hand tools are shown smaller there so the work stays in view.
+            tools[SelectedTool].transform.localScale=toolScale[SelectedTool]*(OnHouse ? HeldScale*.55f:HeldScale);
+            // Tools work in the frame of the point they are on: flat on the lamp board, sideways on an outlet's side screw.
+            var workPoint=gesture!=Gesture.None ? gesturePoint:HoveredPoint;
+            var frame=workPoint!=null ? Fixture.WorkFrame(workPoint.Value):OnHouse ? Quaternion.LookRotation(Vector3.up,house.WorkWall.up):Board.transform.rotation;
             // Between actions the tool waits just beside the target, so the screw and the wire end
             // stay in view; it moves onto them when the hand grips.
             var ready=gesture!=Gesture.None ? Vector3.zero:new Vector3(.045f,0,-.032f);
             if(gesture==Gesture.Unhook) ready=new Vector3(0,0,-.018f*gestureValue);
             heldOffset=Vector3.Lerp(heldOffset,ready,1-Mathf.Exp(-14*Time.unscaledDeltaTime));
-            Vector3 at=(HoveredPoint!=null ? ToolContact(HoveredPoint.Value):PointerOnBoard())+heldOffset;
+            Vector3 at=(HoveredPoint!=null ? ToolContact(HoveredPoint.Value):PointerOnBoard())+frame*heldOffset;
+            var up=frame*Vector3.up;
             float lift=gesture!=Gesture.None ? 0:.02f;
             // Held tools reach in from the right with the handle raised, so only the working
             // tip sits over the terminal and the close-up stays readable.
             var reach=Quaternion.Euler(0,0,16)*Quaternion.Euler(0,-90,0);
             if(SelectedTool==(int)BoardTool.Screwdriver) {
-                float turn=gesture==Gesture.Turn ? gestureValue:0;
-                PoseHeld(0,Quaternion.Euler(0,180+turn,0),Quaternion.Euler(16,0,-26),at+Vector3.up*(lift+.002f),true);
+                float turn=gesture==Gesture.Turn || gesture==Gesture.Mount ? gestureValue:0;
+                PoseHeld(0,frame*Quaternion.Euler(0,180+turn,0),frame*Quaternion.Euler(16,0,-26)*Quaternion.Inverse(frame),at+up*(lift+.002f),true);
             } else if(SelectedTool==(int)BoardTool.Pliers) {
-                jaws[2]?.SetGrip(gesture==Gesture.Hook || gesture==Gesture.Unhook ? .9f:.15f);
-                PoseHeld(2,Quaternion.Euler(-90,180,0),reach,at+Vector3.up*(lift+.004f),false);
+                jaws[2]?.SetGrip(gesture==Gesture.Hook || gesture==Gesture.Unhook || Carried!=null ? .9f:.15f);
+                PoseHeld(2,frame*Quaternion.Euler(-90,180,0),frame*reach*Quaternion.Inverse(frame),at+up*(lift+.004f),false);
             } else {
                 jaws[3]?.SetGrip(gesture==Gesture.Strip ? .9f:.1f);
                 // The stripper model's jaws face +x in its lesson pose, so it turns half round instead.
                 float pulled=gesture==Gesture.Strip ? gestureValue*WiringBoard.StripCentimetresPerPull*.01f:0;
-                PoseHeld(3,Quaternion.Euler(0,0,-90),Quaternion.Euler(0,0,16)*Quaternion.Euler(0,180,0),at+Vector3.up*(lift+.004f)+Vector3.forward*pulled,false);
+                PoseHeld(3,frame*Quaternion.Euler(0,0,-90),frame*Quaternion.Euler(0,0,16)*Quaternion.Euler(0,180,0)*Quaternion.Inverse(frame),at+up*(lift+.004f)+frame*Vector3.forward*pulled,false);
             }
         }
         void PoseHeld(int index,Quaternion basePose,Quaternion tilt,Vector3 contact,bool upright)
@@ -492,11 +543,18 @@ namespace CircuiTrain.Training
         }
         Vector3 ToolContact(BoardPoint point)
         {
+            if(WiringBoard.IsOutletScrew(point)) return Fixture.TerminalPosition(point);
             var end=state?.Board.End(point);
-            return end!=null && !end.Seated ? Board.WireEndPosition(point):Board.TerminalPosition(point);
+            return end!=null && !end.Seated ? Fixture.WireEndPosition(point):Fixture.TerminalPosition(point);
         }
         (Vector3,Quaternion) MeterWorkPose()
         {
+            if(OnHouse) {
+                // In the house the meter is held in the other hand, just below and left of the view,
+                // its face to the player; the close-up on screen shows it, the leads rise into view.
+                var eye=view.transform;
+                return (eye.position+eye.forward*.32f-eye.right*.31f-eye.up*.25f,Quaternion.LookRotation(eye.up,-eye.forward));
+            }
             // Set down right beside the device being worked on, display toward the viewer.
             // It stays beside the terminals its probes are on, not wherever the camera went.
             var zone=BlackProbe!=null ? ZoneOf(BlackProbe.Value):RedProbe!=null ? ZoneOf(RedProbe.Value)

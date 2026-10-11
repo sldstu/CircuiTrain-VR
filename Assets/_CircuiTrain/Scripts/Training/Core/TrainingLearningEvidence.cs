@@ -205,10 +205,11 @@ namespace CircuiTrain.Training
         static void ValidateLearning(LearningRecord r,TransferPayload p)
         {
             if(r==null || !Id(r.id) || r.learnerId!=p.learnerId || r.transferId!=p.transferId || r.installationId!=p.sourceInstallationId
-                || (r.missionId!=HubToolsAssessment.MissionId && r.missionId!=ToolSafetyAssessment.MissionId && r.missionId!=LocationOneAssessment.IntroMissionId && r.missionId!=LocationOneAssessment.BossMissionId && r.missionId!=ShortCircuitAssessment.MissionId && r.missionId!=BoardAssessment.ConnectMissionId && r.missionId!=BoardAssessment.BasicsMissionId) || r.sequence<1 || r.kind==null
+                || (r.missionId!=HubToolsAssessment.MissionId && r.missionId!=ToolSafetyAssessment.MissionId && r.missionId!=LocationOneAssessment.IntroMissionId && r.missionId!=LocationOneAssessment.BossMissionId && r.missionId!=ShortCircuitAssessment.MissionId && r.missionId!=BoardAssessment.ConnectMissionId && r.missionId!=BoardAssessment.BasicsMissionId && r.missionId!=BoardAssessment.ResIntroMissionId) || r.sequence<1 || r.kind==null
                 || !DateTimeOffset.TryParseExact(r.utc,"O",System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out _))
                 throw new InvalidDataException("Invalid learning identity, order or time.");
             if(r.missionId==BoardAssessment.ConnectMissionId) { ValidateBoardLearning(r); return; }
+            if(r.missionId==BoardAssessment.ResIntroMissionId) { ValidateOutletLearning(r); return; }
             if(r.missionId==BoardAssessment.BasicsMissionId) { if(BasicsBoardRecord(r)) ValidateBasicsBoardLearning(r); else ValidateToolBasicsLearning(r); return; }
             if(r.missionId==ShortCircuitAssessment.MissionId || r.missionId==LocationOneAssessment.IntroMissionId && r.contentVersion==LocationOneAssessment.CurrentIntroVersion) { ValidateCurrentLocationLearning(r); return; }
             if(r.missionId==LocationOneAssessment.IntroMissionId || r.missionId==LocationOneAssessment.BossMissionId) { ValidateLocationLearning(r); return; }
@@ -292,6 +293,7 @@ namespace CircuiTrain.Training
             var currentIntroduction=ReplayCurrentLocationLearning(learning);
             ReplayShortRefresher(learning);
             PreviewBoardLearning(preview,learning);
+            PreviewResidentialLearning(preview,learning);
             var firstLocationAction=learning.Where(r=>r.kind=="location-intro-action").OrderBy(r=>r.sequence).FirstOrDefault();
             if(firstLocationAction!=null && !ReplayToolTeaching(learning.Where(r=>r.sequence<firstLocationAction.sequence)).ManualPrepared)
                 throw new InvalidDataException("Location symbols and trainer practice require completed hands-on tool lessons.");

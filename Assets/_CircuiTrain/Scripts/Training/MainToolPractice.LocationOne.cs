@@ -19,8 +19,8 @@ namespace CircuiTrain.Training
             new DemoBeat(DemoKind.Action,"Hold grip to take the bridge.",HoldControl,1.8f,ToolPracticeAction.GripHold),
             new DemoBeat(DemoKind.Move,"Keep holding and carry it to the blue recess.",HeldMoveControl,2.4f,x:.65f),
             new DemoBeat(DemoKind.Action,"Confirm to put it down in the recess.",HeldConfirmControl,1.8f,ToolPracticeAction.LockTarget),
-            new DemoBeat(DemoKind.Action,"Release grip. The unwanted bridge is removed.","RELEASE · right mouse / RT",1.6f,ToolPracticeAction.GripRelease),
-            new DemoBeat(DemoKind.Outcome,"Now the two paths are separate. Try it yourself.","CANCEL · Esc / B",2)
+            new DemoBeat(DemoKind.Action,"Release grip. The unwanted bridge is removed.","RELEASE · right mouse / R2",1.6f,ToolPracticeAction.GripRelease),
+            new DemoBeat(DemoKind.Outcome,"Now the two paths are separate. Try it yourself.","CANCEL · Esc / ○",2)
         };
         string BridgeInstruction => State?.Selected!=true ? "Select the pliers to lift out the bridge.":State.Completed ? "Bridge removed.":
             State.PlacedLocked ? "In the recess. Release grip.":State.Grip>.8f ? "Keep holding. Move to the blue recess, then confirm.":"Move onto the bridge. Hold grip.";

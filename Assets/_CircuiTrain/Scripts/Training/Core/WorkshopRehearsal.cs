@@ -22,7 +22,7 @@ namespace CircuiTrain.Training
             new Step("inspect-label", "Inspect the Insulated screwdriver label. Match the tool to the job before confirming a choice.", TrainingAction.InspectTool, "", "screwdriver"),
             new Step("choose-tool", "Choose the Insulated screwdriver. Selection lifts it from the tray; you still need to confirm placement.", TrainingAction.PickUp, "", "screwdriver"),
             new Step("place-tool", "Place the selected tool in Job 1. Use Place selected tool, or P / right trigger while controlling the workstation. Keep actions inside the simulated targets.", TrainingAction.Place, "0", "screwdriver"),
-            new Step("return-tool", "Practice changing a choice: return the tool from Job 1 to the tray. Use Return placed tool, or Delete / left trigger. A filled slot must be cleared before replacement.", TrainingAction.ReturnTool, "0"),
+            new Step("return-tool", "Practice changing a choice: return the tool from Job 1 to the tray. Use Return placed tool, or Delete / L2. A filled slot must be cleared before replacement.", TrainingAction.ReturnTool, "0"),
             new Step("choose-again", "Choose the Insulated screwdriver again. Returning a tool makes it available in the tray.", TrainingAction.PickUp, "", "screwdriver"),
             new Step("place-again", "Confirm placement in Job 1 again. In the independent check, corrections remain in the attempt history. This rehearsal has no score.", TrainingAction.Place, "0", "screwdriver"),
             new Step("safety-board", "This fixture is a disconnected training board. Its label describes this simulation only; never assume an unknown real board is safe. Answer the practice card.", TrainingAction.SafetyAnswer, "0", "0"),
@@ -34,7 +34,7 @@ namespace CircuiTrain.Training
         public static readonly Step[] TagSteps = {
             new Step("inspect-board", "Select the practice board, then Confirm.", TrainingAction.InspectBoard),
             new Step("read-job", "Select Job 1, then Confirm to read it.", TrainingAction.ReadJob, "0"),
-            new Step("inspect-label", "Select the screwdriver and inspect it: right click or Y.", TrainingAction.InspectTool, "", "screwdriver"),
+            new Step("inspect-label", "Select the screwdriver and inspect it: right click or △.", TrainingAction.InspectTool, "", "screwdriver"),
             new Step("choose-tool", "The gold outline shows your choice. Confirm the screwdriver.", TrainingAction.PickUp, "", "screwdriver"),
             new Step("place-tool", "Confirm the screwdriver for Job 1.", TrainingAction.Place, "0", "screwdriver"),
             new Step("return-tool", "Select the assigned screwdriver and Confirm to return it.", TrainingAction.ReturnTool, "0"),

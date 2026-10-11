@@ -134,17 +134,27 @@ namespace CircuiTrain.Validation
         /// <summary>PEC Rule 2 - Reverse Polarity (PEC Art. 2.00 — conductors land on their correspondingly marked terminals).</summary>
         public static PECViolation Rule2_ReversePolarity(ICircuitTopology graph)
         {
-            if (graph == null) return null;
+            foreach (var (node, edge) in PolarityMismatches(graph))
+                return new PECViolation(2, "Reverse Polarity (PEC Art. 2.00 — polarity of connections)",
+                    PecViolationType.ReversePolarity, node, ViolationSeverity.Critical,
+                    $"Terminal '{node.Id}' expects {node.ExpectedPolarity} but is wired with a {edge.Conductor} conductor.");
+            return null;
+        }
+
+        /// <summary>
+        /// Every terminal wired with a conductor other than the one it is marked for, in edge
+        /// order: Rule 2 reports the first. A grounding terminal accepts only the grounding
+        /// conductor, so a line landed on the green screw is caught here too.
+        /// </summary>
+        public static IEnumerable<(CircuitNode node, CircuitEdge edge)> PolarityMismatches(ICircuitTopology graph)
+        {
+            if (graph == null) yield break;
             foreach (var edge in graph.Edges)
             {
                 if (edge == null) continue;
                 var mismatch = FindPolarityMismatch(FindNode(graph, edge.NodeAId), edge) ?? FindPolarityMismatch(FindNode(graph, edge.NodeBId), edge);
-                if (mismatch == null) continue;
-                return new PECViolation(2, "Reverse Polarity (PEC Art. 2.00 — polarity of connections)",
-                    PecViolationType.ReversePolarity, mismatch, ViolationSeverity.Critical,
-                    $"Terminal '{mismatch.Id}' expects {mismatch.ExpectedPolarity} but is wired with a {edge.Conductor} conductor.");
+                if (mismatch != null) yield return (mismatch, edge);
             }
-            return null;
         }
 
         static CircuitNode FindPolarityMismatch(CircuitNode node, CircuitEdge edge)
@@ -152,7 +162,9 @@ namespace CircuiTrain.Validation
             if (node == null || node.ExpectedPolarity == TerminalPolarity.Unspecified) return null;
             bool phaseMismatch = node.ExpectedPolarity == TerminalPolarity.Phase && edge.Conductor != ConductorType.Phase;
             bool neutralMismatch = node.ExpectedPolarity == TerminalPolarity.Neutral && edge.Conductor != ConductorType.Neutral;
-            return (phaseMismatch || neutralMismatch) ? node : null;
+            // Only terminals check the grounding conductor: a ground busbar also carries the service bond.
+            bool groundMismatch = node.Type == NodeType.Terminal && node.ExpectedPolarity == TerminalPolarity.Ground && edge.Conductor != ConductorType.Ground;
+            return (phaseMismatch || neutralMismatch || groundMismatch) ? node : null;
         }
 
         /// <summary>PEC Rule 3 - Missing Ground (PEC Art. 2.50 — equipment grounding conductor required).</summary>

@@ -125,13 +125,16 @@ namespace CircuiTrain.Training
         {
             var p = RequiredProfile(learnerId);
             bool first=missionId==LocationOneAssessment.FirstMissionId;
-            bool board=BoardAssessment.IsBoss(missionId);
+            bool board=BoardAssessment.IsScored(missionId);
             if (!first && !board && (!p.orientationComplete || !HasCurrentToolTeaching(learnerId))) throw new InvalidOperationException("Complete orientation and hands-on tool practice first.");
             if (missionId==HubToolsAssessment.MissionId && !CurrentToolTeaching(learnerId).PreparedToolUse && RehearsalStep(learnerId)<WorkshopRehearsal.Steps.Length) throw new InvalidOperationException("Complete the unscored workstation rehearsal before starting an independent check.");
             if(missionId!=HubToolsAssessment.MissionId && missionId!=ToolSafetyAssessment.MissionId && missionId!=LocationOneAssessment.BossMissionId && !first && missionId!=ShortCircuitAssessment.MissionId && !board) throw new InvalidOperationException("Mission is not implemented.");
             // Tool basics (on the board, or the earlier hands-on lessons) and the first connection come first.
             if(board && (!p.orientationComplete || !BasicsComplete(learnerId) || !BoardLessonComplete(learnerId))) throw new InvalidOperationException("Finish the first connection before Madame Short.");
             if(missionId==BoardAssessment.RevengeMissionId && !HasPassed(learnerId,BoardAssessment.MadameMissionId)) throw new InvalidOperationException("Defeat Madame Short before her revenge.");
+            // Location 2: the introduction first, then the solo job, then Revvy.
+            if(BoardAssessment.IsResidentialScored(missionId) && (!LocationOneCleared(learnerId) || !OutletLessonComplete(learnerId))) throw new InvalidOperationException("Finish the outlet introduction first.");
+            if(missionId==BoardAssessment.RevvyMissionId && !HasPassed(learnerId,BoardAssessment.ResSoloMissionId)) throw new InvalidOperationException("Pass the solo outlet job before Revvy.");
             if(missionId==ShortCircuitAssessment.MissionId && (!CurrentLocationIntroductionComplete(learnerId) || !CurrentToolTeaching(learnerId).ManualPrepared)) throw new InvalidOperationException("Complete tools, circuit basics and the fault repair practice first.");
             if(missionId==LocationOneAssessment.BossMissionId && (!LocationIntroductionComplete(learnerId) || !CurrentToolTeaching(learnerId).ManualPrepared)) throw new InvalidOperationException("Complete the tools, symbols and guided lamp introduction first.");
             if(missionId==LampAssemblyAssessment.MissionId && !HasPassed(learnerId,HubToolsAssessment.MissionId))
@@ -194,7 +197,7 @@ namespace CircuiTrain.Training
         }
         static AttemptRecord Evaluate(ActiveRun run,EndReason reason)
         {
-            if(BoardAssessment.IsBoss(run.missionId)) return BoardAssessment.Evaluate(run,reason);
+            if(BoardAssessment.IsScored(run.missionId)) return BoardAssessment.Evaluate(run,reason);
             if(run.missionId==LocationOneAssessment.FirstMissionId) return LocationOneAssessment.EvaluateFirst(run,reason);
             if(run.missionId==ShortCircuitAssessment.MissionId) return ShortCircuitAssessment.Evaluate(run,reason);
             if(run.missionId==LocationOneAssessment.BossMissionId) return LocationOneAssessment.Evaluate(run,reason);
@@ -205,7 +208,7 @@ namespace CircuiTrain.Training
         }
         static string RefresherKey(string learnerId,string missionId) => learnerId+":"+(missionId==ShortCircuitAssessment.MissionId ? ShortCircuitAssessment.Version:missionId==LocationOneAssessment.BossMissionId ? LocationOneAssessment.Version:missionId==HubToolsAssessment.MissionId ? HubToolsAssessment.Version : missionId==LampAssemblyAssessment.MissionId ? LampAssemblyAssessment.Version:missionId);
         // Location 1's board bosses are retried directly after a failure, as the game's own Retry.
-        public bool RefresherRequired(string learnerId,string missionId=HubToolsAssessment.MissionId) => missionId!=LocationOneAssessment.FirstMissionId && !BoardAssessment.IsBoss(missionId) && HistorySummary.NeedsRefresher(History(learnerId).Where(a=>a.missionId==missionId && (missionId!=LampAssemblyAssessment.MissionId || a.contentVersion==LampAssemblyAssessment.Version)))
+        public bool RefresherRequired(string learnerId,string missionId=HubToolsAssessment.MissionId) => missionId!=LocationOneAssessment.FirstMissionId && !BoardAssessment.IsScored(missionId) && HistorySummary.NeedsRefresher(History(learnerId).Where(a=>a.missionId==missionId && (missionId!=LampAssemblyAssessment.MissionId || a.contentVersion==LampAssemblyAssessment.Version)))
             && db.ExecuteScalar<int>("SELECT COUNT(*) FROM RefresherGrants WHERE Id=?", RefresherKey(learnerId,missionId)) == 0
             && (missionId!=HubToolsAssessment.MissionId || db.ExecuteScalar<int>("SELECT COUNT(*) FROM RefresherGrants WHERE Id=?",learnerId+":"+HubToolsAssessment.TagVersion)==0);
         public void LogPractice(string learnerId, string toolId, bool success, bool completesRefresher = false, string context = "practice")
@@ -308,7 +311,7 @@ namespace CircuiTrain.Training
         static bool Id(string value) => Guid.TryParse(value, out _);
         static bool SupportedAttemptVersion(AttemptRecord a)
         {
-            if(BoardAssessment.IsBoss(a.missionId)) return a.contentVersion==BoardAssessment.Version(a.missionId) && a.rubricVersion==BoardAssessment.RubricVersion && a.feedbackVersion==BoardAssessment.FeedbackVersion;
+            if(BoardAssessment.IsScored(a.missionId)) return a.contentVersion==BoardAssessment.Version(a.missionId) && a.rubricVersion==BoardAssessment.RubricOf(a.missionId) && a.feedbackVersion==BoardAssessment.FeedbackOf(a.missionId);
             if(a.missionId==LocationOneAssessment.FirstMissionId) return a.contentVersion==LocationOneAssessment.FirstVersion && a.rubricVersion==LocationOneAssessment.FirstRubricVersion && a.feedbackVersion==LocationOneAssessment.FirstFeedbackVersion;
             if(a.missionId==ShortCircuitAssessment.MissionId) return a.contentVersion==ShortCircuitAssessment.Version && a.rubricVersion==ShortCircuitAssessment.RubricVersion && a.feedbackVersion==ShortCircuitAssessment.FeedbackVersion;
             if(a.missionId==LocationOneAssessment.BossMissionId) return a.contentVersion==LocationOneAssessment.Version && a.rubricVersion==LocationOneAssessment.RubricVersion && a.feedbackVersion==LocationOneAssessment.FeedbackVersion;
@@ -322,7 +325,7 @@ namespace CircuiTrain.Training
         {
             var a = JsonUtility.FromJson<AttemptRecord>(json);
             if (a == null || !Id(a.id) || a.learnerId != p.learnerId || a.transferId != p.transferId || a.installationId != p.sourceInstallationId
-                || (a.missionId != HubToolsAssessment.MissionId && a.missionId!=ToolSafetyAssessment.MissionId && a.missionId!=LocationOneAssessment.BossMissionId && a.missionId!=LocationOneAssessment.FirstMissionId && a.missionId!=ShortCircuitAssessment.MissionId && !BoardAssessment.IsBoss(a.missionId))
+                || (a.missionId != HubToolsAssessment.MissionId && a.missionId!=ToolSafetyAssessment.MissionId && a.missionId!=LocationOneAssessment.BossMissionId && a.missionId!=LocationOneAssessment.FirstMissionId && a.missionId!=ShortCircuitAssessment.MissionId && !BoardAssessment.IsScored(a.missionId))
                 || !SupportedAttemptVersion(a)
                 || a.dataset != "InternalDevelopment" || a.items == null || a.events == null || a.failedGates == null || a.feedback == null || a.sourceSequence < 1
                 || !DateTime.TryParse(a.startedUtc, out _) || !DateTime.TryParse(a.endedUtc, out _) || !Enum.IsDefined(typeof(EndReason), a.reason)

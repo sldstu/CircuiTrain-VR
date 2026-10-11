@@ -54,47 +54,43 @@ namespace CircuiTrain.Tests
             Assert.AreEqual(TrainingStage.IntroductionComplete,session.Stage); Assert.IsTrue(session.BoardLesson.Complete);
         }
         public static void Work(IHubTrainingSession session,BoardTool tool,BoardPoint point) => session.BoardAct(TrainingAction.BoardWork,BoardAssessment.Work(tool,point));
-        /// <summary>Follows Ohmar's advice to the end; the same actions the scene's gestures record.</summary>
-        public static void Solve(IHubTrainingSession session,Func<bool> active,int limit=120)
+        /// <summary>The recorded actions that carry out one coach step, exactly as the scene's gestures send them.</summary>
+        public static List<(TrainingAction action,string target,string value)> Actions(BoardStep step)
+        {
+            var list=new List<(TrainingAction,string,string)>(); var p=step.Point.ToString();
+            void Do(TrainingAction a,string t,string v="") => list.Add((a,t,v));
+            switch(step.Kind) {
+                case BoardStepKind.BreakerOff: Do(TrainingAction.BoardBreaker,"breaker","off"); break;
+                case BoardStepKind.BreakerOn: Do(TrainingAction.BoardBreaker,"breaker","on"); break;
+                case BoardStepKind.SwitchOn: Do(TrainingAction.BoardSwitch,"switch","on"); break;
+                case BoardStepKind.ProveDead: case BoardStepKind.CheckOutlet: Do(TrainingAction.BoardMeasure,BoardAssessment.Pair(step.Point,step.Other),"AcVolts"); break;
+                case BoardStepKind.TestCircuit: Do(TrainingAction.BoardMeasure,BoardAssessment.Pair(step.Point,step.Other),"Ohms"); break;
+                case BoardStepKind.Strip: Do(TrainingAction.BoardWork,"Stripper:"+p); Do(TrainingAction.BoardStrip,p,"0.55"); break;
+                case BoardStepKind.Hook: Do(TrainingAction.BoardWork,"Pliers:"+p); Do(TrainingAction.BoardSeat,p,WiringBoard.IsTail(step.Point) ? BoardAssessment.Seat(step.Other,true):"cw"); break;
+                case BoardStepKind.Tighten: Do(TrainingAction.BoardWork,"Screwdriver:"+p); Do(TrainingAction.BoardTurn,p,"tighten"); break;
+                case BoardStepKind.Loosen: Do(TrainingAction.BoardWork,"Screwdriver:"+p); Do(TrainingAction.BoardTurn,p,"loosen"); break;
+                case BoardStepKind.Unhook: Do(TrainingAction.BoardWork,"Pliers:"+p); Do(TrainingAction.BoardRemove,p); break;
+                case BoardStepKind.RemoveOutlet: Do(TrainingAction.BoardMount,step.Outlet.ToString(),"remove"); break;
+                case BoardStepKind.FitOutlet: Do(TrainingAction.BoardMount,step.Outlet.ToString(),"fit"); break;
+            }
+            return list;
+        }
+        /// <summary>Follows the guide's advice to the end; the same actions the scene's gestures record.</summary>
+        public static void Solve(IHubTrainingSession session,Func<bool> active,int limit=160)
         {
             for(int i=0;i<limit && active();i++) {
-                var step=BoardCoach.Next(session.BoardState); var p=step.Point.ToString();
-                switch(step.Kind) {
-                    case BoardStepKind.BreakerOff: session.BoardAct(TrainingAction.BoardBreaker,"breaker","off"); break;
-                    case BoardStepKind.BreakerOn: session.BoardAct(TrainingAction.BoardBreaker,"breaker","on"); break;
-                    case BoardStepKind.SwitchOn: session.BoardAct(TrainingAction.BoardSwitch,"switch","on"); break;
-                    case BoardStepKind.ProveDead: session.BoardAct(TrainingAction.BoardMeasure,BoardAssessment.Pair(BoardPoint.OutN,BoardPoint.OutL),"AcVolts"); break;
-                    case BoardStepKind.TestCircuit: session.BoardAct(TrainingAction.BoardMeasure,BoardAssessment.Pair(BoardPoint.OutN,BoardPoint.OutL),"Ohms"); break;
-                    case BoardStepKind.Strip: Work(session,BoardTool.Stripper,step.Point); session.BoardAct(TrainingAction.BoardStrip,p,"0.55"); break;
-                    case BoardStepKind.Hook: Work(session,BoardTool.Pliers,step.Point); session.BoardAct(TrainingAction.BoardSeat,p,"cw"); break;
-                    case BoardStepKind.Tighten: Work(session,BoardTool.Screwdriver,step.Point); session.BoardAct(TrainingAction.BoardTurn,p,"tighten"); break;
-                    case BoardStepKind.Loosen: Work(session,BoardTool.Screwdriver,step.Point); session.BoardAct(TrainingAction.BoardTurn,p,"loosen"); break;
-                    case BoardStepKind.Unhook: Work(session,BoardTool.Pliers,step.Point); session.BoardAct(TrainingAction.BoardRemove,p); break;
-                    default: return;
-                }
+                var actions=Actions(BoardCoach.Next(session.BoardState));
+                if(actions.Count==0) return;
+                foreach(var (a,t,v) in actions) session.BoardAct(a,t,v);
             }
         }
         /// <summary>Solves a standalone state the same way, for pure scoring tests.</summary>
         public static List<(TrainingAction action,string target,string value)> Plan(BoardScenario scenario)
         {
             var state=new BoardMissionState(scenario); var plan=new List<(TrainingAction,string,string)>();
-            void Do(TrainingAction a,string t,string v) { plan.Add((a,t,v)); BoardMissionStateAccess.Apply(state,a,t,v); }
-            for(int i=0;i<120 && !state.Complete;i++) {
-                var step=BoardCoach.Next(state); var p=step.Point.ToString();
-                switch(step.Kind) {
-                    case BoardStepKind.BreakerOff: Do(TrainingAction.BoardBreaker,"breaker","off"); break;
-                    case BoardStepKind.BreakerOn: Do(TrainingAction.BoardBreaker,"breaker","on"); break;
-                    case BoardStepKind.SwitchOn: Do(TrainingAction.BoardSwitch,"switch","on"); break;
-                    case BoardStepKind.ProveDead: Do(TrainingAction.BoardMeasure,"OutN:OutL","AcVolts"); break;
-                    case BoardStepKind.TestCircuit: Do(TrainingAction.BoardMeasure,"OutN:OutL","Ohms"); break;
-                    case BoardStepKind.Strip: Do(TrainingAction.BoardWork,"Stripper:"+p,""); Do(TrainingAction.BoardStrip,p,"0.55"); break;
-                    case BoardStepKind.Hook: Do(TrainingAction.BoardWork,"Pliers:"+p,""); Do(TrainingAction.BoardSeat,p,"cw"); break;
-                    case BoardStepKind.Tighten: Do(TrainingAction.BoardWork,"Screwdriver:"+p,""); Do(TrainingAction.BoardTurn,p,"tighten"); break;
-                    case BoardStepKind.Loosen: Do(TrainingAction.BoardWork,"Screwdriver:"+p,""); Do(TrainingAction.BoardTurn,p,"loosen"); break;
-                    case BoardStepKind.Unhook: Do(TrainingAction.BoardWork,"Pliers:"+p,""); Do(TrainingAction.BoardRemove,p,""); break;
-                }
-            }
-            Assert.IsTrue(state.Complete,"Ohmar's advice completes "+scenario);
+            for(int i=0;i<160 && !state.Complete;i++)
+                foreach(var (a,t,v) in Actions(BoardCoach.Next(state))) { plan.Add((a,t,v)); BoardMissionStateAccess.Apply(state,a,t,v); }
+            Assert.IsTrue(state.Complete,"The guide's advice completes "+scenario);
             return plan;
         }
     }

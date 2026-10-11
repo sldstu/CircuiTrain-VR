@@ -5,9 +5,9 @@ using UnityEngine.Rendering;
 namespace CircuiTrain.Training
 {
     /// <summary>
-    /// Madame Short's electricity, at her own scale: crackling arcs between her hands and head,
-    /// spark showers when she is hit, a flickering violet glow, and the discharge that ends her.
-    /// Presentation only; it reads nothing from the session.
+    /// A boss's electricity, at their own scale: crackling arcs between hands and head, spark
+    /// showers on a hit, a flickering glow in the boss's colour (Madame Short's violet by default),
+    /// and the discharge that ends them. Presentation only; it reads nothing from the session.
     /// </summary>
     public sealed class MadameShortEffects : MonoBehaviour
     {
@@ -18,6 +18,7 @@ namespace CircuiTrain.Training
         ParticleSystem sparks, embers, smoke;
         Light glow;
         Transform model;
+        Color tint = Violet;
         int layer;
         float height = 1.3f, nextCrackle, glowFlash, timeScale = 1f;
         bool ambient, built;
@@ -36,19 +37,20 @@ namespace CircuiTrain.Training
         /// Creates the effects beside the character rather than inside it, so hiding her at the
         /// end of her defeat does not cut off her last discharge, and her bounds stay her own.
         /// </summary>
-        public static MadameShortEffects Create(Transform parent, GameObject character, int renderLayer)
+        public static MadameShortEffects Create(Transform parent, GameObject character, int renderLayer, Color? colour = null)
         {
             var go = new GameObject(character.name + " effects") { layer = renderLayer };
             go.transform.SetParent(parent, false);
             var effects = go.AddComponent<MadameShortEffects>();
-            effects.Initialize(character, renderLayer);
+            effects.Initialize(character, renderLayer, colour);
             return effects;
         }
 
-        public void Initialize(GameObject character, int renderLayer)
+        public void Initialize(GameObject character, int renderLayer, Color? colour = null)
         {
             model = character.transform;
             layer = renderLayer;
+            tint = colour ?? Violet;
             var renderers = character.GetComponentsInChildren<Renderer>(true);
             bodies = renderers;
             if (renderers.Length > 0)
@@ -71,14 +73,14 @@ namespace CircuiTrain.Training
             built = true;
             var soft = Track(SoftDot());
             var additive = Additive("Madame Short sparks", Color.white, soft);
-            sparks = MakeSparks("Madame Short spark shower", additive, Hot, Violet, 1.6f);
+            sparks = MakeSparks("Madame Short spark shower", additive, Hot, tint, 1.6f);
             embers = MakeSparks("Madame Short embers", additive, Hot, Ember, 1.1f);
             smoke = MakeSmoke(Track(Alpha("Madame Short smoke", new Color(.2f, .19f, .22f, .5f), soft)));
             var light = new GameObject("Madame Short glow") { layer = layer };
             light.transform.SetParent(transform, false);
             glow = light.AddComponent<Light>();
             glow.type = LightType.Point;
-            glow.color = Violet;
+            glow.color = tint;
             glow.range = height * 1.6f;
             glow.intensity = 0;
             glow.shadows = LightShadows.None;
@@ -202,7 +204,7 @@ namespace CircuiTrain.Training
             line.startWidth = width;
             line.endWidth = width * .45f;
             line.startColor = Color.white;
-            line.endColor = Violet;
+            line.endColor = tint;
             line.enabled = true;
             arcs.Add((line, a, b, Time.unscaledTime + seconds));
         }

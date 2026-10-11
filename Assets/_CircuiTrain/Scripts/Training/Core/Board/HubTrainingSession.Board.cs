@@ -19,8 +19,8 @@ namespace CircuiTrain.Training
         public bool IsBasicsMission => boardCampaign && MissionId==BoardAssessment.BasicsMissionId;
         public bool IsConnectMission => boardCampaign && MissionId==BoardAssessment.ConnectMissionId;
         public bool IsBoardBoss => boardCampaign && BoardAssessment.IsBoss(MissionId);
-        /// <summary>Every Location 1 mission now happens on the wiring board, Tool basics included.</summary>
-        public bool IsBoardMission => IsBasicsMission || IsConnectMission || IsBoardBoss;
+        /// <summary>Every Location 1 and 2 mission happens on a wiring board, Tool basics included.</summary>
+        public bool IsBoardMission => IsBasicsMission || IsConnectMission || IsBoardBoss || IsResidentialMission;
         public bool BasicsComplete => LearnerId!=null && repository.BasicsComplete(LearnerId);
         public BoardGuidedProgress BoardLesson => (connectReplay ?? boardLesson)?.Copy() ?? new BoardGuidedProgress();
         public bool ReplayingConnect => connectReplay!=null;
@@ -32,7 +32,8 @@ namespace CircuiTrain.Training
             get {
                 if(IsBasicsMission) return (basicsReplay ?? basicsLesson ?? new BoardBasicsProgress()).Board.Copy();
                 if(IsConnectMission) return (connectReplay ?? boardLesson ?? new BoardGuidedProgress()).Current.Copy();
-                if(!IsBoardBoss) return null;
+                if(IsResidentialIntro) return (outletReplay ?? outletLesson ?? new OutletLessonProgress()).Build.Copy();
+                if(!IsScoredBoard) return null;
                 object source=(object)run ?? (Stage==TrainingStage.Result ? result:null);
                 if(source==null) return new BoardMissionState(BoardAssessment.Scenario(MissionId));
                 if(boardCache==null || !ReferenceEquals(source,boardSource)) {
@@ -56,9 +57,18 @@ namespace CircuiTrain.Training
         }
         bool SelectBoardMission(string missionId)
         {
-            if(!boardCampaign || !BoardAssessment.IsLocationOne(missionId)) return false;
+            if(!boardCampaign || !BoardAssessment.IsBoardCampaign(missionId)) return false;
             if(run!=null || SavePending) throw new InvalidOperationException("End this attempt before changing missions.");
             if(LearnerId==null) throw new InvalidOperationException("Select a learner first.");
+            if(BoardAssessment.IsResidential(missionId)) {
+                EndToolReview();
+                // Check the unlocks before anything changes, so a refused choice keeps the current mission.
+                var previous=MissionId; MissionId=missionId;
+                try { SelectResidentialMission(missionId); } catch { MissionId=previous; throw; }
+                result=null; RecoveryOf=null; Paused=false; SelectedTool=-1; SelectedJob=-1; boardCache=null; boardSource=null;
+                basicsReplay=null; basicsWatching=false; connectReplay=null;
+                Notify(); return true;
+            }
             if(missionId==BoardAssessment.ConnectMissionId && !repository.BasicsComplete(LearnerId)) throw new InvalidOperationException("Finish Tool basics first.");
             if(missionId==BoardAssessment.MadameMissionId && !repository.BoardLessonComplete(LearnerId)) throw new InvalidOperationException("Finish First connection first.");
             if(missionId==BoardAssessment.RevengeMissionId && !repository.HasPassed(LearnerId,BoardAssessment.MadameMissionId)) throw new InvalidOperationException("Defeat Madame Short first.");
@@ -159,7 +169,7 @@ namespace CircuiTrain.Training
             && BoardAct(TrainingAction.BoardSymbolMatch,BoardAssessment.SymbolIds[BoardSymbolIndex],BoardAssessment.SymbolIds[part]);
         public void BoardDemonstrationCompleted()
         {
-            if(IsConnectMission && Stage==TrainingStage.BoardDemonstration) BoardAct(TrainingAction.BoardDemonstration,"","");
+            if((IsConnectMission || IsResidentialIntro) && Stage==TrainingStage.BoardDemonstration) BoardAct(TrainingAction.BoardDemonstration,"","");
         }
         static bool SymbolAction(TrainingAction action) => action==TrainingAction.BoardSymbolShow || action==TrainingAction.BoardSymbolMatch;
 
@@ -167,9 +177,11 @@ namespace CircuiTrain.Training
         bool BoardAct(TrainingAction action,string target,string value,string eventId)
         {
             target??=""; value??="";
-            if(!IsBoardMission || Paused || SavePending || !BoardAssessment.Valid(action,target,value)) return false;
+            if(!IsBoardMission || Paused || SavePending) return false;
+            if(IsResidentialIntro) return OutletAct(action,target,value);
+            if(!BoardAssessment.Valid(action,target,value,BoardScenarios.LayoutOf(BoardAssessment.Scenario(MissionId)))) return false;
             if(IsBasicsMission) return BasicsAct(action,target,value);
-            if(IsBoardBoss) {
+            if(IsScoredBoard) {
                 if(Stage!=TrainingStage.Assessment || SymbolAction(action) || action==TrainingAction.BoardDemonstration) return false;
                 if(eventId!=null && run.events.Any(e=>e.id==eventId)) return false;
                 var state=BoardState; if(state.Complete || state.GameOver) return false;
@@ -200,7 +212,7 @@ namespace CircuiTrain.Training
         }
         void BeginBoardBoss()
         {
-            if(!IsBoardBoss || Stage!=TrainingStage.Ready && Stage!=TrainingStage.Result) return;
+            if(!IsScoredBoard || Stage!=TrainingStage.Ready && Stage!=TrainingStage.Result) return;
             run=repository.Start(LearnerId,RecoveryOf,MissionId); result=null; SelectedTool=-1; SelectedJob=-1;
             boardCache=null; boardSource=null; Paused=false; SavePending=false; Stage=TrainingStage.Assessment; Notify();
         }
