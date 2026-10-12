@@ -1,4 +1,4 @@
-Started 2026-10-11T17:46:58.9521842Z
+Started 2026-10-12T11:12:59.0936548Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Location 2 is locked for a new learner
@@ -38,7 +38,7 @@ PASS The old red wire is off, its copper to be stripped fresh
 PASS Dragging the stripper strips the red line wire
 LOG Confirmation: ✓ Stripped 2.2 cm
 PASS Clicking the red wire with the pliers picks it up
-LOG Hook start: AL at (870.45, 715.11) hovered AL zone OutletALine
+LOG Hook start: AL at (870.44, 715.11) hovered AL zone OutletALine
 LOG Gesture repeated: Circling the brass screw hooks the red wire onto it
 PASS Circling the brass screw hooks the red wire onto it
 PASS Hooked clockwise
@@ -62,6 +62,7 @@ PASS The lesson card shows
 PASS The solo job is now open
 PASS Next mission: the sala outlet
 PASS The homeowner speaks first
+PASS The solo job opens on Aling Kuryenta at standing height, no tool or meter left over
 PASS Then the guide sets the solo job
 PASS The solo job starts, no help
 LOG Overview: outlet at (0.55, 0.26, 2.15), breaker at (0.33, 0.83, 1.79), camera (14.19, 1.69, 1.80) field 52
@@ -77,9 +78,11 @@ LOG CheckOutlet:AG-AL reads 230 (AcVolts)
 LOG CheckOutlet:AG-AN reads 0.0 (AcVolts)
 PASS The sala outlet is installed: passed with 100 HP
 PASS The result card shows JOB DONE
+PASS The solo job's end card has no meter close-up over it
 PASS Next mission: Revvy
 PASS Revvy is hidden until his entrance
 PASS Aling Kuryenta tells what she noticed, in her own words
+PASS Revvy's mission opens on Aling Kuryenta at standing height, no tool or meter left over
 PASS The guide names Revvy and sets the job
 PASS Start plays Revvy's entrance before the fight
 PASS He bursts out of the second outlet with his wires flying
@@ -116,4 +119,4 @@ PASS He vanishes: REVVY DEFEATED
 LOG Revvy result: card=True headline=REVVY DEFEATED inRoom=False gone=True stage=Result
 PASS The result card says REVVY DEFEATED
 PASS He stays gone after his defeat
-PASSED 2026-10-11T17:49:04.6036411Z
+PASSED 2026-10-12T11:15:13.2482271Z

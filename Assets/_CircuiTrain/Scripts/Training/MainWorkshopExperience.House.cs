@@ -35,7 +35,13 @@ namespace CircuiTrain.Training
             SyncRevvy();
             // Each new job opens with the homeowner speaking first.
             string key=session.MissionId+"|"+session.Stage;
-            if(key!=houseWelcomeKey) { houseWelcomeKey=key; houseWelcome=0; }
+            if(key!=houseWelcomeKey) {
+                houseWelcomeKey=key; houseWelcome=0;
+                // A job's start and its end card begin from the room: no tool, meter or close-up left over from before.
+                var stage=session.Stage;
+                if(HouseMission && (stage==TrainingStage.Orientation || stage==TrainingStage.Ready || stage==TrainingStage.Result || stage==TrainingStage.IntroductionComplete))
+                    boardStation.ResetPresentation();
+            }
             boardStation.HomeownerSpeaking=houseWelcome==0;
             if(!HouseMission) { StopHouseDemo(); return; }
             if(session.IsResidentialIntro && session.Stage==TrainingStage.BoardDemonstration && houseDemo==HouseDemo.None)

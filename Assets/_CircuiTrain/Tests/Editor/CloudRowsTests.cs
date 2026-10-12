@@ -76,5 +76,21 @@ namespace CircuiTrain.Tests
             Assert.IsTrue(row.passed); Assert.AreEqual(450,row.completion_time_seconds); Assert.AreEqual("RES-INTRO-01",row.mission_id);
             Assert.IsTrue(CloudRows.Lessons.Any(l=>l.missionId==BoardAssessment.BasicsMissionId) && CloudRows.Lessons.Any(l=>l.missionId==BoardAssessment.ConnectMissionId));
         }
+
+        [Test] public void AfterAContentUpdateATutorialsProgressComesOnlyFromTheNewVersion()
+        {
+            string mission=BoardAssessment.ResIntroMissionId;
+            LearningRecord R(int sequence,string kind,string version) => new LearningRecord {id="r"+sequence,sequence=sequence,missionId=mission,kind=kind,contentVersion=version,utc="2026-10-1"+sequence%10+"T10:00:00.0000000Z"};
+            var learning=new[]{
+                R(1,"res-lesson-started","res-outlet-intro-1"),R(2,"res-lesson-completed","res-outlet-intro-1"),
+                new LearningRecord {id="other",sequence=3,missionId=BoardAssessment.BasicsMissionId,kind="basics-lesson-started",contentVersion="hub-tool-basics-2"},
+                R(4,"res-lesson-started",BoardAssessment.ResIntroVersion),R(5,"res-lesson-completed",BoardAssessment.ResIntroVersion) };
+            var run=CloudRows.CurrentRun(learning,mission);
+            Assert.AreEqual(new[]{"r4","r5"},run.Select(r=>r.id).ToArray(),"Only the new version's start and finish");
+            Assert.AreEqual("r4",run.First(r=>r.kind=="res-lesson-started").id,"The old start never pairs with the new finish");
+            var midway=CloudRows.CurrentRun(learning.Take(4),mission);
+            Assert.AreEqual(new[]{"r4"},midway.Select(r=>r.id).ToArray(),"Started again on the new version: in progress, not the old completion");
+            Assert.IsEmpty(CloudRows.CurrentRun(learning,BoardAssessment.ConnectMissionId));
+        }
     }
 }

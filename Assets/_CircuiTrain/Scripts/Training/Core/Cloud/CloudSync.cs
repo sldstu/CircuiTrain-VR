@@ -21,6 +21,8 @@ namespace CircuiTrain.Training
         HubTrainingSession training;
         SupabaseClient client;
         CloudSession session;
+        /// <summary>The session the running upload pass started with: another student signing in meanwhile never changes whose token it uses.</summary>
+        CloudSession pass;
         string learnerId;
         readonly Dictionary<string,string> levels=new Dictionary<string,string>();
         bool busy, again;
@@ -75,6 +77,8 @@ namespace CircuiTrain.Training
         // ---------------------------------------------------------------- uploading
         /// <summary>Upload whatever is new, now (or as soon as the current upload finishes).</summary>
         public void Kick() { if(busy) again=true; else Pump(); }
+        /// <summary>Something small changed (a tutorial step): upload once in a few seconds, however many come in.</summary>
+        public void Soon() { nextPump=Mathf.Min(nextPump,Time.unscaledTime+8); }
         void Update()
         {
             if(session==null || busy || Time.unscaledTime<nextPump) return;
@@ -89,20 +93,23 @@ namespace CircuiTrain.Training
             } catch(Exception ex) { LastError=ex.Message; Debug.LogWarning("CircuiTrain cloud: "+ex.Message); }
             finally { busy=false; }
         }
-        async Task<bool> Fresh()
+        async Task<bool> Fresh(string learner)
         {
-            if(!session.Expiring) return true;
-            var (reply,renewed)=await client.Refresh(session.refreshToken);
+            if(!pass.Expiring) return true;
+            var (reply,renewed)=await client.Refresh(pass.refreshToken);
             if(reply.Offline) return false;
             if(renewed==null) { LastError="Sign in again to upload ("+reply.Code+")."; return false; }
-            renewed.studentId=session.studentId; session=renewed;
-            repository.SetCloudValue("session:"+learnerId,JsonUtility.ToJson(session));
+            renewed.studentId=pass.studentId;
+            // Only the student still signed in gets the renewed session; it is saved for its own learner either way.
+            if(session==pass) session=renewed;
+            pass=renewed;
+            repository.SetCloudValue("session:"+learner,JsonUtility.ToJson(renewed));
             return true;
         }
         async Task<bool> Levels()
         {
             if(levels.Count>0) return true;
-            var reply=await client.Get("circuit_levels?select=id,mission_id",session.accessToken);
+            var reply=await client.Get("circuit_levels?select=id,mission_id",pass.accessToken);
             if(!reply.Ok) { LastError="Levels: "+reply; return false; }
             foreach(var row in Parse<LevelRow>(reply.Body)) if(!string.IsNullOrEmpty(row.mission_id)) levels[row.mission_id]=row.id;
             return levels.Count>0;
@@ -112,8 +119,11 @@ namespace CircuiTrain.Training
 
         async Task Upload()
         {
-            string learner=learnerId, student=session.studentId;
-            if(!await Fresh() || !await Levels()) return;
+            // A follow-up pass after a sign-out has nobody to upload for.
+            if(session==null || learnerId==null) return;
+            pass=session;
+            string learner=learnerId, student=pass.studentId;
+            if(!await Fresh(learner) || !await Levels()) return;
             var attempts=repository.History(learner).Where(a=>BoardAssessment.IsBoardCampaign(a.missionId) && levels.ContainsKey(a.missionId)).ToArray();
             var learning=repository.LearningHistory(learner).Where(r=>r.missionId!=null && levels.ContainsKey(r.missionId) && CloudRows.Lessons.Any(l=>l.missionId==r.missionId)).OrderBy(r=>r.sequence).ToArray();
             var waiting=attempts.Where(a=>repository.CloudValue("attempt:"+a.id)!="done").ToList();
@@ -134,15 +144,15 @@ namespace CircuiTrain.Training
             if(remote==null) return false;
             var mistakes=CloudRows.Mistakes(a,remote);
             if(mistakes.Length>0 && repository.CloudValue(key)!="mistakes") {
-                var existing=await client.Get("attempt_mistakes?select=id&limit=1&attempt_id=eq."+remote,session.accessToken);
+                var existing=await client.Get("attempt_mistakes?select=id&limit=1&attempt_id=eq."+remote,pass.accessToken);
                 if(!existing.Ok) return Fail("Mistakes check",existing);
                 if(Parse<IdRow>(existing.Body).Length==0) {
-                    var sent=await client.Post("attempt_mistakes",CloudRows.JsonArray(mistakes),session.accessToken,"return=minimal");
+                    var sent=await client.Post("attempt_mistakes",CloudRows.JsonArray(mistakes),pass.accessToken,"return=minimal");
                     if(!sent.Ok) return Fail("Mistakes",sent);
                 }
             }
             repository.SetCloudValue(key,"mistakes");
-            var evidence=await client.Post("attempt_evidence?on_conflict=attempt_id",JsonUtility.ToJson(CloudRows.FromEvidence(a,remote)),session.accessToken,"resolution=ignore-duplicates,return=minimal");
+            var evidence=await client.Post("attempt_evidence?on_conflict=attempt_id",JsonUtility.ToJson(CloudRows.FromEvidence(a,remote)),pass.accessToken,"resolution=ignore-duplicates,return=minimal");
             if(!evidence.Ok) return Fail("Evidence",evidence);
             repository.SetCloudValue(key,"done");
             return true;
@@ -150,11 +160,11 @@ namespace CircuiTrain.Training
         /// <summary>Inserts the attempt once (its client id is unique) and returns its database id either way.</summary>
         async Task<string> EnsureAttempt(CloudRows.Attempt row)
         {
-            var sent=await client.Post("student_attempts?on_conflict=client_attempt_id",JsonUtility.ToJson(row),session.accessToken,"resolution=ignore-duplicates,return=representation");
+            var sent=await client.Post("student_attempts?on_conflict=client_attempt_id",JsonUtility.ToJson(row),pass.accessToken,"resolution=ignore-duplicates,return=representation");
             if(!sent.Ok) { Fail("Attempt "+row.mission_id,sent); return null; }
             var id=Parse<IdRow>(sent.Body).FirstOrDefault()?.id;
             if(id!=null) return id;
-            var found=await client.Get("student_attempts?select=id&client_attempt_id=eq."+Uri.EscapeDataString(row.client_attempt_id),session.accessToken);
+            var found=await client.Get("student_attempts?select=id&client_attempt_id=eq."+Uri.EscapeDataString(row.client_attempt_id),pass.accessToken);
             if(!found.Ok) { Fail("Attempt lookup",found); return null; }
             return Parse<IdRow>(found.Body).FirstOrDefault()?.id;
         }
@@ -165,18 +175,19 @@ namespace CircuiTrain.Training
             var fresh=learning.Where(r=>r.sequence>sent).ToArray();
             if(fresh.Length==0) return true;
             var events=await client.Post("learning_events?on_conflict=client_record_id",CloudRows.JsonArray(fresh.Select(r=>CloudRows.FromLearning(r,student,levels[r.missionId]))),
-                session.accessToken,"resolution=ignore-duplicates,return=minimal");
+                pass.accessToken,"resolution=ignore-duplicates,return=minimal");
             if(!events.Ok) return Fail("Learning",events);
             foreach(var (missionId,startedKind,completedKind) in CloudRows.Lessons) {
-                var mine=learning.Where(r=>r.missionId==missionId).ToArray();
-                if(mine.Length==0 || !fresh.Any(r=>r.missionId==missionId)) continue;
+                if(!fresh.Any(r=>r.missionId==missionId)) continue;
+                var mine=CloudRows.CurrentRun(learning,missionId);
+                if(mine.Length==0) continue;
                 var started=mine.FirstOrDefault(r=>r.kind==startedKind); var completed=mine.LastOrDefault(r=>r.kind==completedKind);
                 int steps=mine.Count(r=>r.kind.EndsWith("-action") && r.outcome=="correct");
                 string now=DateTime.UtcNow.ToString("O"), begun=started?.utc ?? mine[0].utc;
                 string json=completed!=null
                     ? JsonUtility.ToJson(new CloudRows.CompletedLesson {student_id=student,level_id=levels[missionId],mission_id=missionId,content_version=completed.contentVersion ?? "",current_step=steps,started_at=begun,completed_at=completed.utc,updated_at=now})
                     : JsonUtility.ToJson(new CloudRows.Lesson {student_id=student,level_id=levels[missionId],mission_id=missionId,content_version=mine[0].contentVersion ?? "",current_step=steps,started_at=begun,updated_at=now});
-                var progress=await client.Post("lesson_progress?on_conflict=student_id,level_id",json,session.accessToken,"resolution=merge-duplicates,return=minimal");
+                var progress=await client.Post("lesson_progress?on_conflict=student_id,level_id",json,pass.accessToken,"resolution=merge-duplicates,return=minimal");
                 if(!progress.Ok) return Fail("Lesson progress",progress);
                 if(completed!=null && await EnsureAttempt(CloudRows.LessonCompleted(started,completed,student,levels[missionId],repository.InstallationId))==null) return false;
             }

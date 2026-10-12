@@ -27,6 +27,8 @@ namespace CircuiTrain.UI.Screens
             if(!ready) Report(loginStatus,false,provider.StartupError);
             if(instructorLink==null) {
                 instructorLink=Instantiate(toRegisterLink,stage,false); instructorLink.name="InstructorAccess";
+                // The register link it is copied from is hidden with class accounts; the instructor link never is.
+                instructorLink.gameObject.SetActive(true);
                 instructorLink.onClick=new Button.ButtonClickedEvent();
                 instructorLink.onClick.AddListener(()=> { Services.Training.LogoutInstructor(); Flow.GoTo(ScreenId.Training); });
                 var text=instructorLink.GetComponent<Text>() ?? instructorLink.GetComponentInChildren<Text>(true);
@@ -44,7 +46,8 @@ namespace CircuiTrain.UI.Screens
             try {
                 if(!string.IsNullOrEmpty(provider.StartupError)) throw new InvalidOperationException(provider.StartupError);
                 string identity=Value(loginIdField),password=Raw(loginPasswordField);
-                if(provider.CloudAccounts) { LoginWithClass(identity,password); return; }
+                // Class-list students sign in through Supabase; accounts registered on this device keep signing in here.
+                if(provider.CloudAccounts && !provider.DeviceAccount(identity)) { LoginWithClass(identity,password); return; }
                 // Preserve the pre-adapter local account. Migration requires its original password;
                 // matching a training alias or generated code can never claim a learner record.
                 var legacy=PlayerProfileStore.Load();
@@ -64,7 +67,7 @@ namespace CircuiTrain.UI.Screens
         /// <summary>The account the teacher made in the dashboard: email and password, checked online.</summary>
         void LoginWithClass(string email,string password)
         {
-            if(string.IsNullOrEmpty(email) || !email.Contains("@")) { loginIdField?.SetError(true); Report(loginStatus,false,"Enter the email your teacher gave you."); return; }
+            if(string.IsNullOrEmpty(email) || !email.Contains("@")) { loginIdField?.SetError(true); Report(loginStatus,false,"No account with that username on this device. Class accounts sign in with the email your teacher gave you."); return; }
             if(string.IsNullOrEmpty(password)) { loginPasswordField?.SetError(true); Report(loginStatus,false,"Enter your password."); return; }
             loginSubmit.interactable=false;
             Report(loginStatus,true,"Signing in...");

@@ -1,4 +1,4 @@
-Started 2026-10-11T17:53:06.8914929Z
+Started 2026-10-12T10:40:49.9204418Z
 CircuiTrain.Tests.BoardCircuitTests.CoachSolvesEveryScenarioWithoutAMistake: Passed
 CircuiTrain.Tests.BoardCircuitTests.CompletedBoardLightsThroughTheGraphAndTheMeterReadsTheLamp: Passed
 CircuiTrain.Tests.BoardCircuitTests.OverStrippedCopperShortsOnlyWhenTheGraphReachesNeutral: Passed
@@ -22,6 +22,7 @@ CircuiTrain.Tests.BoardScoringTests.WorkingLiveCostsFortyHpAndTwiceIsGameOver: P
 CircuiTrain.Tests.BoardScoringTests: Passed
 CircuiTrain.Tests.CloudRowsTests.ACleanWinIsACompletedAttemptWithNoMistakes: Passed
 CircuiTrain.Tests.CloudRowsTests.AFinishedTutorialCountsAsACompletedAttemptOf100: Passed
+CircuiTrain.Tests.CloudRowsTests.AfterAContentUpdateATutorialsProgressComesOnlyFromTheNewVersion: Passed
 CircuiTrain.Tests.CloudRowsTests.EveryMistakeKindHasADashboardCategory: Passed
 CircuiTrain.Tests.CloudRowsTests.MistakesAreCountedByTheDashboardsCategoriesAndListedOneByOne: Passed
 CircuiTrain.Tests.CloudRowsTests.RowsAreValidJsonForTheTables: Passed

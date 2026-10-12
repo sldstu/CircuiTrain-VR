@@ -104,6 +104,17 @@ namespace CircuiTrain.Training
         /// <summary>Several rows as one JSON array (JsonUtility cannot write a top-level array).</summary>
         public static string JsonArray<T>(IEnumerable<T> rows) => "["+string.Join(",",rows.Select(r=>JsonUtility.ToJson(r)))+"]";
 
+        /// <summary>
+        /// One tutorial's records from its latest content version only, oldest first: after a content
+        /// update the learner redoes it, and the old version's start must not pair with the new finish.
+        /// </summary>
+        public static LearningRecord[] CurrentRun(IEnumerable<LearningRecord> learning,string missionId)
+        {
+            var mine=learning.Where(r=>r.missionId==missionId).OrderBy(r=>r.sequence).ToArray();
+            if(mine.Length==0) return mine;
+            string version=mine[mine.Length-1].contentVersion;
+            return mine.Where(r=>r.contentVersion==version).ToArray();
+        }
         /// <summary>The unscored tutorials and the learning records that mark their start and end.</summary>
         public static readonly (string missionId,string started,string completed)[] Lessons={
             (BoardAssessment.BasicsMissionId,"basics-lesson-started","basics-lesson-completed"),

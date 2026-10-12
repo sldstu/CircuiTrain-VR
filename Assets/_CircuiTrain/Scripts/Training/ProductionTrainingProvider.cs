@@ -36,6 +36,7 @@ namespace CircuiTrain.Training
         CloudSync cloud;
         public CloudSync Cloud => cloud;
         public bool CloudAccounts => cloud!=null && !CloudSettings.LocalOnly;
+        public bool DeviceAccount(string identity) => repository.AccountExists(identity) && !repository.IsClassAccount(identity);
         public async void LoginCloud(string email,string password,Action<bool,string> done)
         {
             try {
@@ -90,7 +91,8 @@ namespace CircuiTrain.Training
             repository?.Dispose();
         }
         // Every change may be a new result or tutorial step for the class's records.
-        void ProgressChanged() { OnProgressChanged?.Invoke(); if(cloud!=null && cloud.SignedIn) cloud.Kick(); }
+        // Every accepted action changes progress: those are batched; a finished attempt goes up at once.
+        void ProgressChanged() { OnProgressChanged?.Invoke(); if(cloud!=null && cloud.SignedIn) cloud.Soon(); }
         void OnFinished(AttemptRecord a) { OnProgressChanged?.Invoke(); OnSessionEnded?.Invoke(Result); if(cloud!=null && cloud.SignedIn) cloud.Kick(); }
         public LocalProfile[] Profiles()=>repository.Profiles();
         public LocalProfile CreateLearner(string alias)=>repository.CreateLearner(alias);

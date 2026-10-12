@@ -1,4 +1,4 @@
-Started 2026-10-11T16:48:50.0144986Z
+Started 2026-10-12T10:46:54.0498355Z
 INPUT: temporary cloned settings route synthetic devices to Main; production settings are preserved.
 INPUT: native pointer/controller devices are temporarily suspended for repeatable samples and restored on exit.
 FOCUS: requested Main Game view once on entering Play Mode.
@@ -20,6 +20,10 @@ PASS Original login password field remains visible
 PASS Registration prefills the username for login
 PASS Wrong password cannot enter training
 PASS Email/password login selects the account's automatically assigned learner record
+PASS With class accounts on, the game has no register link
+PASS With class accounts on, the instructor access link stays visible
+PASS An account registered on this device is a device account, not a class-list student's
+PASS With class accounts on, this device's own account still signs in to its progress, without Supabase
 PASS Local learner enters original dashboard
 PASS The sixteen-part campaign opens Tool basics while later missions wait for their prerequisites
 PASS A controller selects a dashboard button as soon as it is used: ResumeButton
@@ -46,4 +50,4 @@ PASS Original briefing enters Tool basics' Ohmar welcome without assessment evid
 PASS Main must contain its real playable workshop
 PASS The entire requested walkthrough reached its final completion sentinel
 PASS Main shell route reached Tool basics' welcome without creating assessment evidence
-PASSED 2026-10-11T16:49:09.9409443Z
+PASSED 2026-10-12T10:47:15.7899907Z

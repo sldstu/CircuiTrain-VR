@@ -13,6 +13,12 @@ namespace CircuiTrain.Training
     {
         public string CloudValue(string key) => Setting("cloud:"+key);
         public void SetCloudValue(string key,string value) => SetSetting("cloud:"+key,value);
+        /// <summary>Is this account a class-list student's (signed in through Supabase on this device at least once)?</summary>
+        public bool IsClassAccount(string identity)
+        {
+            string learner=db.ExecuteScalar<string>("SELECT LearnerId FROM LocalAccounts WHERE Username=? OR Email=?",Identity(identity),Identity(identity));
+            return learner!=null && !string.IsNullOrEmpty(CloudValue("student:"+learner));
+        }
 
         /// <summary>
         /// A student signed in online: their device account is created, or brought up to date with

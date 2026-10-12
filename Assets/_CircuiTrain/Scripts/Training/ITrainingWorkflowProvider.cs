@@ -13,6 +13,8 @@ namespace CircuiTrain.UI.Data
         bool CloudAccounts { get; }
         /// <summary>Signs a student in through Supabase (falling back to this device when offline); reports success and a message.</summary>
         void LoginCloud(string email,string password,System.Action<bool,string> done);
+        /// <summary>An account registered on this device itself (not a class-list student's): it always signs in here, as before class accounts.</summary>
+        bool DeviceAccount(string identity);
         LocalProfile[] Profiles(); LocalProfile CreateLearner(string alias); AttemptRecord[] History();
         string Export(); void LogReview(string attemptId,string ruleId,string level);
         bool InstructorConfigured { get; } bool InstructorUnlocked { get; }

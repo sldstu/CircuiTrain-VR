@@ -322,6 +322,24 @@ namespace CircuiTrain.EditorTools
                 ((Button)data.FindProperty("loginSubmit").objectReferenceValue).onClick.Invoke(); yield return null;
                 while(flow.CurrentScreenId==ScreenId.Login || flow.IsTransitioning) yield return null;
                 Check(provider.Account.username==testCode && provider.Account.learnerId==session.LearnerId && session.Learner.alias.StartsWith("LRN-",StringComparison.Ordinal),"Email/password login selects the account's automatically assigned learner record");
+                // With class accounts on (the real setting), an account registered on this device still signs in,
+                // here and with no network call, and the instructor link stays. Nothing is sent to Supabase.
+                string deviceLearner=session.LearnerId;
+                CloudSettings.LocalOnly=false;
+                try {
+                    flow.GoTo(ScreenId.Login); yield return null;
+                    while(flow.IsTransitioning) yield return null;
+                    var classLogin=UnityEngine.Object.FindAnyObjectByType<LoginScreen>(); var classData=new SerializedObject(classLogin);
+                    Check(provider.CloudAccounts && !((Button)classData.FindProperty("toRegisterLink").objectReferenceValue).gameObject.activeInHierarchy,"With class accounts on, the game has no register link");
+                    Check(classLogin.GetComponentsInChildren<Button>(true).Any(b=>b.name=="InstructorAccess" && b.gameObject.activeInHierarchy),"With class accounts on, the instructor access link stays visible");
+                    Check(provider.DeviceAccount(testCode),"An account registered on this device is a device account, not a class-list student's");
+                    ((AccessFieldView)classData.FindProperty("loginIdField").objectReferenceValue).SetValue(testCode);
+                    ((AccessFieldView)classData.FindProperty("loginPasswordField").objectReferenceValue).SetValue("internal-smoke-password");
+                    ((Button)classData.FindProperty("loginSubmit").objectReferenceValue).onClick.Invoke(); yield return null;
+                    for(float until=Time.realtimeSinceStartup+10;(flow.CurrentScreenId==ScreenId.Login || flow.IsTransitioning) && Time.realtimeSinceStartup<until;) yield return null;
+                    Check(flow.CurrentScreenId==ScreenId.Dashboard && session.LearnerId==deviceLearner && !provider.Cloud.SignedIn,
+                        "With class accounts on, this device's own account still signs in to its progress, without Supabase");
+                } finally { CloudSettings.LocalOnly=true; }
             } else {
                 Click("Learner"); yield return null;
                 var field=UnityEngine.Object.FindObjectsByType<InputField>(FindObjectsInactive.Exclude).Single(f=>f.name=="Participant code");

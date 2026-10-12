@@ -286,6 +286,8 @@ namespace CircuiTrain.EditorTools
             e=Seconds(1.4f); while(e.MoveNext()) yield return null;
             Check(session.MissionId==BoardAssessment.ResSoloMissionId && session.Stage==TrainingStage.Ready && station.OnHouse,"Next mission: the sala outlet");
             Check(room.DialogueSpeaker=="ALING KURYENTA","The homeowner speaks first");
+            e=Seconds(1.2f); while(e.MoveNext()) yield return null;
+            Check(!station.MeterInsetVisible && station.SelectedTool<0 && room.ViewCamera.transform.position.y>UnityEngine.Object.FindAnyObjectByType<ResidentialHouse>().transform.position.y+1.2f,"The solo job opens on Aling Kuryenta at standing height, no tool or meter left over");
             e=Shot("15-res-solo-ready"); while(e.MoveNext()) yield return null;
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             Check(room.DialogueSpeaker=="GUIDE","Then the guide sets the solo job");
@@ -323,6 +325,8 @@ namespace CircuiTrain.EditorTools
             Check(session.Stage==TrainingStage.Result && session.Result.outcome==AttemptOutcome.Passed,"The sala outlet is installed: passed with "+session.Result.score+" HP");
             e=Seconds(1.2f); while(e.MoveNext()) yield return null;
             Check(room.ResultsCardVisible && room.ResultsHeadline=="JOB DONE","The result card shows JOB DONE");
+            e=Seconds(1.2f); while(e.MoveNext()) yield return null;
+            Check(!station.MeterInsetVisible && station.SelectedTool<0,"The solo job's end card has no meter close-up over it");
             e=Shot("18-res-solo-result"); while(e.MoveNext()) yield return null;
 
             // ------------------------------------------------ Mission 3: Revvy, in the house's own outlets
@@ -331,6 +335,8 @@ namespace CircuiTrain.EditorTools
             Check(session.MissionId==BoardAssessment.RevvyMissionId && session.Stage==TrainingStage.Ready,"Next mission: Revvy");
             Check(!room.RevvyInRoom,"Revvy is hidden until his entrance");
             Check(room.DialogueSpeaker=="ALING KURYENTA" && room.DialogueLine.Contains("tingled"),"Aling Kuryenta tells what she noticed, in her own words");
+            e=Seconds(1.2f); while(e.MoveNext()) yield return null;
+            Check(!station.MeterInsetVisible && station.SelectedTool<0 && room.ViewCamera.transform.position.y>UnityEngine.Object.FindAnyObjectByType<ResidentialHouse>().transform.position.y+1.2f,"Revvy's mission opens on Aling Kuryenta at standing height, no tool or meter left over");
             e=Shot("19-revvy-ready"); while(e.MoveNext()) yield return null;
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             Check(room.DialogueSpeaker=="GUIDE" && room.DialogueLine.Contains("Revvy"),"The guide names Revvy and sets the job");
