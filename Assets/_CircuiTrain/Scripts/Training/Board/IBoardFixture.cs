@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using CircuiTrain.Graph;
 using UnityEngine;
 
 namespace CircuiTrain.Training
@@ -38,5 +40,10 @@ namespace CircuiTrain.Training
         /// <summary>Shows wire end <paramref name="end"/> being wrapped round <paramref name="screw"/> by the pliers.</summary>
         void PreviewWrap(WiringBoard state,BoardPoint end,BoardPoint screw,float degrees);
         void SetScrew(BoardPoint point,float degrees,float loose);
+        /// <summary>
+        /// A wire of the circuit graph as world points from its node A to node B, along the wire as it
+        /// is drawn now, for showing the current. False for a wire this fixture does not show.
+        /// </summary>
+        bool CurrentRoute(CircuitEdge edge,List<Vector3> world);
     }
 }

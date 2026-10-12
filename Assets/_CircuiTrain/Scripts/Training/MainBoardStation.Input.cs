@@ -402,6 +402,14 @@ namespace CircuiTrain.Training
         // ---------------------------------------------------------------- symbols (First connection)
         public Transform SymbolPart(int part) => part==0 ? Board.SupplyPanel:part==1 ? Board.SwitchBody:part==2 ? Board.LampHolder:Board.RunTarget(BoardWire.Red);
         public Vector3 SymbolPosition(int part) => part==0 ? Board.SupplyPanel.position:part==1 ? Board.SwitchPosition:part==2 ? Board.BulbPosition:Board.RunMidpoint(BoardWire.Red);
+        /// <summary>Ohmar's blue glow on one part of the board (null hides it).</summary>
+        bool explainHighlight;
+        public void Highlight(Transform target)
+        {
+            explainHighlight=target!=null;
+            if(target==null) { guidance.Hide(); return; }
+            guidance.NoMovement(); guidance.Highlight(target,Vector3.zero);
+        }
         public void ShowSymbol(int part,bool visible)
         {
             if(!visible || part<0) { guidance.Hide(); return; }
@@ -427,9 +435,9 @@ namespace CircuiTrain.Training
         // ---------------------------------------------------------------- Ohmar's guidance (First connection only)
         void PresentGuidance()
         {
-            PointAt(null,PointerKind.Tool,"");
+            if(!pointerExplain) PointAt(null,PointerKind.Tool,"");
             if(!Guided || CinematicOwned || session.Paused || state==null) {
-                if(!(session.IsConnectMission && session.Stage==TrainingStage.BoardSymbolTeaching)) guidance.Hide();
+                if(!(session.IsConnectMission && session.Stage==TrainingStage.BoardSymbolTeaching) && !explainHighlight) guidance.Hide();
                 GuideLine=""; practice.BoardRailHint=-1; guideTarget=null; return;
             }
             if(OnHouse) { PresentHouseGuidance(); return; }

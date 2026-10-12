@@ -74,7 +74,7 @@ namespace CircuiTrain.Training
                 // Why the old outlet died, then the ground redone: the wrong-way hook off, fresh copper, clockwise, tight.
                 if(HouseBeat(0,0,t)) { boardStation.Focus(BoardZone.OutletANeutral); houseDemoLine="Three screws, three wires. Brass is for the red line, silver for the white neutral, green for the green ground."; }
                 if(HouseBeat(1,4.5f,t)) houseDemoLine="Look at the copper under the screws: black and brittle from years of heat. That is why it sparks. Old copper can break or arc, so every connection gets redone.";
-                if(HouseBeat(2,10f,t)) { boardStation.ShowOverride(learner.Copy().Termination(BoardPoint.AGround,StripLength.Good,WireWrap.None,false,false,true),0); houseDemoLine="Ground first. Loosen the green screw and take the old wire off."; WorkshopSoundPlayer.Play(WorkshopCue.Clip); }
+                if(HouseBeat(2,10f,t)) { boardStation.Focus(BoardZone.OutletAGround); boardStation.ShowOverride(learner.Copy().Termination(BoardPoint.AGround,StripLength.Good,WireWrap.None,false,false,true),0); houseDemoLine="Ground first. Loosen the green screw and take the old wire off."; WorkshopSoundPlayer.Play(WorkshopCue.Clip); }
                 if(HouseBeat(3,13.5f,t)) { boardStation.ShowOverride(learner.Copy().Termination(BoardPoint.AGround,StripLength.Good,WireWrap.None,false,false),0); houseDemoLine="Cut the old copper off and strip about 2 cm fresh: bright copper makes a good, cool connection."; WorkshopSoundPlayer.Play(WorkshopCue.Strip); }
                 if(HouseBeat(4,17f,t)) { boardStation.ShowOverride(learner.Copy().Termination(BoardPoint.AGround,StripLength.Good,WireWrap.Clockwise,true,false),0); houseDemoLine="Hook it clockwise round the green screw: the way the screw turns, so tightening pulls the hook in..."; WorkshopSoundPlayer.Play(WorkshopCue.Seat); }
                 if(HouseBeat(5,21f,t)) { boardStation.ShowOverride(learner.Copy().Terminated(BoardPoint.AGround),0); houseDemoLine="...and tighten. If anything ever goes wrong, the ground keeps the metal parts safe."; WorkshopSoundPlayer.Play(WorkshopCue.Done); }
@@ -98,6 +98,7 @@ namespace CircuiTrain.Training
             if(house==null) return;
             if(guideAnimator!=null) guideAnimator.SetBool("Talk",HouseMission && houseWelcome==0 && (session.Stage==TrainingStage.Orientation || session.Stage==TrainingStage.Ready));
             if(!HouseMission) return;
+            UpdateExplanation();
             UpdateHouseDemo();
             if(houseDemo!=HouseDemo.None && line.text!=houseDemoLine) dirty=true;
             if(session.IsResidentialIntro && session.Stage==TrainingStage.BoardGuided && line.text!=boardStation.GuideLine) dirty=true;
@@ -123,6 +124,7 @@ namespace CircuiTrain.Training
                 switch(stage) {
                     case TrainingStage.Orientation:
                         if(HomeownerFirst("Ay, salamat at dumating kayo! The outlet in my sala gets warm and sparks when I plug in the electric fan. I don't know anything about wiring, so I'll leave it to you.")) return true;
+                        if(HouseExplanation()) return true;
                         speaker.text="GUIDE";
                         Say("Practise first on the trainer board on her wall: an old outlet like hers, in its box, fed from her house panel. First rule with outlets: breaker off at the panel, then prove it dead before you touch anything.");
                         Button("Start",session.OrientationCompleted).interactable=stageElapsed>=1f; return true;
@@ -140,8 +142,9 @@ namespace CircuiTrain.Training
             bool revvy=session.MissionId==BoardAssessment.RevvyMissionId;
             switch(stage) {
                 case TrainingStage.Ready:
-                    if(HomeownerFirst(revvy ? "Something is wrong again. The electric fan still runs, but my hand tingled on its metal cover. And I keep seeing a wiry little thing near the plugs!"
+                    if(HomeownerFirst(revvy ? "Something is wrong again. The electric fan runs in the sala outlet, but in the other one it won't start, and my hand tingled on its metal cover. And I keep seeing a wiry little thing near the plugs!"
                         :"My sala outlet smells burnt now, and the plug sparks every time. Please fix it before something catches fire.")) return true;
+                    if(HouseExplanation()) return true;
                     speaker.text="GUIDE";
                     Say(revvy ? "That's Revvy. He reverses things. Find every fault, fix it and check every outlet. No help this time: every mistake costs HP."
                         :"Old, burnt copper inside. Take the outlet out of the wall, redo every connection with fresh copper, put it back and check it. No help this time: every mistake costs HP, and under 60 you start over.");

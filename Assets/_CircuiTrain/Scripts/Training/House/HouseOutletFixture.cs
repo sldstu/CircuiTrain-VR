@@ -12,7 +12,7 @@ namespace CircuiTrain.Training
     /// cover plate, where the meter probes go into its slots. Geometry follows the replayed
     /// <see cref="WiringBoard"/> exactly as Location 1's board does: nothing here decides anything.
     /// </summary>
-    public sealed class HouseOutletFixture : MonoBehaviour, IBoardFixture
+    public sealed partial class HouseOutletFixture : MonoBehaviour, IBoardFixture
     {
         // Device-local frame (each outlet anchor): +X along the wall (brass side), +Z up, +Y out of the wall.
         const float BodyW=.034f, BodyH=.074f, BodyD=.028f, YokeW=.046f, YokeH=.118f, PlateW=.072f, PlateH=.118f, BoxW=.058f, BoxH=.094f, BoxD=.062f;
@@ -35,7 +35,12 @@ namespace CircuiTrain.Training
             /// <summary>The cover plate's two screws (top, bottom) and the receptacle's own top mounting screw.</summary>
             public readonly Transform[] PlateScrew=new Transform[2];
             public Transform YokeScrew;
+            /// <summary>The routes the cable and tails were last built along (anchor space), for showing the current.</summary>
+            public readonly List<Vector3> CableRoute=new List<Vector3>();
+            public readonly List<Vector3>[] TailRoute={new List<Vector3>(),new List<Vector3>(),new List<Vector3>()}, CopperRoute={new List<Vector3>(),new List<Vector3>(),new List<Vector3>()};
             public bool FittedShown;
+            /// <summary>The plate and box walls are taken away for an explanation.</summary>
+            public bool Cutaway;
         }
         readonly List<Unit> units=new List<Unit>();
         readonly List<Object> owned=new List<Object>();
@@ -66,9 +71,11 @@ namespace CircuiTrain.Training
         /// Builds the outlets of a layout at the house's anchors. <paramref name="trainer"/> mounts
         /// them on a plywood trainer board on the wall (the introduction) instead of in wall boxes.
         /// </summary>
+        ResidentialHouse house;
         public void Build(ResidentialHouse house,BoardLayout layout,bool trainer)
         {
             if(Built) return;
+            this.house=house;
             Layout=layout;
             CreateMaterials();
             slottedHead=Track(WorkshopWiringBoard.SlottedHead(ScrewScale));
@@ -161,7 +168,8 @@ namespace CircuiTrain.Training
             // The cable enters the box from inside the wall.
             var cable=MeshObject(anchor,"Cable sheath",sheath);
             float back=surface ? .002f:-BoxD+.004f;
-            CableMesh.Build(cable.sharedMesh,new List<Vector3>{new Vector3(0,back-.05f,.10f),new Vector3(0,back-.01f,.07f),new Vector3(0,back+.004f,.030f)},.0058f,.02f,12);
+            u.CableRoute.AddRange(new[]{new Vector3(0,back-.05f,.10f),new Vector3(0,back-.01f,.07f),new Vector3(0,back+.004f,.030f)});
+            CableMesh.Build(cable.sharedMesh,u.CableRoute,.0058f,.02f,12);
 
             // The receptacle: body, yoke with its mounting screws, two faces with slots, terminal screws.
             u.Device=Group(anchor,"Duplex receptacle "+outlet,Vector3.zero);
@@ -304,7 +312,7 @@ namespace CircuiTrain.Training
             u.FittedShown=fitted;
             u.Device.localPosition=fitted ? new Vector3(0,(u.Surface ? BoxD:0)-BodyD*.5f+.0015f,0):new Vector3(0,(u.Surface ? BoxD:0)+PulledOut,-.008f);
             u.Device.localRotation=fitted ? Quaternion.identity:Quaternion.Euler(-8,0,0);
-            u.Plate.gameObject.SetActive(fitted);
+            u.Plate.gameObject.SetActive(fitted && !u.Cutaway);
             TurnMount(u,0);
             for(int r=0;r<3;r++) {
                 var screw=WiringBoard.Screw(u.Outlet,Roles[r]);
@@ -388,6 +396,8 @@ namespace CircuiTrain.Training
                 }
             }
             CableMesh.Build(u.Tail[r].sharedMesh,route,WireRadius,BendRadius,10);
+            u.TailRoute[r].Clear(); u.TailRoute[r].AddRange(route);
+            u.CopperRoute[r].Clear(); u.CopperRoute[r].AddRange(scratch);
             // Old copper shows dark from years of heat; fresh copper is bright.
             u.Copper[r].GetComponent<MeshRenderer>().sharedMaterial=end.Old ? oldCopper:copperMat;
             if(scratch.Count>=2) CableMesh.Build(u.Copper[r].sharedMesh,scratch,CopperRadius,.001f,8); else u.Copper[r].sharedMesh.Clear();
@@ -538,6 +548,53 @@ namespace CircuiTrain.Training
             return u.Anchor.up;
         }
         public Vector3 OutletOut(char outlet) { var u=Find(outlet); return u==null ? Vector3.back:u.Anchor.up; }
+        /// <summary>Along the wall toward the outlet's brass (line) side.</summary>
+        public Vector3 OutletRight(char outlet) { var u=Find(outlet); return u==null ? Vector3.right:u.Anchor.right; }
+
+        // ---------------------------------------------------------------- the current
+        /// <summary>
+        /// A graph wire as points from its node A to node B: a tail's run from the house panel through
+        /// the wall, up its cable into the box and along the tail; its landing round the screw; bare
+        /// copper from screw to screw.
+        /// </summary>
+        public bool CurrentRoute(CircuiTrain.Graph.CircuitEdge edge,List<Vector3> world)
+        {
+            world.Clear();
+            if(edge.Id.StartsWith("run-") && WiringBoard.TryPointOfNode(edge.NodeBId,out var tail)) {
+                var u=Find(WiringBoard.OutletOf(tail)); if(u==null) return false;
+                int r=(int)WiringBoard.RoleOf(tail)-1;
+                FromPanel(u,r,world);
+                foreach(var p in u.TailRoute[r]) world.Add(u.Anchor.TransformPoint(p));
+                foreach(var p in u.CopperRoute[r]) if(shown!=null && !shown.End(tail).Seated) world.Add(u.Anchor.TransformPoint(p));
+                return world.Count>=2;
+            }
+            if(edge.Id.StartsWith("landed-") && WiringBoard.TryPointOfNode(edge.NodeAId,out tail) && WiringBoard.TryPointOfNode(edge.NodeBId,out var screw)) {
+                var u=Find(WiringBoard.OutletOf(tail)); if(u==null) return false;
+                int r=(int)WiringBoard.RoleOf(tail)-1;
+                if(u.TailRoute[r].Count>0) world.Add(u.Anchor.TransformPoint(u.TailRoute[r][u.TailRoute[r].Count-1]));
+                foreach(var p in u.CopperRoute[r]) world.Add(u.Anchor.TransformPoint(p));
+                world.Add(ScrewPosition(screw));
+                return world.Count>=2;
+            }
+            if(edge.Id.StartsWith("bare-copper-") && WiringBoard.TryPointOfNode(edge.NodeAId,out var a) && WiringBoard.TryPointOfNode(edge.NodeBId,out var b)) {
+                world.Add(ScrewPosition(a)); world.Add(ScrewPosition(b));
+                return true;
+            }
+            return ApplianceRoute(edge,world);
+        }
+        /// <summary>A screw's head where it really is (a fitted outlet's <see cref="TerminalPosition"/> is its slot, for the probes).</summary>
+        public Vector3 ScrewPosition(BoardPoint screw) => WiringBoard.IsOutletScrew(screw) && Find(WiringBoard.OutletOf(screw))!=null ? ScrewWorldFrame(screw).position:TerminalPosition(screw);
+        /// <summary>From the house panel's breaker into the wall, down to above the box and into its cable (line, neutral and ground side by side).</summary>
+        void FromPanel(Unit u,int r,List<Vector3> world)
+        {
+            var side=u.Anchor.right*(r==0 ? .004f:r==1 ? -.004f:0);
+            var start=BreakerPosition+side;
+            var inWall=start-u.Anchor.up*.03f;
+            var cable=u.Anchor.TransformPoint(u.CableRoute[0])+side;
+            world.Add(start); world.Add(inWall);
+            world.Add(cable+Vector3.up*(inWall.y-cable.y));
+            foreach(var p in u.CableRoute) world.Add(u.Anchor.TransformPoint(p)+side);
+        }
 
         // ---------------------------------------------------------------- materials
         void CreateMaterials()

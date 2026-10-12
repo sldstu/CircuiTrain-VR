@@ -39,10 +39,83 @@ namespace CircuiTrain.Training
         // ---------------------------------------------------------------- zones and framing
         static BoardZone FrontZone(char outlet) => outlet=='B' ? BoardZone.OutletB:BoardZone.OutletA;
         static BoardZone SideZone(char outlet,BoardRole role) => role==BoardRole.Line ? outlet=='B' ? BoardZone.OutletBLine:BoardZone.OutletALine
+            : role==BoardRole.Ground ? GroundZone(outlet)
             : outlet=='B' ? BoardZone.OutletBNeutral:BoardZone.OutletANeutral;
+        static BoardZone GroundZone(char outlet) => outlet=='B' ? BoardZone.OutletBGround:BoardZone.OutletAGround;
+        static bool IsGround(BoardZone zone) => zone==BoardZone.OutletAGround || zone==BoardZone.OutletBGround;
         /// <summary>Set by the experience: Aling Kuryenta is speaking, so the camera turns to her; the guide's lines show the work wall.</summary>
         public bool HomeownerSpeaking { get; set; }
         bool MeterInHand => SelectedTool==(int)BoardTool.Meter || BlackProbe!=null || RedProbe!=null;
+
+        // ---------------------------------------------------------------- the guide's explanations: fan, hand, cutaway, labels
+        public bool ApplianceShown => houseFixture!=null && houseFixture.ApplianceShown;
+        public bool FanRunning => houseFixture!=null && houseFixture.FanRunning;
+        public void ShowAppliance(char outlet) { if(houseFixture!=null) houseFixture.ShowAppliance(outlet); }
+        public void HideAppliance() { if(houseFixture!=null) houseFixture.HideAppliance(); }
+        bool explainHeld; Vector3 explainPosition; Quaternion explainRotation; float explainField=32;
+        /// <summary>
+        /// Holds the camera on <paramref name="focus"/> seen from the outlet's <paramref name="side"/> (+1 the
+        /// brass side, -1 the silver side) and a little in front, for an explanation.
+        /// </summary>
+        public void FrameScrew(char outlet,Vector3 focus,float side)
+        {
+            if(houseFixture==null) return;
+            explainHeld=true; explainField=30;
+            explainPosition=focus+houseFixture.OutletRight(outlet)*(.13f*side)+houseFixture.OutletOut(outlet)*.17f+Vector3.up*.05f;
+            // Aimed a little below the screw, so it sits above the dialogue.
+            explainRotation=Quaternion.LookRotation((focus-explainPosition).normalized,Vector3.up)*Quaternion.Euler(7,0,0);
+        }
+        /// <summary>
+        /// Holds the camera on the plugged-in fan and its outlet together (and the hand's reach to the
+        /// fan's side), from in front and a little to the right, all of it above the dialogue.
+        /// </summary>
+        public void FrameAppliance()
+        {
+            if(houseFixture==null || !houseFixture.ApplianceShown) return;
+            char outlet=houseFixture.ApplianceOutlet;
+            var right=houseFixture.OutletRight(outlet); var wallOut=houseFixture.OutletOut(outlet);
+            var points=new List<Vector3>();
+            var b=houseFixture.ApplianceBounds;
+            for(int c=0;c<8;c++) points.Add(b.center+Vector3.Scale(b.extents*.85f,new Vector3((c&1)==0 ? -1:1,(c&2)==0 ? -1:1,(c&4)==0 ? -1:1)));
+            var socket=houseFixture.OutletCentre(outlet);
+            foreach(var corner in new[]{new Vector2(-.05f,-.07f),new Vector2(.05f,.07f)}) points.Add(socket+right*corner.x+Vector3.up*corner.y);
+            // Room on the fan's far side for a hand coming in.
+            points.Add(houseFixture.FanCasePoint-right*.26f);
+            explainField=36;
+            explainRotation=Quaternion.LookRotation(-(wallOut+right*.22f).normalized,Vector3.up)*Quaternion.Euler(12,0,0);
+            FitView(points,explainRotation,explainField,new Rect(.06f,.24f,.86f,.62f),out explainPosition);
+            explainHeld=true;
+        }
+        public void ClearFrame() { explainHeld=false; }
+        public void SetFanSwitch(bool on) { if(houseFixture!=null) houseFixture.SetFanSwitch(on); }
+        public void SetCutaway(char outlet,bool on) { if(houseFixture!=null) houseFixture.SetCutaway(outlet,on); }
+        /// <summary>A hand reaching in from the lower right of the picture toward <paramref name="target"/> (reach 0..1).</summary>
+        public void ShowHand(Vector3 target,float reach)
+        {
+            if(houseFixture==null) return;
+            // In from the side along the wall, at about the height of what it touches.
+            char outlet=houseFixture.ApplianceOutlet;
+            houseFixture.ShowHand(target,target-houseFixture.OutletRight(outlet)*.5f+houseFixture.OutletOut(outlet)*.16f+Vector3.up*.04f,reach);
+        }
+        public void HideHand() { if(houseFixture!=null) houseFixture.HideHand(); }
+        bool pointerExplain;
+        /// <summary>The guide's arrow and label on a part during an explanation (null hides it).</summary>
+        public void PointOut(Vector3? world,string label) { PointAt(world,PointerKind.Tool,label); pointerExplain=world!=null; }
+        /// <summary>Everything an explanation put out is put away.</summary>
+        void ResetExplanationProps()
+        {
+            if(pointerExplain) PointOut(null,"");
+            explainHeld=false;
+            if(houseFixture==null) return;
+            houseFixture.HideAppliance(); houseFixture.SetCutaway('A',false); houseFixture.SetCutaway('B',false);
+        }
+        /// <summary>The fan (and the hand) in the picture with its outlet.</summary>
+        void AddApplianceRoom(List<Vector3> points,char outlet)
+        {
+            if(houseFixture==null || !houseFixture.ApplianceShown || houseFixture.ApplianceOutlet!=outlet) return;
+            var b=houseFixture.ApplianceBounds;
+            points.Add(b.min); points.Add(b.max); points.Add(new Vector3(b.min.x,b.max.y,b.min.z)); points.Add(new Vector3(b.max.x,b.min.y,b.max.z));
+        }
 
         // ---------------------------------------------------------------- the meter close-up
         // In the house the meter is shown big on screen while it is in use: a live close-up of the
@@ -109,7 +182,7 @@ namespace CircuiTrain.Training
         /// <summary>Is the pointer over the meter close-up?</summary>
         bool OverMeterInset(Vector2 cursor) => MeterInsetVisible && RectTransformUtility.RectangleContainsScreenPoint(meterInset,cursor,null);
         void DisposeMeterInset() { if(meterTexture!=null) { meterTexture.Release(); Destroy(meterTexture); } }
-        static char ZoneOutlet(BoardZone zone) => zone==BoardZone.OutletB || zone==BoardZone.OutletBLine || zone==BoardZone.OutletBNeutral ? 'B':'A';
+        static char ZoneOutlet(BoardZone zone) => zone==BoardZone.OutletB || zone==BoardZone.OutletBLine || zone==BoardZone.OutletBNeutral || zone==BoardZone.OutletBGround ? 'B':'A';
         static bool IsSide(BoardZone zone) => zone==BoardZone.OutletALine || zone==BoardZone.OutletANeutral || zone==BoardZone.OutletBLine || zone==BoardZone.OutletBNeutral;
         static bool IsLineSide(BoardZone zone) => zone==BoardZone.OutletALine || zone==BoardZone.OutletBLine;
         bool Fitted(char outlet) => state!=null && state.Board.Fitted(outlet);
@@ -121,9 +194,9 @@ namespace CircuiTrain.Training
                 // A tail is worked from the side its own screw is on.
                 var end=state.Board.End(point);
                 var at=end.Seated ? end.Terminal:WiringBoard.HomeScrew(point);
-                return SideZone(outlet,WiringBoard.RoleOf(at)==BoardRole.Line ? BoardRole.Line:BoardRole.Neutral);
+                return SideZone(outlet,WiringBoard.RoleOf(at));
             }
-            return SideZone(outlet,WiringBoard.RoleOf(point)==BoardRole.Line ? BoardRole.Line:BoardRole.Neutral);
+            return SideZone(outlet,WiringBoard.RoleOf(point));
         }
         bool HousePointInZone(BoardPoint point)
         {
@@ -131,6 +204,8 @@ namespace CircuiTrain.Training
             if(Zone==BoardZone.Panel) return false;
             char outlet=WiringBoard.OutletOf(point);
             if(outlet!=ZoneOutlet(Zone)) return false;
+            // The green wire's view: every tail, and the green screw.
+            if(IsGround(Zone)) return !Fitted(outlet) && (WiringBoard.IsTail(point) || WiringBoard.RoleOf(point)==BoardRole.Ground);
             if(!IsSide(Zone)) return Fitted(outlet) && WiringBoard.IsOutletScrew(point);
             if(Fitted(outlet)) return false;
             // From either side every tail can be reached; screws only on their own side.
@@ -143,7 +218,7 @@ namespace CircuiTrain.Training
             yield return BoardZone.Panel;
             foreach(var outlet in state?.Board.Outlets ?? new[]{'A'}) {
                 if(Fitted(outlet)) yield return FrontZone(outlet);
-                else { yield return SideZone(outlet,BoardRole.Line); yield return SideZone(outlet,BoardRole.Neutral); }
+                else { yield return SideZone(outlet,BoardRole.Line); yield return SideZone(outlet,BoardRole.Neutral); yield return GroundZone(outlet); }
             }
         }
         Vector3 HouseZoneCentre(BoardZone zone)
@@ -152,6 +227,7 @@ namespace CircuiTrain.Training
             if(zone==BoardZone.Overview) return house.WorkWall.position+Vector3.up*.9f;
             char outlet=ZoneOutlet(zone);
             var centre=houseFixture.OutletCentre(outlet);
+            if(IsGround(zone)) return houseFixture.TerminalPosition(WiringBoard.Screw(outlet,BoardRole.Ground));
             if(!IsSide(zone)) return centre;
             var side=houseFixture.SideNormal(WiringBoard.Screw(outlet,IsLineSide(zone) ? BoardRole.Line:BoardRole.Neutral));
             return centre+side*.022f;
@@ -211,6 +287,18 @@ namespace CircuiTrain.Training
                 field=36; rotation=Quaternion.LookRotation(-wallOut)*Quaternion.Euler(10,0,0);
                 FitView(points,rotation,field,new Rect(.28f,.22f,.57f,.64f),out position); return;
             }
+            if(IsGround(zone)) {
+                // The green screw sits low on the face of a hanging outlet: seen from in front and a little
+                // below, looking slightly up, with the green wire coming up to it. Never from under the outlet.
+                var greenScrew=houseFixture.TerminalPosition(WiringBoard.Screw(outlet,BoardRole.Ground));
+                var greenTail=WiringBoard.Tail(outlet,BoardRole.Ground);
+                var along=houseFixture.OutletRight(outlet);
+                var ground=new List<Vector3>{greenScrew+Vector3.up*.035f,greenScrew-Vector3.up*.02f,greenScrew+along*.03f,greenScrew-along*.03f,houseFixture.TerminalPosition(greenTail)};
+                if(SelectedTool==(int)BoardTool.Stripper && state!=null && !state.Board.End(greenTail).Seated) ground.Add(houseFixture.WireEndPosition(greenTail)+houseFixture.WireDirection(greenTail)*.05f);
+                field=34; rotation=Quaternion.LookRotation(-houseFixture.OutletOut(outlet),Vector3.up)*Quaternion.Euler(-8,0,0);
+                FitView(ground,rotation,field,new Rect(.14f,.24f,.70f,.62f),out position);
+                return;
+            }
             if(!IsSide(zone)) {
                 // The outlet's face (and, while it hangs out, its tails), a little from above, all of it
                 // between the header and the dialogue.
@@ -219,6 +307,7 @@ namespace CircuiTrain.Training
                     front.Add(centre+house.WorkWall.right*corner.x+Vector3.up*corner.y);
                 if(!Fitted(outlet)) foreach(var role in new[]{BoardRole.Line,BoardRole.Neutral,BoardRole.Ground}) front.Add(houseFixture.TerminalPosition(WiringBoard.Tail(outlet,role)));
                 AddStripRoom(front,outlet);
+                AddApplianceRoom(front,outlet);
                 field=36; rotation=Quaternion.LookRotation(-wallOut)*Quaternion.Euler(16,0,0);
                 FitView(front,rotation,field,new Rect(.08f,.22f,.76f,.64f),out position); return;
             }

@@ -95,6 +95,7 @@ namespace CircuiTrain.Training
         {
             // Leaving the workshop never leaves the world frozen behind a pause menu.
             if(menuOpen) ClosePauseMenu(false);
+            PutRevvyAway();
             cinematic?.Stop(); circuitControls?.Disable(); foreach(var tool in tools.Concat(safetyTools)) if(tool!=null) tool.GetComponentInChildren<GhostDemo>()?.Stop();
         }
         void Frame(FocusTarget target)

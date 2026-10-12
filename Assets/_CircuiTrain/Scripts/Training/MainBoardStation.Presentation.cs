@@ -24,7 +24,8 @@ namespace CircuiTrain.Training
                 basePosition=view.transform.position; baseRotation=view.transform.rotation;
             }
             Vector3 position; Quaternion rotation; float field;
-            if(Inspecting!=null) CloseLook(Inspecting.Value,out position,out rotation,out field);
+            if(explainHeld) { position=explainPosition; rotation=explainRotation; field=explainField; }
+            else if(Inspecting!=null) CloseLook(Inspecting.Value,out position,out rotation,out field);
             else Desired(Zone,out position,out rotation,out field);
             // Moving between the workshop and the house is a cut, not a 14 m swoop.
             if(OnHouse!=framedHouse) { framedHouse=OnHouse; basePosition=position; baseRotation=rotation; view.fieldOfView=field; }

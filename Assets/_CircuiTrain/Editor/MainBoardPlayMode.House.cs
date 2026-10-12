@@ -122,6 +122,7 @@ namespace CircuiTrain.EditorTools
 
         static IEnumerator ExerciseHouse()
         {
+            bool groundViewChecked=false;
             var provider=UnityEngine.Object.FindAnyObjectByType<ProductionTrainingProvider>();
             Check(provider!=null && string.IsNullOrEmpty(provider.StartupError),"Main's durable training provider started");
             var session=provider.Training;
@@ -148,8 +149,37 @@ namespace CircuiTrain.EditorTools
             Check(room.DialogueSpeaker=="ALING KURYENTA" && !room.DialogueLine.Contains("breaker") && !room.DialogueLine.Contains("prove"),"Aling Kuryenta speaks first, as the homeowner, with no wiring advice");
             e=Shot("01-res-orientation"); while(e.MoveNext()) yield return null;
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            // The guide, not a character, shows what the job works with before it starts.
+            e=Seconds(1.8f); while(e.MoveNext()) yield return null;
+            Check(room.DialogueSpeaker.StartsWith("GUIDE") && station.ApplianceShown && station.FanRunning && station.CurrentState=="flow",
+                "Then the guide shows how an outlet works: a fan plugged in, running, the current drawn from the panel through it and back");
+            e=Shot("01c-res-how-it-works"); while(e.MoveNext()) yield return null;
+            foreach(var (label,shot) in new[]{("BRASS SCREW · LINE","01d-res-brass-line"),("SILVER SCREW · NEUTRAL","01e-res-silver-neutral"),("GREEN SCREW · GROUND","01f-res-green-ground")}) {
+                e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+                e=Seconds(1.6f); while(e.MoveNext()) yield return null;
+                Check(station.PointerText==label && station.CurrentState=="flow","The cut-away outlet, the arrow on its screw: "+label);
+                e=Shot(shot); while(e.MoveNext()) yield return null;
+                if(shot=="01d-res-brass-line") CaptureArt(room.ViewCamera,BoardAssessment.ResIntroMissionId);
+            }
+            Check(!station.CurrentCarries("cord-G") && !station.CurrentCarries("run-AGround") && station.CurrentTraced>=3,
+                "The green ground carries nothing while all is well; its way from the green screw to the fan's case is pointed out");
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Seconds(2.1f); while(e.MoveNext()) yield return null;
+            Check(station.CurrentState=="short" && station.CurrentCarries("cord-G") && station.CurrentCarries("run-AGround"),"A fault in the fan: the ground carries the current straight back");
+            e=Shot("01g-res-ground-at-work"); while(e.MoveNext()) yield return null;
+            e=Seconds(1.6f); while(e.MoveNext()) yield return null;
+            Check(station.CurrentState=="none","and the breaker trips: no current, no live case");
+            e=Seconds(.8f); while(e.MoveNext()) yield return null;
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Seconds(3.3f); while(e.MoveNext()) yield return null;
+            Check(station.CurrentState=="shock" && station.CurrentCarries("hand") && station.CurrentCarries("feet") && station.FanRunning,
+                "With the ground left off the fan still runs, nothing trips, and a hand on its case carries the current to the floor");
+            e=Shot("01h-res-no-ground-shock"); while(e.MoveNext()) yield return null;
+            e=Seconds(2.2f); while(e.MoveNext()) yield return null;
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             e=Seconds(1.0f); while(e.MoveNext()) yield return null;
-            Check(room.DialogueSpeaker=="GUIDE" && room.DialogueLine.Contains("prove it dead"),"Then the guide, not a character, sets the lesson");
+            Check(!station.ApplianceShown && station.CurrentState=="none","The fan and the drawing are put away when the job starts");
+            Check(room.DialogueSpeaker=="GUIDE" && room.DialogueLine.Contains("prove it dead"),"Then the guide sets the lesson");
             e=Shot("01b-res-guide"); while(e.MoveNext()) yield return null;
             e=Press(room,"Start"); while(e.MoveNext()) yield return null;
             Check(session.Stage==TrainingStage.BoardGuided && !session.OutletLesson.GroundShown,"Start: first make it safe");
@@ -314,6 +344,18 @@ namespace CircuiTrain.EditorTools
                     e=Shot("17-res-solo-wrong-screw"); while(e.MoveNext()) yield return null;
                     break;
                 }
+                if(!groundViewChecked && (step.Point==BoardPoint.AGround || step.Point==BoardPoint.AG) && !session.BoardState.Board.Fitted('A')) {
+                    groundViewChecked=true;
+                    station.SelectTool(-1); station.Focus(BoardZone.OutletAGround);
+                    e=Seconds(1.3f); while(e.MoveNext()) yield return null;
+                    var view=room.ViewCamera; var screw=station.HouseFixture.ScrewPosition(BoardPoint.AG); var on=view.WorldToViewportPoint(screw);
+                    float floorY=UnityEngine.Object.FindAnyObjectByType<ResidentialHouse>().WorkWall.position.y;
+                    Log("Ground view: screw at "+on.ToString("0.00")+" camera "+(view.transform.position.y-screw.y).ToString("0.000")+" m from the screw's height");
+                    Check(on.z>0 && on.x>.15f && on.x<.85f && on.y>.3f && on.y<.88f && view.transform.position.y<screw.y+.005f && view.transform.position.y>floorY+.05f && view.transform.forward.y>-.05f,
+                        "The green wire's own view: in front of the green screw, a little below it and looking up at it, never from under the outlet");
+                    e=Shot("17b-res-solo-ground-view"); while(e.MoveNext()) yield return null;
+                    CaptureArt(room.ViewCamera,BoardAssessment.ResSoloMissionId);
+                }
                 e=StationStep(station,step); while(e.MoveNext()) yield return null;
             }
             for(int i=0;i<120 && session.Stage==TrainingStage.Assessment;i++) {
@@ -339,6 +381,27 @@ namespace CircuiTrain.EditorTools
             Check(!station.MeterInsetVisible && station.SelectedTool<0 && room.ViewCamera.transform.position.y>UnityEngine.Object.FindAnyObjectByType<ResidentialHouse>().transform.position.y+1.2f,"Revvy's mission opens on Aling Kuryenta at standing height, no tool or meter left over");
             e=Shot("19-revvy-ready"); while(e.MoveNext()) yield return null;
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            // What his faults really do in a home, shown before the fight.
+            e=Seconds(1.8f); while(e.MoveNext()) yield return null;
+            Check(room.ExplanationHeading.Contains("REVERSED POLARITY") && station.FanRunning && station.CurrentCarries("cord-N") && station.PointerText=="LINE IN THE WIDE SLOT",
+                "Reversed polarity: the fan still runs, the line coming in through the wide slot");
+            e=Shot("19b-revvy-reversed-polarity"); while(e.MoveNext()) yield return null;
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Seconds(3.4f); while(e.MoveNext()) yield return null;
+            Check(station.CurrentState=="shock" && !station.FanRunning,"Switched off it is still live: a hand cleaning the motor carries the current");
+            e=Shot("19c-revvy-switched-off-shock"); while(e.MoveNext()) yield return null;
+            e=Seconds(1.8f); while(e.MoveNext()) yield return null;
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Seconds(1.6f); while(e.MoveNext()) yield return null;
+            Check(station.CurrentState=="live" && !station.FanRunning && station.PointerText=="LINE IN THE GROUND HOLE","Live ground: the fan will not start, its case live, nothing flowing, nothing tripping");
+            e=Shot("19d-revvy-live-ground"); while(e.MoveNext()) yield return null;
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Seconds(2.9f); while(e.MoveNext()) yield return null;
+            Check(station.CurrentState=="shock" && station.CurrentCarries("hand"),"The tingle: a hand on the live case carries the current to the floor");
+            e=Shot("19e-revvy-tingle"); while(e.MoveNext()) yield return null;
+            e=Seconds(1.9f); while(e.MoveNext()) yield return null;
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Seconds(.8f); while(e.MoveNext()) yield return null;
             Check(room.DialogueSpeaker=="GUIDE" && room.DialogueLine.Contains("Revvy"),"The guide names Revvy and sets the job");
             var reactions=new List<BossReaction>();
             room.RevvyPerformance.ReactionStarted+=reactions.Add;
@@ -353,6 +416,7 @@ namespace CircuiTrain.EditorTools
             Check(cinematic.Title=="REVVY","His name comes up as he lands");
             Check(room.RevvyPerformance.RiggedJointCount==20,"All 20 of his joints are animated");
             e=Shot("21-revvy-title"); while(e.MoveNext()) yield return null;
+            CaptureArt(room.ViewCamera,BoardAssessment.RevvyMissionId);
             e=Seconds(2.2f); while(e.MoveNext()) yield return null;
             e=Shot("22-revvy-laughs"); while(e.MoveNext()) yield return null;
             Check(reactions.Contains(BossReaction.Entrance) && reactions.Contains(BossReaction.Laugh),"He arrives with his entrance and laughs");
@@ -412,6 +476,14 @@ namespace CircuiTrain.EditorTools
             Check(room.ResultsCardVisible && room.ResultsHeadline=="REVVY DEFEATED","The result card says REVVY DEFEATED");
             Check(!room.RevvyInRoom,"He stays gone after his defeat");
             e=Shot("28-revvy-result"); while(e.MoveNext()) yield return null;
+            // Back to the missions: Revvy is put away, so nothing of him plays behind the menus.
+            room.BoardCinematic.ResetRevvy();
+            UnityEngine.Object.FindAnyObjectByType<ResidentialHouse>(FindObjectsInactive.Include).Boss.SetActive(true);
+            e=Press(room,"Back to missions"); while(e.MoveNext()) yield return null;
+            while(flow.IsTransitioning) yield return null;
+            e=Frames(3); while(e.MoveNext()) yield return null;
+            Check(flow.CurrentScreenId!=ScreenId.Training && !UnityEngine.Object.FindAnyObjectByType<ResidentialHouse>(FindObjectsInactive.Include).Boss.activeInHierarchy,
+                "Back to the missions: Revvy is put away, his voice and sparks with him");
             completed=true;
         }
     }

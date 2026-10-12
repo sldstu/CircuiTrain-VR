@@ -10,7 +10,9 @@ namespace CircuiTrain.Training
 {
     public enum BoardZone { Overview, Supply, Switch, Lamp, Panel,
         // Location 2: an outlet's face (fitted) and its two sides (hanging out of its box).
-        OutletA, OutletB, OutletALine, OutletANeutral, OutletBLine, OutletBNeutral }
+        OutletA, OutletB, OutletALine, OutletANeutral, OutletBLine, OutletBNeutral,
+        /// <summary>A hanging outlet's green screw and green wire, seen from in front and a little below.</summary>
+        OutletAGround, OutletBGround }
 
     /// <summary>
     /// Location 1's wiring board on Main's real bench. Every hands-on action becomes a recorded
@@ -133,7 +135,7 @@ namespace CircuiTrain.Training
             if(active!=Active) {
                 Active=active; root.gameObject.SetActive(active); practice.BoardOwnsTools=active;
                 if(active) { Zone=BoardZone.Overview; CancelGesture(); SelectTool(-1); ResetMeter(); PlaceToolsAtRest(); Sparks.ClearScorch(); lastEffectSequence=-1; effectOwner=""; HideBubble(); }
-                else { StopBasicsDemo(); controls.Disable(); practice.BoardRailVisible=false; guidance.Hide(); hoverGlow.Hide(); ReleaseCamera(); RestoreToolScale(); }
+                else { StopBasicsDemo(); controls.Disable(); practice.BoardRailVisible=false; guidance.Hide(); hoverGlow.Hide(); ReleaseCamera(); RestoreToolScale(); HideCurrent(); }
             }
             if(Active) {
                 // Location 2 works on the house's outlets; Location 1's board stays out of the way.
@@ -162,7 +164,7 @@ namespace CircuiTrain.Training
                 ResetMeter(); CancelGesture(); Inspecting=null;
             }
             state=next;
-            if(overrideBoard==null) Fixture.Apply(state.Board);
+            if(overrideBoard==null) { Fixture.Apply(state.Board); RefreshCurrent(); }
             if(sameRun && state.EffectSequence>lastEffectSequence) PlayEffect(state.LastEffect,state.LastEffectAt);
             lastEffectSequence=state.EffectSequence;
             UpdateMeterReading();
@@ -207,6 +209,7 @@ namespace CircuiTrain.Training
             UpdateOverlay();
             UpdateMeterInset();
             UpdatePointer();
+            UpdateCurrent();
         }
 
         // ---------------------------------------------------------------- cinematic hooks
@@ -214,12 +217,12 @@ namespace CircuiTrain.Training
         public void ShowOverride(WiringBoard board,float lamp)
         {
             overrideBoard=board; overrideLamp=lamp;
-            if(board!=null) Fixture.Apply(board);
+            if(board!=null) { Fixture.Apply(board); RefreshCurrent(); }
         }
         public void ClearOverride()
         {
             overrideBoard=null; overrideLamp=-1; Board.PreviewStrip(BoardPoint.OutL,-1);
-            if(state!=null) Fixture.Apply(state.Board,true);
+            if(state!=null) { Fixture.Apply(state.Board,true); RefreshCurrent(); }
         }
         public Vector3 ShortSitePosition(BoardPoint point)
         {
@@ -261,6 +264,7 @@ namespace CircuiTrain.Training
                 case BoardEffect.Beep: where=Meter.Display.position; PlayBeep(); break;
                 default: return;
             }
+            ShowOwnResult(effect);
             EffectPlayed?.Invoke(effect,where);
         }
         static BoardPoint? PointFromNode(string node)
@@ -441,7 +445,7 @@ namespace CircuiTrain.Training
             if(red!=null) { var at=Fixture.TerminalPosition(red.Value); var approach=Fixture.ProbeApproach(red.Value); Meter.PlaceProbe(true,at+approach*.003f,(view.transform.position-at).normalized+view.transform.right*.35f,approach); } else Meter.RestProbe(true);
             var reading=board.Measure(mode,black,red); MeterDisplay=mode==MeterMode.Off ? "":reading.Display; Meter.Show(MeterDisplay,reading.Beep);
         }
-        public void ResetPresentation() { ResetMeter(); SelectTool(-1); Zone=BoardZone.Overview; Inspecting=null; CancelGesture(); HideBubble(); }
+        public void ResetPresentation() { ResetMeter(); SelectTool(-1); Zone=BoardZone.Overview; Inspecting=null; CancelGesture(); HideBubble(); HideCurrent(); ResetExplanationProps(); }
         public void Focus(BoardZone zone) { Zone=zone; }
         public Vector3 ZonePoint(BoardZone zone) => ZoneCentre(zone);
 

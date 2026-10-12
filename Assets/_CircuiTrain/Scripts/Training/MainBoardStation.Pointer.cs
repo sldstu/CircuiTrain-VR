@@ -58,7 +58,7 @@ namespace CircuiTrain.Training
         void UpdatePointer()
         {
             if(pointerRoot==null) { if(overlayRoot==null) return; BuildPointer(); }
-            bool show=pointerWorld!=null && Active && Guided && !CinematicOwned && !session.Paused && gesture==Gesture.None;
+            bool show=pointerWorld!=null && Active && (Guided || pointerExplain) && !CinematicOwned && !session.Paused && gesture==Gesture.None;
             Vector3 screen=Vector3.zero;
             if(show) { screen=view.WorldToScreenPoint(pointerWorld.Value); show=screen.z>0 && screen.x>0 && screen.x<Screen.width && screen.y>0 && screen.y<Screen.height; }
             if(pointerRoot.gameObject.activeSelf!=show) pointerRoot.gameObject.SetActive(show);

@@ -35,6 +35,9 @@ namespace CircuiTrain.Training
         readonly MeshFilter[] runs=new MeshFilter[3];
         readonly Vector3[] endGrab=new Vector3[6];
         readonly List<Vector3> scratch=new List<Vector3>();
+        // The routes the cables were last built along (board space), for showing the current on them.
+        readonly List<Vector3>[] runRoutes={new List<Vector3>(),new List<Vector3>(),new List<Vector3>()};
+        readonly List<Vector3> conduitRoute=new List<Vector3>();
         Transform breakerHandle, switchRocker;
         Light bulbLight, pilotLight;
         Renderer plywoodRenderer;
@@ -281,6 +284,61 @@ namespace CircuiTrain.Training
             AppendApproach(state,b,lane,tail,true);
             route.AddRange(tail);
             BuildTube(runs[(int)wire].sharedMesh,route,WireRadius,BendRadius,10);
+            runRoutes[(int)wire].Clear(); runRoutes[(int)wire].AddRange(route);
+        }
+
+        // ---------------------------------------------------------------- the current
+        /// <summary>
+        /// A graph wire as points from its node A to node B: the runs along their own cables, the
+        /// supply from the breaker down the conduit, the switch across its contacts, the lamp up through
+        /// its filament, and bare copper from screw to screw.
+        /// </summary>
+        public bool CurrentRoute(CircuiTrain.Graph.CircuitEdge edge,List<Vector3> world)
+        {
+            world.Clear();
+            switch(edge.Id) {
+                case "wire-Red": return RunRoute(BoardWire.Red,BoardPoint.OutL,BoardPoint.SwIn,world);
+                case "wire-Yellow": return RunRoute(BoardWire.Yellow,BoardPoint.SwOut,BoardPoint.LampL,world);
+                case "wire-White": return RunRoute(BoardWire.White,BoardPoint.LampN,BoardPoint.OutN,world);
+                case "switch-contacts": {
+                    var up=transform.up*.014f;
+                    world.Add(TerminalPosition(BoardPoint.SwIn)); world.Add(TerminalPosition(BoardPoint.SwIn)+up);
+                    world.Add(TerminalPosition(BoardPoint.SwOut)+up); world.Add(TerminalPosition(BoardPoint.SwOut));
+                    return true;
+                }
+                case "lamp-centre":
+                    world.Add(TerminalPosition(BoardPoint.LampL)); world.Add(LampHolder.TransformPoint(new Vector3(-.006f,.035f,-.01f)));
+                    world.Add(LampHolder.TransformPoint(new Vector3(-.004f,.07f,0))); world.Add(LampTarget.position);
+                    return true;
+                case "lamp-shell":
+                    world.Add(LampTarget.position); world.Add(LampHolder.TransformPoint(new Vector3(.004f,.07f,0)));
+                    world.Add(LampHolder.TransformPoint(new Vector3(.006f,.035f,-.01f))); world.Add(TerminalPosition(BoardPoint.LampN));
+                    return true;
+                case "cb-out": return SupplyRoute(BoardPoint.OutL,.0032f,world);
+                case "cb-neutral": return SupplyRoute(BoardPoint.OutN,-.0032f,world);
+            }
+            if(edge.Id.StartsWith("bare-copper-") && WiringBoard.TryPointOfNode(edge.NodeAId,out var a) && WiringBoard.TryPointOfNode(edge.NodeBId,out var b)) {
+                world.Add(TerminalPosition(a)); world.Add(Vector3.Lerp(TerminalPosition(a),TerminalPosition(b),.5f)+transform.up*.002f); world.Add(TerminalPosition(b));
+                return true;
+            }
+            return false;
+        }
+        bool RunRoute(BoardWire wire,BoardPoint a,BoardPoint b,List<Vector3> world)
+        {
+            var route=runRoutes[(int)wire]; if(route.Count<2) return false;
+            world.Add(TerminalPosition(a));
+            foreach(var p in route) world.Add(transform.TransformPoint(p));
+            world.Add(TerminalPosition(b));
+            return true;
+        }
+        /// <summary>From the breaker down the conduit to the output block, line and neutral side by side.</summary>
+        bool SupplyRoute(BoardPoint terminal,float side,List<Vector3> world)
+        {
+            if(conduitRoute.Count<2) return false;
+            world.Add(BreakerTarget.position);
+            foreach(var p in conduitRoute) world.Add(transform.TransformPoint(p+new Vector3(side,0,0)));
+            world.Add(TerminalPosition(terminal));
+            return true;
         }
 
         void AppendApproach(WiringBoard state,BoardPoint point,float lane,List<Vector3> route,bool reverse)
@@ -455,6 +513,7 @@ namespace CircuiTrain.Training
             var route=new List<Vector3>{bottom,new Vector3(-.33f,-BoardThickness+.0085f,panelZ),new Vector3(-.33f,-BoardThickness+.0085f,BoardDepth*.5f+.02f),
                 new Vector3(-.336f,.009f,BoardDepth*.5f-.02f),new Vector3(-.34f,.009f,.215f)};
             CableMesh.Build(conduit.sharedMesh,route,.0085f,.03f,12);
+            conduitRoute.Clear(); conduitRoute.AddRange(route);
             Cylinder(SupplyPanel,"Conduit connector",new Vector3(0,-.153f,0),.011f,.012f,steel);
         }
 

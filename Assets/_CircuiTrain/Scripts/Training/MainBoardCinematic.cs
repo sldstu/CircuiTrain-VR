@@ -52,7 +52,7 @@ namespace CircuiTrain.Training
         public string Caption => caption!=null ? caption.text:"";
         public string Title => title!=null ? title.text:"";
         public float Length => Current switch {
-            Kind.ShortDemo => 21, Kind.Entrance => 8.5f, Kind.Victory => 11.6f, Kind.GameOver => 6,
+            Kind.ShortDemo => 27.5f, Kind.Entrance => 8.5f, Kind.Victory => 11.6f, Kind.GameOver => 6,
             Kind.RevvyEntrance => 9.6f, Kind.RevvyVictory => 11.6f, Kind.RevvyGameOver => 6, _ => 0 };
         /// <summary>Every cinematic can be skipped once the mission has been played before; the experience decides.</summary>
         public bool Skippable => Active && SkipAllowed;
@@ -195,7 +195,7 @@ namespace CircuiTrain.Training
         void Finish(bool callback)
         {
             var kind=Current; var done=finished; finished=null; Current=Kind.None;
-            station.ClearOverride(); station.Sparks.SetTimeScale(1); station.CinematicOwned=false; station.ResumeCamera();
+            station.ClearOverride(); station.Sparks.SetTimeScale(1); station.HideCurrent(); station.CinematicOwned=false; station.ResumeCamera();
             bossEffects?.SetTimeScale(1);
             // A skipped defeat still ends with her gone.
             if(kind==Kind.Victory && callback) Vanish();
@@ -247,40 +247,60 @@ namespace CircuiTrain.Training
             var board=station.Board;
             var holder=(board.TerminalPosition(BoardPoint.LampL)+board.TerminalPosition(BoardPoint.LampN))*.5f;
             var bridge=station.ShortSitePosition(BoardPoint.LampL);
-            if(Beat(0,0)) { station.ShowOverride(WiringBoard.Completed().Power(BreakerState.On,true),1); Say("OHMAR: Watch what one careless strip does."); }
-            if(Beat(1,4.2f)) { station.ShowOverride(WiringBoard.Completed().Power(BreakerState.Off,true),0); station.PlayClack(); Say("He switches the breaker off and redoes the lamp holder's L wire."); }
-            if(Beat(2,6.0f)) station.ShowOverride(WiringBoard.Completed().Termination(BoardPoint.LampL,StripLength.Good,WireWrap.Clockwise,true,false).Power(BreakerState.Off,true),0);
-            if(Beat(3,6.8f)) station.ShowOverride(WiringBoard.Completed().Termination(BoardPoint.LampL,StripLength.Good,WireWrap.None,false,false).Power(BreakerState.Off,true),0);
-            if(Beat(4,7.5f)) Say("He strips far too much insulation off...");
-            if(elapsed>=7.5f && elapsed<9.2f) board.PreviewStrip(BoardPoint.LampL,Mathf.Lerp(.45f,1f,Mathf.SmoothStep(0,1,(elapsed-7.5f)/1.5f)));
-            if(Beat(5,9.2f)) { board.PreviewStrip(BoardPoint.LampL,-1); station.ShowOverride(WiringBoard.Completed().Termination(BoardPoint.LampL,StripLength.Long,WireWrap.None,false,false).Power(BreakerState.Off,true),0); }
-            if(Beat(6,9.7f)) { station.ShowOverride(WiringBoard.Completed().Termination(BoardPoint.LampL,StripLength.Long,WireWrap.Clockwise,true,false).Power(BreakerState.Off,true),0); Say("...and the extra bare copper now touches the N screw."); }
-            if(elapsed>=9.9f && elapsed<10.9f) board.SetScrew(BoardPoint.LampL,Mathf.Lerp(0,360,(elapsed-9.9f)),1-(elapsed-9.9f));
-            if(Beat(7,10.9f)) station.ShowOverride(WiringBoard.Completed().Termination(BoardPoint.LampL,StripLength.Long,WireWrap.Clockwise,true,true).Power(BreakerState.Off,true),0);
-            if(Beat(8,11.6f)) Say("He skips the test and switches on...");
-            if(Beat(9,12.3f)) {
-                station.ShowOverride(WiringBoard.Completed().Termination(BoardPoint.LampL,StripLength.Long,WireWrap.Clockwise,true,true).Power(BreakerState.On,true),0);
+            var right=WiringBoard.Completed().Power(BreakerState.On,true);
+            var careless=WiringBoard.Completed().Termination(BoardPoint.LampL,StripLength.Long,WireWrap.Clockwise,true,true);
+            if(Beat(0,0)) {
+                station.ShowOverride(right,1); station.ShowCurrent(right,null,0,false);
+                Say("OHMAR: First, the right way. The current goes out on red, through the switch and the lamp, and back on white.");
+            }
+            if(Beat(1,5.2f)) { station.HideCurrent(); station.ShowOverride(WiringBoard.Completed().Power(BreakerState.Off,true),0); station.PlayClack(); Say("Now watch what one careless strip does. He switches the breaker off and redoes the lamp holder's L wire."); }
+            if(Beat(2,7.0f)) station.ShowOverride(WiringBoard.Completed().Termination(BoardPoint.LampL,StripLength.Good,WireWrap.Clockwise,true,false).Power(BreakerState.Off,true),0);
+            if(Beat(3,7.8f)) station.ShowOverride(WiringBoard.Completed().Termination(BoardPoint.LampL,StripLength.Good,WireWrap.None,false,false).Power(BreakerState.Off,true),0);
+            if(Beat(4,8.5f)) Say("He strips far too much insulation off...");
+            if(elapsed>=8.5f && elapsed<10.2f) board.PreviewStrip(BoardPoint.LampL,Mathf.Lerp(.45f,1f,Mathf.SmoothStep(0,1,(elapsed-8.5f)/1.5f)));
+            if(Beat(5,10.2f)) { board.PreviewStrip(BoardPoint.LampL,-1); station.ShowOverride(WiringBoard.Completed().Termination(BoardPoint.LampL,StripLength.Long,WireWrap.None,false,false).Power(BreakerState.Off,true),0); }
+            if(Beat(6,10.7f)) { station.ShowOverride(WiringBoard.Completed().Termination(BoardPoint.LampL,StripLength.Long,WireWrap.Clockwise,true,false).Power(BreakerState.Off,true),0); Say("...and the extra bare copper now touches the N screw."); }
+            if(elapsed>=10.9f && elapsed<11.9f) board.SetScrew(BoardPoint.LampL,Mathf.Lerp(0,360,(elapsed-10.9f)),1-(elapsed-10.9f));
+            if(Beat(7,11.9f)) station.ShowOverride(careless.Copy().Power(BreakerState.Off,true),0);
+            if(Beat(8,12.6f)) Say("He skips the test and switches on...");
+            if(Beat(9,13.3f)) {
+                var on=careless.Copy().Power(BreakerState.On,true);
+                station.ShowOverride(on,0); station.ShowCurrent(on,null,0,false);
                 station.PlayClack();
             }
-            if(Beat(10,12.55f)) {
-                station.Sparks.SetTimeScale(.22f); station.Sparks.Burst(bridge,1.5f); station.Sparks.Scorch(bridge+Vector3.down*.003f,.024f);
+            if(Beat(10,13.55f)) {
+                station.Sparks.SetTimeScale(.22f); station.CurrentView.TimeScale=.22f;
+                station.Sparks.Burst(bridge,1.5f); station.Sparks.Scorch(bridge+Vector3.down*.003f,.024f);
                 station.PlayBang(); station.Shake(.5f,.006f); Flash(new Color(1,.92f,.75f),.85f);
-                Say("SHORT CIRCUIT! The current takes the copper shortcut instead of the lamp.");
+                Say("SHORT CIRCUIT! The current skips the lamp and rushes through the bare copper.");
             }
-            if(Beat(11,14.2f)) station.Sparks.SetTimeScale(1);
-            if(Beat(12,15.0f)) {
-                station.ShowOverride(WiringBoard.Completed().Termination(BoardPoint.LampL,StripLength.Long,WireWrap.Clockwise,true,true).Power(BreakerState.Tripped,true),0);
-                station.PlayClack(); Say("The breaker trips. That's its job: it saves the wire from overheating.");
+            if(Beat(11,15.2f)) { station.Sparks.SetTimeScale(1); station.CurrentView.TimeScale=1; }
+            if(Beat(12,16.0f)) {
+                station.HideCurrent(); station.ShowOverride(careless.Copy().Power(BreakerState.Tripped,true),0);
+                station.PlayClack(); Say("The breaker trips and the current stops. That's its job: it saves the wire from overheating.");
             }
-            if(Beat(13,17.6f)) Say("Never switch on before you test. Your turn: make it safe and fix it.");
-            // Camera: wide push, panel, macro orbit, switch-on, slow-motion macro, panel, wide.
-            if(elapsed<4.2f) Shot(board.transform.position+new Vector3(-.04f,.10f,.14f),-8+4*elapsed/4.2f,38,Mathf.Lerp(1.55f,1.25f,elapsed/4.2f),36,1.3f);
-            else if(elapsed<6.0f) Shot(board.SupplyPanel.position,6,10,.55f,34,.55f);
-            else if(elapsed<11.6f) Shot(holder+Vector3.up*.006f,Mathf.Lerp(-28,22,(elapsed-6)/5.6f),46,Mathf.Lerp(.26f,.21f,(elapsed-6)/5.6f),30,.21f);
-            else if(elapsed<12.5f) Shot(board.SupplyPanel.position,0,8,.48f,32,.48f);
-            else if(elapsed<15.0f) Shot(bridge,Mathf.Lerp(-10,10,(elapsed-12.5f)/2.5f),34,Mathf.Lerp(.17f,.14f,(elapsed-12.5f)/2.5f),28,.15f);
-            else if(elapsed<17.6f) Shot(board.SupplyPanel.position,-6,10,.50f,32,.50f);
-            else Shot(board.transform.position+new Vector3(-.04f,.10f,.14f),6,40,Mathf.Lerp(1.3f,1.45f,(elapsed-17.6f)/3.4f),36,1.35f);
+            if(Beat(13,18.6f)) {
+                // Look again, slowly: the same moment, with the current drawn.
+                station.ShowOverride(careless.Copy().Power(BreakerState.On,true),0); station.ShowCurrent(careless.Copy().Power(BreakerState.On,true),null,0,false);
+                station.CurrentView.TimeScale=.35f;
+                Say("Look again, slowly. The lamp is skipped, so nothing holds the current back: it rushes, heats the wire and sparks.");
+            }
+            if(Beat(14,22.0f)) {
+                station.CurrentView.TimeScale=1; station.ShowOverride(right,1); station.ShowCurrent(right,null,0,false);
+                Say("The right way, through the lamp: the lamp holds the current to a small, safe flow.");
+            }
+            if(Beat(15,24.6f)) { station.HideCurrent(); station.ShowOverride(careless.Copy().Power(BreakerState.Tripped,true),0); Say("Never switch on before you test. Your turn: make it safe and fix it."); }
+            // Camera: wide on the whole loop, panel, macro orbit, switch-on, slow-motion macro, panel,
+            // the short again from a little wider, the whole loop the right way, wide.
+            if(elapsed<5.2f) Shot(board.transform.position+new Vector3(-.04f,.10f,.14f),-8+4*elapsed/5.2f,40,Mathf.Lerp(1.6f,1.4f,elapsed/5.2f),36,1.4f);
+            else if(elapsed<7.0f) Shot(board.SupplyPanel.position,6,10,.55f,34,.55f);
+            else if(elapsed<12.6f) Shot(holder+Vector3.up*.006f,Mathf.Lerp(-28,22,(elapsed-7)/5.6f),46,Mathf.Lerp(.26f,.21f,(elapsed-7)/5.6f),30,.21f);
+            else if(elapsed<13.5f) Shot(board.SupplyPanel.position,0,8,.48f,32,.48f);
+            else if(elapsed<16.0f) Shot(bridge,Mathf.Lerp(-10,10,(elapsed-13.5f)/2.5f),34,Mathf.Lerp(.17f,.14f,(elapsed-13.5f)/2.5f),28,.15f);
+            else if(elapsed<18.6f) Shot(board.SupplyPanel.position,-6,10,.50f,32,.50f);
+            else if(elapsed<22.0f) Shot(Vector3.Lerp(board.TerminalPosition(BoardPoint.SwOut),holder,.6f),Mathf.Lerp(-14,8,(elapsed-18.6f)/3.4f),52,.42f,32,.42f);
+            else if(elapsed<24.6f) Shot(board.transform.position+new Vector3(-.04f,.10f,.14f),-4,46,1.45f,36,1.45f);
+            else Shot(board.transform.position+new Vector3(-.04f,.10f,.14f),6,40,Mathf.Lerp(1.3f,1.45f,(elapsed-24.6f)/2.9f),36,1.35f);
         }
 
         // ---------------------------------------------------------------- Madame Short

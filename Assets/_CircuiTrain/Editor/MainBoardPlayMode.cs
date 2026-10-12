@@ -480,8 +480,11 @@ namespace CircuiTrain.EditorTools
             button.onClick.Invoke(); yield return null;
         }
         static float floorGapMin, floorGapMax;
+        /// <summary>What the drawn current showed at each shot of the last cinematic ("none", "flow", "short"...).</summary>
+        static readonly System.Collections.Generic.List<string> cinematicCurrent=new System.Collections.Generic.List<string>();
         static IEnumerator WaitCinematic(MainWorkshopExperience room,string prefix,params float[] shots)
         {
+            cinematicCurrent.Clear();
             for(int i=0;i<200 && !room.BoardCinematic.Active;i++) yield return null;
             Check(room.BoardCinematic.Active,prefix+" cinematic started");
             int next=0;
@@ -495,7 +498,8 @@ namespace CircuiTrain.EditorTools
                 }
                 if(next<shots.Length && room.BoardCinematic.Elapsed>=shots[next]) {
                     var e=Shot(prefix+"-"+(next+1)); while(e.MoveNext()) yield return null;
-                    Log(prefix+" shot "+(next+1)+" at "+room.BoardCinematic.Elapsed.ToString("0.0")+"s: "+room.BoardCinematic.Caption+" | "+room.BoardCinematic.Title);
+                    cinematicCurrent.Add(room.BoardStation.CurrentState);
+                    Log(prefix+" shot "+(next+1)+" at "+room.BoardCinematic.Elapsed.ToString("0.0")+"s: "+room.BoardCinematic.Caption+" | "+room.BoardCinematic.Title+" | current: "+room.BoardStation.CurrentState);
                     next++;
                 }
                 yield return null;
@@ -644,9 +648,27 @@ namespace CircuiTrain.EditorTools
             Check(session.IsConnectMission && session.Stage==TrainingStage.Orientation,"Next mission opens First connection");
             e=Seconds(1.5f); while(e.MoveNext()) yield return null;
             Check(station.Active && station.Board.Built && station.Meter.Built,"The wiring board, panel and multimeter stand on Main's bench");
+            // How the circuit works, on a finished and powered board with its current shown.
+            Check(station.CurrentState=="flow" && room.DialogueLine.Contains("must come back on N"),"First connection opens on a finished circuit with its current shown: out on L, back on N");
             e=Shot("04-m2-board-intro"); while(e.MoveNext()) yield return null;
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Seconds(1.2f); while(e.MoveNext()) yield return null;
+            Check(station.CurrentState=="flow" && room.DialogueLine.StartsWith("RED is the LINE"),"Red is the line, shown carrying the current");
+            e=Shot("04b-m2-red-line"); while(e.MoveNext()) yield return null;
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Seconds(1.3f); while(e.MoveNext()) yield return null;
+            Check(station.CurrentState=="live" && station.LampLevel<.3f,"The switch off: the current stops and the lamp goes dark, the red wire still live");
+            e=Shot("04c-m2-switch-off"); while(e.MoveNext()) yield return null;
+            e=Seconds(2.2f); while(e.MoveNext()) yield return null;
+            Check(station.CurrentState=="flow","The switch on: the current flows again, on through the yellow switch leg");
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Seconds(1.2f); while(e.MoveNext()) yield return null;
+            Check(station.CurrentState=="flow" && room.DialogueLine.StartsWith("WHITE is the NEUTRAL"),"White is the neutral, the way back");
+            e=Shot("04d-m2-neutral"); while(e.MoveNext()) yield return null;
             e=Press(room,"Start"); while(e.MoveNext()) yield return null;
             Check(session.Stage==TrainingStage.BoardSymbolTeaching,"Ohmar starts with the four symbols");
+            e=Frames(3); while(e.MoveNext()) yield return null;
+            Check(station.CurrentState=="none","The finished circuit is put away: the real, half-wired board is back");
             e=Seconds(1.5f); while(e.MoveNext()) yield return null;
             e=Shot("05-m2-symbol-supply"); while(e.MoveNext()) yield return null;
             Check(!room.GuideSkipVisible,"The first time through, the symbols show no skip prompt");
@@ -726,7 +748,9 @@ namespace CircuiTrain.EditorTools
             Check(session.Stage==TrainingStage.BoardDemonstration,"The guided lamp works, then Ohmar's demonstration starts");
             Check(session.BoardLesson.Build.Mistakes.Count==0,"The guided build had no mistakes");
             e=ExpectUnskippable(room,"Ohmar's short-circuit demonstration"); while(e.MoveNext()) yield return null;
-            e=WaitCinematic(room,"12-m2-short-demo",2.5f,8.5f,10.6f,12.9f,15.8f,19f); while(e.MoveNext()) yield return null;
+            e=WaitCinematic(room,"12-m2-short-demo",2.5f,9.5f,11.6f,13.9f,16.8f,20f,23f,25.5f); while(e.MoveNext()) yield return null;
+            Check(cinematicCurrent.SequenceEqual(new[]{"flow","none","none","short","none","short","flow","none"}),
+                "The short demonstration shows the current: the right path, the shortcut through bare copper, stopped by the trip, again slowly, then the right path ("+string.Join(",",cinematicCurrent)+")");
             Check(session.Stage==TrainingStage.BoardGuidedFix,"After the short-circuit cinematic the learner fixes it");
             e=Seconds(1.4f); while(e.MoveNext()) yield return null;
             e=Shot("13-m2-fix-start"); while(e.MoveNext()) yield return null;

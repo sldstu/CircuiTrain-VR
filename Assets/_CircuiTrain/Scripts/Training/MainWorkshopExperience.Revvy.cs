@@ -69,6 +69,17 @@ namespace CircuiTrain.Training
                 revvyPerformance?.SetPresentation(BossReaction.Idle); revvyPortraitPerformance?.SetPresentation(BossReaction.Idle);
             }
         }
+        /// <summary>
+        /// The workshop is closing (back to the missions, the map or the menu): Revvy lives in the house,
+        /// outside it, so his body, voice and sparks are put away here, mid-fight or after a loss alike.
+        /// </summary>
+        void PutRevvyAway()
+        {
+            revvyPerformance?.SetPaused(true);
+            if(revvyEffects!=null) revvyEffects.Ambient=false;
+            if(revvyPortraitEffects!=null) revvyPortraitEffects.Ambient=false;
+            if(house!=null && house.Boss!=null && house.Boss.activeSelf) house.Boss.SetActive(false);
+        }
         /// <summary>His HUD: the health bar, the live portrait in the bar's frame, his ambient crackle.</summary>
         void ApplyRevvyHud(bool fight,bool paused)
         {

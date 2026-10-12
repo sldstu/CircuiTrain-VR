@@ -1,6 +1,16 @@
 # Development checkpoint
 
-Updated **2026-10-12**. Owner-approved scope is **five locations and sixteen parts**: Location 1 has four missions (Tool basics, First connection, Madame Short, Madame Short's revenge) on a TESDA-style 230 V wiring board; Locations 2-5 have three each (introduction, solo job, boss). Locations 1 and 2 are playable in desktop Main. EditMode **299/299** passed, the [board walkthrough](Validation/BoardPlayMode.txt) passed **177 checks** in Main, the [house walkthrough](Validation/HousePlayMode.txt) **86** and the [shell smoke](Validation/TrainingShellPlayMode.txt) **48**. See [First location status](First_Location_Status.md) and GDD Sections 9.1 and 9.2.
+Updated **2026-10-12**. Owner-approved scope is **five locations and sixteen parts**: Location 1 has four missions (Tool basics, First connection, Madame Short, Madame Short's revenge) on a TESDA-style 230 V wiring board; Locations 2-5 have three each (introduction, solo job, boss). Locations 1 and 2 are playable in desktop Main. EditMode **307/307** passed, the [board walkthrough](Validation/BoardPlayMode.txt) passed **177 checks** in Main, the [house walkthrough](Validation/HousePlayMode.txt) **104** and the [shell smoke](Validation/TrainingShellPlayMode.txt) **48**. See [First location status](First_Location_Status.md) and GDD Sections 9.1 and 9.2.
+
+## Latest: the current, shown (2026-10-12, evening)
+
+- `CurrentFlow` (Core) reads where the current goes from the scoring graph: the path with the fewest loads from line to neutral (a short has none), its direction on each wire, a second path through a person, and what is live with nothing flowing; it can add a plugged-in appliance with its own switch, metal case, an inside fault and a hand. Eight EditMode tests cover the lamp, the switch, the breaker, a short, a good outlet, Revvy's reversed polarity and live ground, and the ground turning a fault into a trip.
+- `CurrentFlowView` and `Resources/WorkshopPresentation/CurrentFlow.shader` draw it on the real wire routes of both fixtures as a teaching x-ray (gold flow, orange short, blue shock, red live, green traced route), readable near and far. The station shows it in explanations and demonstrations, and after the learner's own lit lamp or short.
+- Location 1: First connection opens with four beats on a finished, powered board (supply, red line, switch and yellow leg, white neutral); Ohmar's short demonstration shows the right path, the shortcut, the trip, the shortcut slowly and the right path again.
+- Location 2: the guide's explanations (`MainWorkshopExperience.Explain`) on the real outlet with a desk fan, a hand and a cut-away box: how an outlet works, each wire and screw, the ground's route, the ground at work and no ground; before Revvy, what reversed polarity and a live ground really do. The fan, hand and cutaway live in `HouseOutletFixture.Appliance`.
+- Walkthroughs check every beat's current: board 184, house 104.
+- Location 2's three mission cards have pictures (the house walkthrough renders them), so Location 2 is complete.
+- Fixes: Revvy is put away (body, voice, sparks) when the workshop closes, mid-fight or after a loss; green-wire work has its own view, in front and a little below the green screw.
 
 ## Latest: play-test feedback and the Supabase connection (2026-10-12)
 
@@ -19,7 +29,7 @@ Updated **2026-10-12**. Owner-approved scope is **five locations and sixteen par
 - The meter in the house: held out of the picture and shown as a live close-up (`MainBoardStation.House` meter close-up); probes go into the slots from the room; every outlet close-up is fitted above the dialogue (updated 2026-10-12, see above).
 - Revvy: `RevvyMotion` and `RevvyPerformance` pose his 20-bone rig every frame (spring bounce, hops left and right, a spin hop, laugh, hurt, angry, dizzy defeat; feet kept on the floor), `RevvyVoice` synthesizes his voice and noises, `RevvyNoodles` twirls coiled wires round his head and waist, copper antennae and wire whips with sparking tips, and `MadameShortEffects` gives him cyan arcs and sparks. `MainBoardCinematic.Revvy` plays his entrance (out of the second outlet in a flip), defeat and game over; his live portrait sits under his health bar.
 - Controls show the PS4 controller (✕ ○ □ △, L1/R1/R2, OPTIONS) everywhere, Location 1 included.
-- Remaining: Location 2 mission card pictures and map reveal, physical controller and phone testing, Locations 3-5.
+- Remaining: physical controller and phone testing, the live Supabase sign-in test, Locations 3-5.
 
 ## Latest: real-game presentation (2026-10-09, evening)
 

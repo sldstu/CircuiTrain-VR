@@ -1,4 +1,4 @@
-Started 2026-10-12T11:12:59.0936548Z
+Started 2026-10-12T13:56:31.1412104Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Location 2 is locked for a new learner
@@ -11,7 +11,17 @@ PASS The introduction opens in the house, on its trainer board
 PASS The camera is in Aling Kuryenta's house
 PASS The header names the mission: LOCATION 2 · MISSION 1 · OUTLET BASICS
 PASS Aling Kuryenta speaks first, as the homeowner, with no wiring advice
-PASS Then the guide, not a character, sets the lesson
+PASS Then the guide shows how an outlet works: a fan plugged in, running, the current drawn from the panel through it and back
+PASS The cut-away outlet, the arrow on its screw: BRASS SCREW · LINE
+LOG Mission card picture rendered for RES-INTRO-01
+PASS The cut-away outlet, the arrow on its screw: SILVER SCREW · NEUTRAL
+PASS The cut-away outlet, the arrow on its screw: GREEN SCREW · GROUND
+PASS The green ground carries nothing while all is well; its way from the green screw to the fan's case is pointed out
+PASS A fault in the fan: the ground carries the current straight back
+PASS and the breaker trips: no current, no live case
+PASS With the ground left off the fan still runs, nothing trips, and a hand on its case carries the current to the floor
+PASS The fan and the drawing are put away when the job starts
+PASS Then the guide sets the lesson
 PASS Start: first make it safe
 LOG Guide: House breaker OFF first. Never work on a live outlet.
 PASS Clicking the house breaker switches the sala outlets OFF
@@ -38,7 +48,7 @@ PASS The old red wire is off, its copper to be stripped fresh
 PASS Dragging the stripper strips the red line wire
 LOG Confirmation: ✓ Stripped 2.2 cm
 PASS Clicking the red wire with the pliers picks it up
-LOG Hook start: AL at (870.44, 715.11) hovered AL zone OutletALine
+LOG Hook start: AL at (870.58, 715.14) hovered AL zone OutletALine
 LOG Gesture repeated: Circling the brass screw hooks the red wire onto it
 PASS Circling the brass screw hooks the red wire onto it
 PASS Hooked clockwise
@@ -70,6 +80,9 @@ PASS The job overview shows the outlet and the panel's breaker clear of the HUD
 PASS Not in use, the meter is put away, not left lying on the floor
 LOG ProveDead:AN-AL reads 0.0 (AcVolts)
 PASS Circling the top plate screw counter-clockwise takes outlet A out
+LOG Ground view: screw at (0.49, 0.54, 0.30) camera -0.050 m from the screw's height
+PASS The green wire's own view: in front of the green screw, a little below it and looking up at it, never from under the outlet
+LOG Mission card picture rendered for RES-SOLO-01
 PASS The white wire lands on the brass screw: the board accepts any screw
 LOG TestCircuit:AN-AL reads OL (Ohms)
 PASS Circling the top screw clockwise fits outlet A in its box
@@ -83,11 +96,16 @@ PASS Next mission: Revvy
 PASS Revvy is hidden until his entrance
 PASS Aling Kuryenta tells what she noticed, in her own words
 PASS Revvy's mission opens on Aling Kuryenta at standing height, no tool or meter left over
+PASS Reversed polarity: the fan still runs, the line coming in through the wide slot
+PASS Switched off it is still live: a hand cleaning the motor carries the current
+PASS Live ground: the fan will not start, its case live, nothing flowing, nothing tripping
+PASS The tingle: a hand on the live case carries the current to the floor
 PASS The guide names Revvy and sets the job
 PASS Start plays Revvy's entrance before the fight
 PASS He bursts out of the second outlet with his wires flying
 PASS His name comes up as he lands
 PASS All 20 of his joints are animated
+LOG Mission card picture rendered for RES-BOSS-01
 PASS He arrives with his entrance and laughs
 PASS His voice plays
 PASS After his entrance the fight starts with Revvy in the sala
@@ -119,4 +137,5 @@ PASS He vanishes: REVVY DEFEATED
 LOG Revvy result: card=True headline=REVVY DEFEATED inRoom=False gone=True stage=Result
 PASS The result card says REVVY DEFEATED
 PASS He stays gone after his defeat
-PASSED 2026-10-12T11:15:13.2482271Z
+PASS Back to the missions: Revvy is put away, his voice and sparks with him
+PASSED 2026-10-12T13:59:14.9982844Z

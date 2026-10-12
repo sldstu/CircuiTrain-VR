@@ -60,6 +60,19 @@ namespace CircuiTrain.Training
         int meterWhy;
         float meterWhyAt;
         bool meterWhyLocked;
+        /// <summary>
+        /// First connection opens on a finished, powered lamp circuit with its current shown: where the
+        /// power comes from, what the red line, the switch and its yellow leg, and the white neutral do.
+        /// </summary>
+        static readonly string[] CircuitWhyLines={
+            "This is a 230 V trainer board, like the ones at TESDA. First, a finished lamp circuit, working. The power comes from the panel's breaker: the current goes out on L and must come back on N.",
+            "RED is the LINE. It brings the power from the supply's L terminal to the switch. While the breaker is on it is always live: never touch it.",
+            "The SWITCH opens and closes the line. Off: the current stops at the switch and the lamp goes dark, but the red wire before it stays live. On: it flows again, and YELLOW, the switch leg, carries it on to the lamp.",
+            "WHITE is the NEUTRAL: the way back to the supply's N terminal. The lamp lights only because the current can get back. Now learn the parts' symbols, then we wire it together."
+        };
+        int circuitWhy;
+        float circuitWhyAt;
+        bool circuitWhyLocked, circuitShown, circuitSwitchOn;
         // Confirmations and warnings appear beside the work itself; this line keeps the controls.
         string BoardHint => boardStation.ControlsHint;
 
@@ -180,6 +193,8 @@ namespace CircuiTrain.Training
                 if(session.Stage==TrainingStage.BasicsPractice && line.text!=boardStation.GuideLine) dirty=true;
                 if(feedback.text!=BoardHint && string.IsNullOrEmpty(error)) dirty=true;
             }
+            if(session.IsConnectMission) PresentCircuitWhy();
+            else if(circuitShown) EndCircuitWhy();
             if(session.IsConnectMission) {
                 int index=Mathf.Clamp(session.BoardSymbolIndex,0,3);
                 bool show=session.Stage==TrainingStage.BoardSymbolTeaching, pick=session.Stage==TrainingStage.BoardSymbolPractice;
@@ -258,10 +273,17 @@ namespace CircuiTrain.Training
             if(session.IsConnectMission) {
                 int index=Mathf.Clamp(session.BoardSymbolIndex,0,3);
                 switch(stage) {
-                    case TrainingStage.Orientation:
-                        speaker.text="MANONG OHMAR";
-                        Say("This is a 230 V trainer board, like the ones at TESDA. Learn its parts, then we wire the lamp together.");
-                        Button("Start",session.OrientationCompleted).interactable=stageElapsed>=1f; return true;
+                    case TrainingStage.Orientation: {
+                        speaker.text="MANONG OHMAR · HOW THE CIRCUIT WORKS · "+(circuitWhy+1)+" OF "+CircuitWhyLines.Length;
+                        Say(CircuitWhyLines[circuitWhy]);
+                        bool last=circuitWhy==CircuitWhyLines.Length-1;
+                        var next=Button(last ? "Start":"Next",()=> {
+                            if(last) Command(session.OrientationCompleted);
+                            else { circuitWhy++; circuitWhyAt=Time.unscaledTime; dirty=true; }
+                        });
+                        next.interactable=Time.unscaledTime-circuitWhyAt>=1f && stageElapsed>=1f; circuitWhyLocked=!next.interactable;
+                        return true;
+                    }
                     case TrainingStage.BoardSymbolTeaching:
                         speaker.text="MANONG OHMAR · SYMBOL "+(index+1)+" OF 4"; Say(BoardSymbolLines[index]); return true;
                     case TrainingStage.BoardSymbolPractice:
@@ -292,6 +314,30 @@ namespace CircuiTrain.Training
                 }
             }
             return false;
+        }
+
+        /// <summary>The finished circuit, powered, its current shown and each part lit in turn; the switch cycles off and on on its beat.</summary>
+        void PresentCircuitWhy()
+        {
+            if(session.Stage!=TrainingStage.Orientation) { if(circuitShown) EndCircuitWhy(); return; }
+            if(circuitWhyLocked && Time.unscaledTime-circuitWhyAt>=1f && stageElapsed>=1f) dirty=true;
+            // On the switch's beat: off first (current stops, red stays live), then on, again and again.
+            bool switchOn=circuitWhy!=2 || (Time.unscaledTime-circuitWhyAt)%5f>=2.5f;
+            if(!circuitShown || switchOn!=circuitSwitchOn) {
+                // The whole board in view, nothing left in hand from the mission before.
+                if(!circuitShown) boardStation.ResetPresentation();
+                circuitShown=true; circuitSwitchOn=switchOn;
+                var board=WiringBoard.Completed().Power(BreakerState.On,switchOn);
+                boardStation.ShowOverride(board,switchOn ? 1:0); boardStation.ShowCurrent(board,null,0,true);
+                if(circuitWhy==2) WorkshopSoundPlayer.Play(WorkshopCue.Select);
+            }
+            var b=boardStation.Board;
+            boardStation.Highlight(circuitWhy==0 ? b.SupplyPanel:circuitWhy==1 ? b.RunTarget(BoardWire.Red):circuitWhy==2 ? b.SwitchBody:b.RunTarget(BoardWire.White));
+        }
+        void EndCircuitWhy()
+        {
+            circuitShown=false; circuitWhy=0; circuitWhyAt=0;
+            boardStation.Highlight(null); boardStation.HideCurrent(); boardStation.ClearOverride();
         }
 
         void StartBoardBoss()

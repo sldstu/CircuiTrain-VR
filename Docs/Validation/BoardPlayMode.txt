@@ -1,4 +1,4 @@
-Started 2026-10-12T10:37:02.3560849Z
+Started 2026-10-12T13:34:33.1475180Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Main runs the wiring-board campaign
@@ -63,7 +63,13 @@ PASS B closes the menu and the world runs again
 PASS Leaving the replay returns to the finished lesson; nothing was recorded
 PASS Next mission opens First connection
 PASS The wiring board, panel and multimeter stand on Main's bench
+PASS First connection opens on a finished circuit with its current shown: out on L, back on N
+PASS Red is the line, shown carrying the current
+PASS The switch off: the current stops and the lamp goes dark, the red wire still live
+PASS The switch on: the current flows again, on through the yellow switch leg
+PASS White is the neutral, the way back
 PASS Ohmar starts with the four symbols
+PASS The finished circuit is put away: the real, half-wired board is back
 PASS The first time through, the symbols show no skip prompt
 PASS Symbol 1 demonstrated, then the learner finds it
 PASS A wrong part does not count
@@ -115,12 +121,15 @@ PASS The guided build had no mistakes
 PASS Ohmar's short-circuit demonstration plays
 PASS Ohmar's short-circuit demonstration cannot be skipped the first time
 PASS 12-m2-short-demo cinematic started
-LOG 12-m2-short-demo shot 1 at 2.6s: OHMAR: Watch what one careless strip does. | 
-LOG 12-m2-short-demo shot 2 at 8.6s: He strips far too much insulation off... | 
-LOG 12-m2-short-demo shot 3 at 10.7s: ...and the extra bare copper now touches the N screw. | 
-LOG 12-m2-short-demo shot 4 at 13.0s: SHORT CIRCUIT! The current takes the copper shortcut instead of the lamp. | 
-LOG 12-m2-short-demo shot 5 at 15.9s: The breaker trips. That's its job: it saves the wire from overheating. | 
-LOG 12-m2-short-demo shot 6 at 19.1s: Never switch on before you test. Your turn: make it safe and fix it. | 
+LOG 12-m2-short-demo shot 1 at 2.6s: OHMAR: First, the right way. The current goes out on red, through the switch and the lamp, and back on white. |  | current: flow
+LOG 12-m2-short-demo shot 2 at 9.6s: He strips far too much insulation off... |  | current: none
+LOG 12-m2-short-demo shot 3 at 11.7s: ...and the extra bare copper now touches the N screw. |  | current: none
+LOG 12-m2-short-demo shot 4 at 14.0s: SHORT CIRCUIT! The current skips the lamp and rushes through the bare copper. |  | current: short
+LOG 12-m2-short-demo shot 5 at 16.9s: The breaker trips and the current stops. That's its job: it saves the wire from overheating. |  | current: none
+LOG 12-m2-short-demo shot 6 at 20.1s: Look again, slowly. The lamp is skipped, so nothing holds the current back: it rushes, heats the wire and sparks. |  | current: short
+LOG 12-m2-short-demo shot 7 at 23.1s: The right way, through the lamp: the lamp holds the current to a small, safe flow. |  | current: flow
+LOG 12-m2-short-demo shot 8 at 25.6s: Never switch on before you test. Your turn: make it safe and fix it. |  | current: none
+PASS The short demonstration shows the current: the right path, the shortcut through bare copper, stopped by the trip, again slowly, then the right path (flow,none,none,short,none,short,flow,none)
 PASS After the short-circuit cinematic the learner fixes it
 LOG Ohmar: Breaker OFF first. Never work on a live board.
 LOG ProveDead reading 0.0 (AcVolts)
@@ -138,9 +147,9 @@ PASS Madame Short's mission waits for Start
 PASS Madame Short's entrance plays
 PASS Madame Short's entrance cannot be skipped the first time
 PASS 16-m3-entrance cinematic started
-LOG 16-m3-entrance shot 1 at 1.6s: She lives in bad connections. | MADAME SHORT
-LOG 16-m3-entrance shot 2 at 4.3s: She's been at the trainer board. | 
-LOG 16-m3-entrance shot 3 at 7.1s: No help this time. Make it safe. Fix it. Light the lamp. | 
+LOG 16-m3-entrance shot 1 at 1.6s: She lives in bad connections. | MADAME SHORT | current: none
+LOG 16-m3-entrance shot 2 at 4.3s: She's been at the trainer board. |  | current: none
+LOG 16-m3-entrance shot 3 at 7.1s: No help this time. Make it safe. Fix it. Light the lamp. |  | current: none
 PASS The entrance cinematic starts the boss fight
 PASS No guidance during the boss
 PASS Turning the dial past Ω on a live board is not a measurement
@@ -153,12 +162,12 @@ PASS Finishing with 60 HP passes with a score of 60
 PASS Madame Short's defeat plays
 PASS Madame Short's defeat cannot be skipped the first time
 PASS 19-m3-victory cinematic started
-LOG 19-m3-victory shot 1 at 1.5s: The lamp is on, and every connection is clean. | 
-LOG 19-m3-victory shot 2 at 3.0s:  | 
-LOG 19-m3-victory shot 3 at 5.0s:  | 
-LOG 19-m3-victory shot 4 at 6.5s:  | 
-LOG 19-m3-victory shot 5 at 8.9s:  | 
-LOG 19-m3-victory shot 6 at 10.7s:  | MADAME SHORT DEFEATED
+LOG 19-m3-victory shot 1 at 1.5s: The lamp is on, and every connection is clean. |  | current: flow
+LOG 19-m3-victory shot 2 at 3.0s:  |  | current: flow
+LOG 19-m3-victory shot 3 at 5.0s:  |  | current: none
+LOG 19-m3-victory shot 4 at 6.5s:  |  | current: none
+LOG 19-m3-victory shot 5 at 8.9s:  |  | current: none
+LOG 19-m3-victory shot 6 at 10.7s:  | MADAME SHORT DEFEATED | current: none
 PASS Madame Short falls, lies fizzing and vanishes in a last discharge
 LOG Her lowest point while lying: 0.000 to 0.000 m above the floor
 PASS She lies on the floor, neither floating nor sunk into it
@@ -186,14 +195,14 @@ PASS Next mission opens Madame Short's revenge
 PASS The revenge's first entrance plays
 PASS The revenge's first entrance cannot be skipped the first time
 PASS 22-m4-entrance cinematic started
-LOG 22-m4-entrance shot 1 at 1.6s: She lives in bad connections. | MADAME SHORT'S REVENGE
-LOG 22-m4-entrance shot 2 at 4.9s: This time she hid more than one fault. | 
+LOG 22-m4-entrance shot 1 at 1.6s: She lives in bad connections. | MADAME SHORT'S REVENGE | current: none
+LOG 22-m4-entrance shot 2 at 4.9s: This time she hid more than one fault. |  | current: none
 PASS First live touch: 60 HP left
 PASS Below 60 HP is Game Over and saved as failed
 LOG Mission card picture rendered for HUB-MADAME-02
 PASS 24-m4-game-over cinematic started
-LOG 24-m4-game-over shot 1 at 3.6s: Your HP fell below 60. Madame Short wins this round. | GAME OVER
-LOG 24-m4-game-over shot 2 at 4.7s: Your HP fell below 60. Madame Short wins this round. | GAME OVER
+LOG 24-m4-game-over shot 1 at 3.6s: Your HP fell below 60. Madame Short wins this round. | GAME OVER | current: none
+LOG 24-m4-game-over shot 2 at 4.7s: Your HP fell below 60. Madame Short wins this round. | GAME OVER | current: none
 PASS The result card shows the Game Over
 PASS Game Over keeps the next mission locked until a pass
 PASS The revenge's entrance shows a hold-to-skip prompt on a replay
@@ -202,8 +211,8 @@ LOG ProveDead reading 0.0 (AcVolts)
 LOG TestCircuit reading 176 (Ohms)
 PASS Retrying the revenge cleanly passes with 100
 PASS 26-m4-victory cinematic started
-LOG 26-m4-victory shot 1 at 3.1s:  | 
-LOG 26-m4-victory shot 2 at 7.1s:  | 
+LOG 26-m4-victory shot 1 at 3.1s:  |  | current: flow
+LOG 26-m4-victory shot 2 at 7.1s:  |  | current: none
 PASS HUB-BASICS-01 shows as completed
 PASS HUB-CONNECT-01 shows as completed
 PASS HUB-MADAME-01 shows as completed
@@ -216,5 +225,5 @@ PASS Location 1 shows as cleared and Location 2 as open
 PASS Four scored attempts saved: 60, 100, game over, 100
 LOG Scores: HUB-MADAME-01=60 Passed, HUB-MADAME-01=100 Passed, HUB-MADAME-02=20 Failed, HUB-MADAME-02=100 Passed
 PASS Instructor import replays and accepts every board attempt and lesson
-LOG Retained internal learner: BOARD-SMOKE-20261012-103710
-PASSED 2026-10-12T10:40:43.9537227Z
+LOG Retained internal learner: BOARD-SMOKE-20261012-133441
+PASSED 2026-10-12T13:38:29.1815463Z

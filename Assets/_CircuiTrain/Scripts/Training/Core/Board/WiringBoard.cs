@@ -193,6 +193,12 @@ namespace CircuiTrain.Training
             BoardPoint.SwOut=>"SW-OUT", BoardPoint.LampL=>"LAMP-L", BoardPoint.LampN=>"LAMP-N",
             _ when IsTail(point) => "TAIL-"+OutletOf(point)+"-"+RoleOf(point).ToString().ToUpperInvariant(),
             _ => OutletOf(point)+"-"+RoleOf(point).ToString()[0] };
+        /// <summary>The terminal or wire end a graph node stands for.</summary>
+        public static bool TryPointOfNode(string node,out BoardPoint point)
+        {
+            foreach(BoardPoint p in Enum.GetValues(typeof(BoardPoint))) if(NodeId(p)==node) { point=p; return true; }
+            point=default; return false;
+        }
         public static string Name(BoardPoint point) => point switch {
             BoardPoint.OutL=>"supply L terminal", BoardPoint.OutN=>"supply N terminal", BoardPoint.SwIn=>"switch line terminal",
             BoardPoint.SwOut=>"switch load terminal", BoardPoint.LampL=>"lamp holder L terminal", BoardPoint.LampN=>"lamp holder N terminal",
