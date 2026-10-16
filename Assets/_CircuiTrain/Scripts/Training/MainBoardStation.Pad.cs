@@ -12,7 +12,7 @@ namespace CircuiTrain.Training
     /// </summary>
     public sealed partial class MainBoardStation
     {
-        enum PadKind { None, Point, Breaker, Switch, Zone, Device }
+        enum PadKind { None, Point, Breaker, Switch, Zone, Device, Lock, Lockout, MachineBreaker }
         struct PadCandidate { public PadKind Kind; public BoardPoint Point; public BoardZone Zone; public Vector2 Screen; public char Outlet; }
         InputAction padMove, padUse, padBack, padTool, padToolBack, padDial;
         readonly List<PadCandidate> padCandidates=new List<PadCandidate>();
@@ -47,7 +47,10 @@ namespace CircuiTrain.Training
         Vector2 PadScreen {
             get {
                 Vector3 world=padKind==PadKind.Point ? PadWorld(padPoint):padKind==PadKind.Breaker ? Fixture.BreakerPosition
-                    : padKind==PadKind.Switch ? Board.SwitchPosition:padKind==PadKind.Zone ? ZoneCentre(padZone)
+                    : padKind==PadKind.Switch ? (OnFactory ? houseFixture.SwitchPosition:Board.SwitchPosition):padKind==PadKind.Zone ? ZoneCentre(padZone)
+                    : padKind==PadKind.Lock && houseFixture!=null && houseFixture.LockTarget!=null ? houseFixture.LockTarget.position
+                    : padKind==PadKind.Lockout && houseFixture!=null ? houseFixture.LockoutStationPosition
+                    : padKind==PadKind.MachineBreaker && houseFixture!=null ? houseFixture.MachineBreakerPosition
                     : padKind==PadKind.Device && houseFixture!=null ? houseFixture.OutletCentre(padOutlet):Vector3.zero;
                 return padKind==PadKind.None ? new Vector2(Screen.width*.5f,Screen.height*.5f):(Vector2)view.WorldToScreenPoint(world);
             }
@@ -55,7 +58,7 @@ namespace CircuiTrain.Training
         /// <summary>The mouse pointer, or the controller highlight while the controller is in use.</summary>
         Vector2 PointerScreen => padMode ? PadScreen:pointer.ReadValue<Vector2>();
         /// <summary>A loose end is gripped along its insulation for stripping; everything else at its screw.</summary>
-        Vector3 PadWorld(BoardPoint point) => WiringBoard.IsTail(point) ? Fixture.WireEndPosition(point)
+        Vector3 PadWorld(BoardPoint point) => WiringBoard.Lands(point) ? Fixture.WireEndPosition(point)
             : state!=null && SelectedTool==(int)BoardTool.Stripper && !WiringBoard.IsOutletScrew(point) && !state.Board.End(point).Seated
             ? Fixture.WireEndPosition(point):Fixture.TerminalPosition(point);
 
@@ -81,7 +84,7 @@ namespace CircuiTrain.Training
             for(int k=0;k<4;k++) if(toolKeys[k].WasPressedThisFrame()) { SelectTool(SelectedTool==k ? -1:k); return; }
             if(padTool.WasPressedThisFrame()) { SelectTool((SelectedTool+1)%4); return; }
             if(padToolBack.WasPressedThisFrame()) { SelectTool(SelectedTool<=0 ? 3:SelectedTool-1); return; }
-            if(padDial.WasPressedThisFrame() && SelectedTool==(int)BoardTool.Meter) SetMeterMode((MeterMode)(((int)MeterMode+1)%3));
+            if(padDial.WasPressedThisFrame() && SelectedTool==(int)BoardTool.Meter) SetMeterMode(NextDial(1));
             if(padBack.WasPressedThisFrame()) {
                 padGesture=false;
                 if(gesture!=Gesture.None) CancelGesture();
@@ -113,7 +116,10 @@ namespace CircuiTrain.Training
             if(!padUse.WasPressedThisFrame()) return;
             switch(padKind) {
                 case PadKind.Breaker: ToggleBreaker(); return;
-                case PadKind.Switch: if(!OnHouse) ToggleSwitch(); return;
+                case PadKind.Switch: if(!OnHouse || OnFactory) ToggleSwitch(); return;
+                case PadKind.Lock: Unlock(); return;
+                case PadKind.Lockout: LockOut(); return;
+                case PadKind.MachineBreaker: ToggleMachineBreaker(); return;
                 case PadKind.Device:
                     if(SelectedTool!=(int)BoardTool.Screwdriver) { Refuse("Pick up the screwdriver to fit or take out the outlet.",houseFixture.OutletCentre(padOutlet)); return; }
                     BeginMount(padOutlet,PadScreen);
@@ -162,8 +168,14 @@ namespace CircuiTrain.Training
             if(OnHouse) {
                 if(Zone==BoardZone.Overview) foreach(var zone in HouseZones()) AddPad(PadKind.Zone,default,zone,ZoneCentre(zone));
                 else foreach(var point in TargetPoints) if(PointInZone(point)) AddPad(PadKind.Point,point,Zone,PadWorld(point));
-                if(Zone!=BoardZone.Overview && Zone!=BoardZone.Panel) AddPad(PadKind.Device,default,Zone,houseFixture.OutletCentre(ZoneOutlet(Zone)),ZoneOutlet(Zone));
+                if(Zone!=BoardZone.Overview && Zone!=BoardZone.Panel && Zone!=BoardZone.MachineBox && Zone!=BoardZone.Plan) AddPad(PadKind.Device,default,Zone,houseFixture.OutletCentre(ZoneOutlet(Zone)),ZoneOutlet(Zone));
                 AddPad(PadKind.Breaker,default,Zone,Fixture.BreakerPosition);
+                if(OnFactory) {
+                    AddPad(PadKind.Switch,default,Zone,houseFixture.SwitchPosition);
+                    AddPad(PadKind.MachineBreaker,default,Zone,houseFixture.MachineBreakerPosition);
+                    if(state!=null && state.Board.LockedOut) AddPad(PadKind.Lock,default,Zone,houseFixture.LockTarget.position);
+                    else AddPad(PadKind.Lockout,default,Zone,houseFixture.LockoutStationPosition);
+                }
                 return padCandidates;
             }
             if(Zone==BoardZone.Overview) foreach(var zone in new[]{BoardZone.Supply,BoardZone.Switch,BoardZone.Lamp}) AddPad(PadKind.Zone,default,zone,ZoneCentre(zone));
@@ -208,14 +220,19 @@ namespace CircuiTrain.Training
         }
         void SetPadTarget(PadCandidate c) { padKind=c.Kind; padPoint=c.Point; padZone=c.Zone; padOutlet=c.Outlet; }
         bool PadTargetValid() => padKind!=PadKind.None && (padKind==PadKind.Zone ? Zone==BoardZone.Overview
-            : padKind==PadKind.Device ? OnHouse && Zone!=BoardZone.Overview && Zone!=BoardZone.Panel && ZoneOutlet(Zone)==padOutlet
+            : padKind==PadKind.Device ? OnHouse && Zone!=BoardZone.Overview && Zone!=BoardZone.Panel && Zone!=BoardZone.MachineBox && ZoneOutlet(Zone)==padOutlet
+            : padKind==PadKind.Lock ? OnFactory && state!=null && state.Board.LockedOut
+            : padKind==PadKind.Lockout ? OnFactory && state!=null && !state.Board.LockedOut
+            : padKind==PadKind.MachineBreaker || padKind==PadKind.Switch && OnHouse ? OnFactory
             : padKind!=PadKind.Point || PointInZone(padPoint));
         void ShowPadHighlight()
         {
             Transform target=padKind==PadKind.Point ? Fixture.PointTarget(padPoint):padKind==PadKind.Breaker ? Fixture.BreakerTarget
                 : padKind==PadKind.Device && houseFixture!=null ? houseFixture.DeviceTarget(padOutlet)
-                : padKind==PadKind.Zone && OnHouse ? padZone==BoardZone.Panel ? Fixture.BreakerTarget:houseFixture.DeviceTarget(ZoneOutlet(padZone))
-                : padKind==PadKind.Switch ? Board.SwitchTarget:padKind==PadKind.Zone ? padZone==BoardZone.Switch ? Board.SwitchBody
+                : padKind==PadKind.Zone && OnHouse ? padZone==BoardZone.Panel ? Fixture.BreakerTarget:padZone==BoardZone.Plan ? houseFixture.Plan?.transform
+                    : padZone==BoardZone.MachineBox ? houseFixture.DeviceTarget('M'):houseFixture.DeviceTarget(ZoneOutlet(padZone))
+                : padKind==PadKind.Lock ? houseFixture.LockTarget:padKind==PadKind.Lockout ? houseFixture.LockoutStationTarget:padKind==PadKind.MachineBreaker ? houseFixture.MachineBreakerTarget
+                : padKind==PadKind.Switch ? (OnFactory ? houseFixture.SwitchTarget:Board.SwitchTarget):padKind==PadKind.Zone ? padZone==BoardZone.Switch ? Board.SwitchBody
                 : padZone==BoardZone.Lamp ? Board.LampHolder:Board.PointTarget(BoardPoint.OutL):null;
             hoverGlow.NoMovement();
             if(target!=null) hoverGlow.Highlight(target,Vector3.zero); else hoverGlow.Hide();
@@ -252,6 +269,7 @@ namespace CircuiTrain.Training
         string PadHint => gesture==Gesture.Strip ? "Hold ✕ · stick up pulls, down eases back · let go of ✕ to cut"
             : gesture==Gesture.Hook || gesture==Gesture.Turn ? "Hold ✕ · circle the stick clockwise to turn"
             : gesture==Gesture.Unhook ? "Hold ✕ · push the stick away to pull the hook off"
+            : SelectedTool==(int)BoardTool.Meter && OnFactory && MeterMode==MeterMode.Amps ? "Stick: move · ✕: close the clamp round a wire · □: turn the dial · ○: put down"
             : SelectedTool==(int)BoardTool.Meter ? "Stick: move · ✕: place a probe · □: turn the dial · △: next tool · ○: put down"
             : SelectedTool>=0 ? "Stick: move · hold ✕: use the tool · △: next tool · ○: put it down"
             : Zone==BoardZone.Overview ? "Stick: move · ✕: zoom in or flip the switch · △: pick a tool"

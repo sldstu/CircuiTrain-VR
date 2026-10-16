@@ -304,6 +304,14 @@ namespace CircuiTrain.Training
                 if (session.Stage == TrainingStage.Assessment) Command(() => session.Submit(EndReason.Abandoned));
                 StartHouseJob();
             }
+            else if (session.IsSchoolIntro)
+            {
+                Command(() => { session.SelectMission(BoardAssessment.SchIntroMissionId); session.ReplayBond(); boardStation.ResetPresentation(); });
+            }
+            else if (session.IsFactoryIntro)
+            {
+                Command(() => { session.SelectMission(BoardAssessment.FacIntroMissionId); session.ReplayLight(); boardStation.ResetPresentation(); });
+            }
             else if (session.IsResidentialIntro)
             {
                 Command(() => { session.SelectMission(BoardAssessment.ResIntroMissionId); session.ReplayOutlet(); boardStation.ResetPresentation(); });
@@ -358,7 +366,9 @@ namespace CircuiTrain.Training
                     GameUi.Row(bar.Rect, top + 104, 16, 44);
                     bar.Value = state.HP01;
                     DetailText("Rule", "Pass at 60 HP. Below 60 is Game Over and the next mission stays locked.", 18, GameUi.Text, top + 136, 56);
-                    DetailText("Mistakes", state.Mistakes.Count == 0 ? "No mistakes so far." : "Mistakes so far: " + state.Mistakes.Count + "  (−" + (100 - state.HP) + " HP)",
+                    bool unnamed = BoardAssessment.HidesMistakes(session.MissionId) && session.Stage == TrainingStage.Assessment;
+                    DetailText("Mistakes", state.Mistakes.Count == 0 ? "No mistakes so far." : "Mistakes so far: " + state.Mistakes.Count + "  (−" + (100 - state.HP) + " HP)"
+                        + (unnamed ? "  ·  what they were, at the end" : ""),
                         18, state.Mistakes.Count == 0 ? GameUi.SuccessBright : GameUi.Text, top + 196, 30, FontStyle.Bold);
                     top += 250;
                 }

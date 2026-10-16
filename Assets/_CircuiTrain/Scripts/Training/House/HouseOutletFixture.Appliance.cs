@@ -94,6 +94,7 @@ namespace CircuiTrain.Training
         public void SetFanRunning(bool running) { bladeTarget=running ? 1440:0; }
         void Update()
         {
+            UpdateFlicker();
             if(fanBlades==null || !fanBlades.gameObject.activeInHierarchy) return;
             float dt=Mathf.Min(Time.unscaledDeltaTime,.1f);
             bladeSpeed=Mathf.MoveTowards(bladeSpeed,bladeTarget,dt*(bladeTarget>bladeSpeed ? 900:420));
@@ -119,6 +120,8 @@ namespace CircuiTrain.Training
         {
             var u=Find(outlet); if(u==null) return;
             u.Cutaway=on;
+            // A batten's end cover is taken off for the cutaway; nothing else on it hides the block.
+            if(factory) { u.Plate.gameObject.SetActive(!on); return; }
             u.Plate.gameObject.SetActive(u.FittedShown && !on);
             foreach(Transform part in u.Box) if(part.name!="Box back") part.gameObject.SetActive(!on);
         }

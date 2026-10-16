@@ -84,7 +84,7 @@ namespace CircuiTrain.Training
             workbench=gameObject.AddComponent<MainWorkbenchInteraction>();
             if(!session.IsLocationOne && !session.IsBoardCampaign) workbench.Initialize(session,roomCamera,tools,destinations,bench,transform.Find("Disconnected practice board"));
             workbench.Changed+=()=> { if(workbench.OwnsInput && focusRig.Current!=workbench.Focus) Frame(workbench.Focus); UpdateMissionPresentation(); dirty=true; };
-            BuildHud(); BuildLocationPresentation(bench); BuildShortPresentation(); BuildBoardPresentation(bench); BuildHousePresentation(); BuildRevvyPresentation();
+            BuildHud(); BuildLocationPresentation(bench); BuildShortPresentation(); BuildBoardPresentation(bench); BuildHousePresentation(); BuildSchoolPresentation(); BuildRevvyPresentation(); BuildFloaterPresentation(); BuildFactoryPresentation();
             BuildPauseMenu(); boardStation.PauseRequested+=OpenPauseMenu;
             session.Changed+=Changed; initialized=true;
             foreach(var tool in tools.Concat(safetyTools)) tool.GetComponentInChildren<GhostDemo>(true)?.UseWorldUpPresentation();
@@ -96,6 +96,8 @@ namespace CircuiTrain.Training
             // Leaving the workshop never leaves the world frozen behind a pause menu.
             if(menuOpen) ClosePauseMenu(false);
             PutRevvyAway();
+            PutFloaterAway();
+            PutOverloadAway();
             cinematic?.Stop(); circuitControls?.Disable(); foreach(var tool in tools.Concat(safetyTools)) if(tool!=null) tool.GetComponentInChildren<GhostDemo>()?.Stop();
         }
         void Frame(FocusTarget target)
@@ -238,7 +240,7 @@ namespace CircuiTrain.Training
             selectedButton=selection!=null && selection.transform.IsChildOf(actions) ? selection.name:null;
             firstButton=null;
             foreach(Transform child in actions) { child.gameObject.SetActive(false); Destroy(child.gameObject); }
-            speaker.text="MANONG OHMAR"; caption.text=session.IsResidentialMission ? "Aling Kuryenta’s House":"Ohmar’s House & Garage";
+            speaker.text="MANONG OHMAR"; caption.text=session.IsFactoryMission ? "The Factory’s Maintenance Bay":session.IsSchoolMission ? "The School’s Computer Lab":session.IsResidentialMission ? "Aling Kuryenta’s House":"Ohmar’s House & Garage";
             StyleMissionText();
             line.text="";
             actionGrid.constraintCount=5;

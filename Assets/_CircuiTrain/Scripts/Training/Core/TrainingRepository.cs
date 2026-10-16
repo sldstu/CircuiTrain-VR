@@ -135,6 +135,12 @@ namespace CircuiTrain.Training
             // Location 2: the introduction first, then the solo job, then Revvy.
             if(BoardAssessment.IsResidentialScored(missionId) && (!LocationOneCleared(learnerId) || !OutletLessonComplete(learnerId))) throw new InvalidOperationException("Finish the outlet introduction first.");
             if(missionId==BoardAssessment.RevvyMissionId && !HasPassed(learnerId,BoardAssessment.ResSoloMissionId)) throw new InvalidOperationException("Pass the solo outlet job before Revvy.");
+            // Location 3: the bonding introduction first, then the solo job, then The Floater.
+            if(BoardAssessment.IsSchoolScored(missionId) && (!LocationTwoCleared(learnerId) || !BondLessonComplete(learnerId))) throw new InvalidOperationException("Finish the bonding introduction first.");
+            if(missionId==BoardAssessment.FloaterMissionId && !HasPassed(learnerId,BoardAssessment.SchSoloMissionId)) throw new InvalidOperationException("Pass the solo bonding job before The Floater.");
+            // Location 4: the lighting introduction first, then the solo job, then Lord Overload.
+            if(BoardAssessment.IsFactoryScored(missionId) && (!LocationThreeCleared(learnerId) || !LightLessonComplete(learnerId))) throw new InvalidOperationException("Finish the lighting introduction first.");
+            if(missionId==BoardAssessment.OverloadMissionId && !HasPassed(learnerId,BoardAssessment.FacSoloMissionId)) throw new InvalidOperationException("Pass the solo lighting job before Lord Overload.");
             if(missionId==ShortCircuitAssessment.MissionId && (!CurrentLocationIntroductionComplete(learnerId) || !CurrentToolTeaching(learnerId).ManualPrepared)) throw new InvalidOperationException("Complete tools, circuit basics and the fault repair practice first.");
             if(missionId==LocationOneAssessment.BossMissionId && (!LocationIntroductionComplete(learnerId) || !CurrentToolTeaching(learnerId).ManualPrepared)) throw new InvalidOperationException("Complete the tools, symbols and guided lamp introduction first.");
             if(missionId==LampAssemblyAssessment.MissionId && !HasPassed(learnerId,HubToolsAssessment.MissionId))

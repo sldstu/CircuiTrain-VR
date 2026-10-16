@@ -60,7 +60,35 @@ namespace CircuiTrain.Training
                 "Revvy reverses things. Find every fault in the house's outlets, fix it and check every outlet.",
                 "Make it safe","Fix every outlet","Check every outlet live");
             parts[6].bossId=bossIds[1]; parts[6].bossName=bosses[1];
-            for(int location=2;location<5;location++) {
+            // Location 3, the school's computer lab: bonding the metal along an EMT conduit run.
+            TrainingMissionDefinition School(string id,string title,string next,bool scored,string briefing,params string[] objectives) => new TrainingMissionDefinition {
+                id=id,title=title,moduleId=moduleIds[2],moduleTitle=titles[2],competency=units[2],nextMission=next,implemented=true,scored=scored,
+                briefing=briefing,objectives=objectives };
+            parts[7]=School("SCH-INTRO-01","Bonding the lab box","SCH-SOLO-01",false,
+                "In the school's computer lab a metal box floats: nothing joins it to ground. See how the conduit carries the ground, then bond the box and prove it with the meter.",
+                "Make it safe","Watch the bond test","Fasten, land the jumper, fit the outlet","Prove every bond and power the lab");
+            parts[8]=School("SCH-SOLO-01","The lab outlet","SCH-BOSS-01",true,
+                "The inspector tagged the lab's outlet box: not grounded. Find what floats with the meter, bond it, prove it and power the lab. Every mistake costs HP.",
+                "Make it safe","Bond every metal part","Prove every bond and power the lab");
+            parts[9]=School("SCH-BOSS-01",bosses[2],"FAC-INTRO-01",true,
+                "The Floater hides where metal only looks joined. Trace every break with the meter, restore every bond and prove it.",
+                "Make it safe","Trace and restore every bond","Prove it and power the lab");
+            parts[9].bossId=bossIds[2]; parts[9].bossName=bosses[2];
+            // Location 4, the factory's maintenance bay: a lighting branch, lockout/tagout and the clamp meter.
+            TrainingMissionDefinition Factory(string id,string title,string next,bool scored,string briefing,params string[] objectives) => new TrainingMissionDefinition {
+                id=id,title=title,moduleId=moduleIds[3],moduleTitle=titles[3],competency=units[3],nextMission=next,implemented=true,scored=scored,
+                briefing=briefing,objectives=objectives };
+            parts[10]=Factory("FAC-INTRO-01","The new light","FAC-SOLO-01",false,
+                "In the factory's maintenance bay a new LED light hangs unwired over the machine table. Watch the clamp meter read the row, then lock out the circuit and wire the light into it.",
+                "Watch the clamp read the row","Switch off, lock and tag, prove it dead","Wire, test, close and power the light","Prove it with the clamp");
+            parts[11]=Factory("FAC-SOLO-01","The flickering row","FAC-BOSS-01",true,
+                "Two lights over the machine table misbehave: one flickers, one never lit. Lock out, find what is wrong in each, fix it and prove it. Every mistake costs HP.",
+                "Lock out and prove it dead","Fix both lights","Power up and prove it with the clamp");
+            parts[12]=Factory("FAC-BOSS-01",bosses[3],"PWR-INTRO-01",true,
+                "Lord Overload loads circuits past what they can carry. Find the overload with the clamp, give the machines their own circuit, fix what else he left and prove it.",
+                "Find the overload with the clamp","Move the machines to circuit 9","Fix light B and prove the row");
+            parts[12].bossId=bossIds[3]; parts[12].bossName=bosses[3];
+            for(int location=4;location<5;location++) {
                 int index=1+location*3;
                 TrainingMissionDefinition Part(string suffix,string title,string next,bool scored,string briefing) => new TrainingMissionDefinition {
                     id=prefixes[location]+suffix,title=title,moduleId=moduleIds[location],moduleTitle=titles[location],competency=units[location],

@@ -1,4 +1,4 @@
-Started 2026-10-12T13:38:30.5054694Z
+Started 2026-10-13T17:48:16.2878699Z
 INPUT: temporary cloned settings route synthetic devices to Main; production settings are preserved.
 INPUT: native pointer/controller devices are temporarily suspended for repeatable samples and restored on exit.
 FOCUS: requested Main Game view once on entering Play Mode.
@@ -19,7 +19,6 @@ PASS Registration returns to login without signing in automatically
 PASS Original login password field remains visible
 PASS Registration prefills the username for login
 PASS Wrong password cannot enter training
-FOCUS: False at 2026-10-12T13:38:42.9695176Z; frame=405
 PASS Email/password login selects the account's automatically assigned learner record
 PASS With class accounts on, the game has no register link
 PASS With class accounts on, the instructor access link stays visible
@@ -51,4 +50,4 @@ PASS Original briefing enters Tool basics' Ohmar welcome without assessment evid
 PASS Main must contain its real playable workshop
 PASS The entire requested walkthrough reached its final completion sentinel
 PASS Main shell route reached Tool basics' welcome without creating assessment evidence
-PASSED 2026-10-12T13:38:51.3771771Z
+PASSED 2026-10-13T17:48:43.0495538Z

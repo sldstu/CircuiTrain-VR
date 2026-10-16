@@ -178,6 +178,13 @@ namespace CircuiTrain.Training
                     } else if(training.IsResidentialIntro) {
                         var lesson=training.OutletLesson;
                         complete=new[]{lesson.Build.EverIsolated,lesson.GroundShown,lesson.Build.Complete,lesson.Complete};
+                    } else if(training.IsSchoolIntro) {
+                        var lesson=training.BondLesson;
+                        complete=new[]{lesson.Build.EverIsolated,lesson.BondShown,lesson.Build.Analysis.BondingClean && lesson.Build.Board.Fitted('A'),lesson.Complete};
+                    } else if(training.IsFactoryIntro) {
+                        var lesson=training.LightLesson;
+                        complete=new[]{lesson.ClampShown,lesson.Build.EverIsolated && lesson.Build.EverLocked,
+                            lesson.Build.Analysis.DarkLights.Count==0 && lesson.Build.Board.Fitted('A'),lesson.Complete};
                     } else {
                         var state=training.BoardState; var milestones=state.Milestones;
                         complete=new[]{state.EverIsolated,milestones.Length>1 && milestones[milestones.Length-2],state.Complete};

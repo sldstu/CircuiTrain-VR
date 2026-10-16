@@ -37,12 +37,14 @@ namespace CircuiTrain.Training
             : gesture==Gesture.Hook ? "Keep circling the screw until the ring is full"
             : gesture==Gesture.Turn ? "Keep circling · clockwise tightens, counter-clockwise loosens"
             : gesture==Gesture.Unhook ? "Keep pulling away from the screw"
+            : SelectedTool==(int)BoardTool.Meter && OnFactory && MeterMode==MeterMode.Amps ? "Click a wire to close the clamp round it · Dial: click the meter, Q / E or wheel · Right click: put down"
             : SelectedTool==(int)BoardTool.Meter ? "Click terminals to place probes · Dial: click the meter, Q / E or wheel · Right click: put down"
             : SelectedTool==(int)BoardTool.Stripper ? "Drag a wire end to strip it · Right click: put down"
             : SelectedTool==(int)BoardTool.Pliers && OnHouse ? (Carried!=null ? "Circle the screw the wire goes on · Right click: let go":"Click a wire end to pick it up · Drag a loose hook away to take it off · Right click: put down")
             : SelectedTool==(int)BoardTool.Pliers ? "Circle a screw to hook the wire · Drag a loose hook away to take it off · Right click: put down"
             : SelectedTool==(int)BoardTool.Screwdriver ? "Circle a screw: clockwise tightens, counter-clockwise loosens · Right click: put down"
             : Inspecting!=null ? "Tools: 1–4 · Right click: step back"
+            : Zone==BoardZone.Plan ? "The job's wiring plan · Right click: step back"
             : Zone==BoardZone.Overview ? "Tools: 1–4 · Click a device to work on it · Click the breaker or switch to flip it"
             : "Tools: 1–4 · Click a terminal to look closely · Right click: step back";
 
@@ -77,8 +79,8 @@ namespace CircuiTrain.Training
             if(press.WasPressedThisFrame() && rail>=0) { SelectTool(SelectedTool==rail ? -1:rail); return; }
             if(SelectedTool==(int)BoardTool.Meter) {
                 float scroll=wheel.ReadValue<float>();
-                if(dialNext.WasPressedThisFrame() || scroll>.1f) SetMeterMode((MeterMode)(((int)MeterMode+1)%3));
-                else if(dialPrevious.WasPressedThisFrame() || scroll<-.1f) SetMeterMode((MeterMode)(((int)MeterMode+2)%3));
+                if(dialNext.WasPressedThisFrame() || scroll>.1f) SetMeterMode(NextDial(1));
+                else if(dialPrevious.WasPressedThisFrame() || scroll<-.1f) SetMeterMode(NextDial(-1));
             }
             if(back.WasPressedThisFrame()) {
                 if(gesture!=Gesture.None) CancelGesture();
@@ -101,6 +103,7 @@ namespace CircuiTrain.Training
             ShowHover();
             if(HoveredPoint!=null && SelectedTool>=0 && StartKeyboardGesture(HoveredPoint.Value)) return;
             if(!press.WasPressedThisFrame() || overUi) return;
+            if(OnFactory && FactoryClick(cursor)) return;
             if(Hit(cursor,Fixture.BreakerTarget,48)) { ToggleBreaker(); return; }
             if(!OnHouse && Hit(cursor,Board.SwitchTarget,36)) { ToggleSwitch(); return; }
             if(OnHouse && SelectedTool==(int)BoardTool.Screwdriver && Zone!=BoardZone.Overview) {
@@ -109,7 +112,7 @@ namespace CircuiTrain.Training
                 if(outlet=='\0' && HoveredPoint==null) outlet=HouseDeviceAt(cursor);
                 if(outlet!='\0') { BeginMount(outlet,cursor); return; }
             }
-            if(SelectedTool==(int)BoardTool.Meter && (Hit(cursor,Meter.transform,0) || OverMeterInset(cursor))) { SetMeterMode((MeterMode)(((int)MeterMode+1)%3)); return; }
+            if(SelectedTool==(int)BoardTool.Meter && (Hit(cursor,Meter.transform,0) || OverMeterInset(cursor))) { SetMeterMode(NextDial(1)); return; }
             int tool=ToolAt(cursor);
             if(tool>=0) { SelectTool(SelectedTool==tool ? -1:tool); return; }
             if(Zone==BoardZone.Overview || HoveredPoint==null) {
@@ -330,7 +333,7 @@ namespace CircuiTrain.Training
         bool FacesAway(BoardPoint point)
         {
             // A wire hooked on a screw is hidden with that screw.
-            var screw=WiringBoard.IsTail(point) && state.Board.End(point).Seated ? state.Board.End(point).Terminal:point;
+            var screw=WiringBoard.Lands(point) && state.Board.End(point).Seated ? state.Board.End(point).Terminal:point;
             if(!WiringBoard.IsOutletScrew(screw) || WiringBoard.RoleOf(screw)==BoardRole.Ground || Fitted(WiringBoard.OutletOf(screw))) return false;
             var at=Fixture.TerminalPosition(screw);
             return Vector3.Dot(houseFixture.SideNormal(screw),(view.transform.position-at).normalized)<-.05f;
@@ -339,7 +342,8 @@ namespace CircuiTrain.Training
         IEnumerable<Vector3> GrabPoints(BoardPoint point)
         {
             yield return Fixture.TerminalPosition(point);
-            if(WiringBoard.IsOutletScrew(point) || state.Board.End(point).Seated) yield break;
+            if(OnFactory && MeterMode==MeterMode.Amps && WiringBoard.Lands(point)) yield return houseFixture.ClampPosition(point);
+            if(!state.Board.HasEnd(point) || state.Board.End(point).Seated) yield break;
             yield return Fixture.WireEndPosition(point);
             var rest=Fixture.RestPosition(point); var along=-Fixture.WireDirection(point);
             yield return rest+along*.015f; yield return rest+along*.030f;

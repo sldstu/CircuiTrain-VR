@@ -123,76 +123,96 @@ MonoBehaviour:
     implemented: 1
     scored: 1
   - id: SCH-INTRO-01
-    title: 'Introduction · Conduit and grounding'
-    briefing: 'This location''s introduction is coming soon.'
+    title: 'Bonding the lab box'
+    briefing: 'In the school''s computer lab a metal box floats: nothing joins it to ground. See how the conduit carries the ground, then bond the box and prove it with the meter.'
     moduleId: SCH-ROUGH
     moduleTitle: 'Conduit and grounding'
     competency: ELC741301
     nextMission: SCH-SOLO-01
     bossId:
     bossName:
-    objectives: []
-    implemented: 0
+    objectives:
+    - 'Make it safe'
+    - 'Watch the bond test'
+    - 'Fasten, land the jumper, fit the outlet'
+    - 'Prove every bond and power the lab'
+    implemented: 1
     scored: 0
   - id: SCH-SOLO-01
-    title: 'Solo job · Conduit and grounding'
-    briefing: 'This location''s solo job is coming soon.'
+    title: 'The lab outlet'
+    briefing: 'The inspector tagged the lab''s outlet box: not grounded. Find what floats with the meter, bond it, prove it and power the lab. Every mistake costs HP.'
     moduleId: SCH-ROUGH
     moduleTitle: 'Conduit and grounding'
     competency: ELC741301
     nextMission: SCH-BOSS-01
     bossId:
     bossName:
-    objectives: []
-    implemented: 0
+    objectives:
+    - 'Make it safe'
+    - 'Bond every metal part'
+    - 'Prove every bond and power the lab'
+    implemented: 1
     scored: 1
   - id: SCH-BOSS-01
     title: 'The Floater'
-    briefing: 'This location''s boss mission is coming soon.'
+    briefing: 'The Floater hides where metal only looks joined. Trace every break with the meter, restore every bond and prove it.'
     moduleId: SCH-ROUGH
     moduleTitle: 'Conduit and grounding'
     competency: ELC741301
     nextMission: FAC-INTRO-01
     bossId: the-floater
     bossName: The Floater
-    objectives: []
-    implemented: 0
+    objectives:
+    - 'Make it safe'
+    - 'Trace and restore every bond'
+    - 'Prove it and power the lab'
+    implemented: 1
     scored: 1
   - id: FAC-INTRO-01
-    title: 'Introduction · Lighting circuits'
-    briefing: 'This location''s introduction is coming soon.'
+    title: 'The new light'
+    briefing: 'In the factory''s maintenance bay a new LED light hangs unwired over the machine table. Watch the clamp meter read the row, then lock out the circuit and wire the light into it.'
     moduleId: FAC-LIGHT
     moduleTitle: 'Lighting circuits'
     competency: ELC741303
     nextMission: FAC-SOLO-01
     bossId:
     bossName:
-    objectives: []
-    implemented: 0
+    objectives:
+    - 'Watch the clamp read the row'
+    - 'Switch off, lock and tag, prove it dead'
+    - 'Wire, test, close and power the light'
+    - 'Prove it with the clamp'
+    implemented: 1
     scored: 0
   - id: FAC-SOLO-01
-    title: 'Solo job · Lighting circuits'
-    briefing: 'This location''s solo job is coming soon.'
+    title: 'The flickering row'
+    briefing: 'Two lights over the machine table misbehave: one flickers, one never lit. Lock out, find what is wrong in each, fix it and prove it. Every mistake costs HP.'
     moduleId: FAC-LIGHT
     moduleTitle: 'Lighting circuits'
     competency: ELC741303
     nextMission: FAC-BOSS-01
     bossId:
     bossName:
-    objectives: []
-    implemented: 0
+    objectives:
+    - 'Lock out and prove it dead'
+    - 'Fix both lights'
+    - 'Power up and prove it with the clamp'
+    implemented: 1
     scored: 1
   - id: FAC-BOSS-01
     title: 'Lord Overload'
-    briefing: 'This location''s boss mission is coming soon.'
+    briefing: 'Lord Overload loads circuits past what they can carry. Find the overload with the clamp, give the machines their own circuit, fix what else he left and prove it.'
     moduleId: FAC-LIGHT
     moduleTitle: 'Lighting circuits'
     competency: ELC741303
     nextMission: PWR-INTRO-01
     bossId: lord-overload
     bossName: Lord Overload
-    objectives: []
-    implemented: 0
+    objectives:
+    - 'Find the overload with the clamp'
+    - 'Move the machines to circuit 9'
+    - 'Fix light B and prove the row'
+    implemented: 1
     scored: 1
   - id: PWR-INTRO-01
     title: 'Introduction · Protective devices'

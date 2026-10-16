@@ -104,6 +104,7 @@ namespace CircuiTrain.Training
                 } else if(gesture==Gesture.None && Interactive) {
                     if(SelectedTool==(int)BoardTool.Meter) {
                         if(!padMode && (Hit(cursor,Meter.transform,0) || OverMeterInset(cursor))) text="Click: turn the dial";
+                        else if(OnFactory && MeterMode==MeterMode.Amps) text=(padMode ? "✕: ":"")+"Clamp this wire";
                         else { text=(padMode ? "✕: ":"")+(nextProbeRed ? "Red probe":"Black probe"); probe=true; }
                     } else if(SelectedTool>=0) {
                         // Over an outlet's mounting screw the screwdriver takes it out or fits it, as the click does.

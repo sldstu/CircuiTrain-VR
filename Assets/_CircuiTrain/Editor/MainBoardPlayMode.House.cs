@@ -76,14 +76,19 @@ namespace CircuiTrain.EditorTools
                     case BoardStepKind.BreakerOn: Act(TrainingAction.BoardBreaker,"breaker","on"); break;
                     case BoardStepKind.SwitchOn: Act(TrainingAction.BoardSwitch,"switch","on"); break;
                     case BoardStepKind.ProveDead: case BoardStepKind.CheckOutlet: Act(TrainingAction.BoardMeasure,BoardAssessment.Pair(step.Point,step.Other),"AcVolts"); break;
-                    case BoardStepKind.TestCircuit: Act(TrainingAction.BoardMeasure,BoardAssessment.Pair(step.Point,step.Other),"Ohms"); break;
+                    case BoardStepKind.TestCircuit: case BoardStepKind.TestBond: Act(TrainingAction.BoardMeasure,BoardAssessment.Pair(step.Point,step.Other),"Ohms"); break;
                     case BoardStepKind.Strip: Act(TrainingAction.BoardWork,"Stripper:"+p); Act(TrainingAction.BoardStrip,p,"0.55"); break;
-                    case BoardStepKind.Hook: Act(TrainingAction.BoardWork,"Pliers:"+p); Act(TrainingAction.BoardSeat,p,WiringBoard.IsTail(step.Point) ? BoardAssessment.Seat(step.Other,true):"cw"); break;
+                    case BoardStepKind.Hook: Act(TrainingAction.BoardWork,"Pliers:"+p); Act(TrainingAction.BoardSeat,p,WiringBoard.Lands(step.Point) ? BoardAssessment.Seat(step.Other,true):"cw"); break;
                     case BoardStepKind.Tighten: Act(TrainingAction.BoardWork,"Screwdriver:"+p); Act(TrainingAction.BoardTurn,p,"tighten"); break;
                     case BoardStepKind.Loosen: Act(TrainingAction.BoardWork,"Screwdriver:"+p); Act(TrainingAction.BoardTurn,p,"loosen"); break;
                     case BoardStepKind.Unhook: Act(TrainingAction.BoardWork,"Pliers:"+p); Act(TrainingAction.BoardRemove,p); break;
                     case BoardStepKind.RemoveOutlet: Act(TrainingAction.BoardMount,step.Outlet.ToString(),"remove"); break;
                     case BoardStepKind.FitOutlet: Act(TrainingAction.BoardMount,step.Outlet.ToString(),"fit"); break;
+                    case BoardStepKind.Lock: Act(TrainingAction.BoardLock,"breaker","lock"); break;
+                    case BoardStepKind.Unlock: Act(TrainingAction.BoardLock,"breaker","unlock"); break;
+                    case BoardStepKind.MachineOn: Act(TrainingAction.BoardBreaker,"breaker-m","on"); break;
+                    case BoardStepKind.MachineOff: Act(TrainingAction.BoardBreaker,"breaker-m","off"); break;
+                    case BoardStepKind.Clamp: Act(TrainingAction.BoardMeasure,BoardAssessment.Pair(step.Point,step.Point),"Amps"); break;
                     default: return;
                 }
             }
@@ -94,9 +99,17 @@ namespace CircuiTrain.EditorTools
             switch(step.Kind) {
                 case BoardStepKind.BreakerOff: station.ToggleBreaker(); break;
                 case BoardStepKind.BreakerOn: station.SelectTool(-1); station.ToggleBreaker(); break;
-                case BoardStepKind.ProveDead: case BoardStepKind.TestCircuit: case BoardStepKind.CheckOutlet:
+                case BoardStepKind.SwitchOn: station.ToggleSwitch(); break;
+                case BoardStepKind.Lock: station.LockOut(); break;
+                case BoardStepKind.Unlock: station.Unlock(); break;
+                case BoardStepKind.MachineOn: case BoardStepKind.MachineOff: station.ToggleMachineBreaker(); break;
+                case BoardStepKind.Clamp:
+                    station.SelectTool((int)BoardTool.Meter); station.SetMeterMode(MeterMode.Amps); station.PlaceClamp(step.Point);
+                    Log(step+" reads "+station.State.LastReading.Display+" A");
+                    break;
+                case BoardStepKind.ProveDead: case BoardStepKind.TestCircuit: case BoardStepKind.CheckOutlet: case BoardStepKind.TestBond:
                     station.SelectTool((int)BoardTool.Meter);
-                    station.SetMeterMode(step.Kind==BoardStepKind.TestCircuit ? MeterMode.Ohms:MeterMode.AcVolts);
+                    station.SetMeterMode(step.Kind==BoardStepKind.TestCircuit || step.Kind==BoardStepKind.TestBond ? MeterMode.Ohms:MeterMode.AcVolts);
                     station.PlaceProbe(false,step.Point); station.PlaceProbe(true,step.Other);
                     Log(step+" reads "+station.State.LastReading.Display+" ("+station.State.LastReading.Mode+")");
                     break;
@@ -148,6 +161,31 @@ namespace CircuiTrain.EditorTools
             Check(room.MissionTitle.Contains("OUTLET BASICS"),"The header names the mission: "+room.MissionTitle);
             Check(room.DialogueSpeaker=="ALING KURYENTA" && !room.DialogueLine.Contains("breaker") && !room.DialogueLine.Contains("prove"),"Aling Kuryenta speaks first, as the homeowner, with no wiring advice");
             e=Shot("01-res-orientation"); while(e.MoveNext()) yield return null;
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            // First the plan on the wall: each symbol, then the real part it stands for.
+            e=Seconds(1.0f); while(e.MoveNext()) yield return null;
+            var salaPlan=station.HouseFixture.Plan;
+            Check(salaPlan!=null && room.ExplanationHeading=="READ THE PLAN" && station.Zone==BoardZone.Plan && salaPlan.Highlighted==PlanMark.OutletA && station.PointerText=="DUPLEX OUTLET",
+                "The guide starts on the job's plan: the duplex outlet symbol");
+            e=Shot("01p-res-plan-outlet"); while(e.MoveNext()) yield return null;
+            e=Seconds(2.0f); while(e.MoveNext()) yield return null;
+            Check(station.Zone==BoardZone.OutletA && station.PointerText=="THIS OUTLET" && salaPlan.Highlighted==null,"Then the real outlet the symbol stands for");
+            e=Seconds(2.4f); while(e.MoveNext()) yield return null;
+            Check(station.Zone==BoardZone.Plan && salaPlan.Highlighted==PlanMark.Panel,"The panelboard symbol");
+            e=Seconds(2.4f); while(e.MoveNext()) yield return null;
+            Check(station.Zone==BoardZone.Panel && station.PointerText=="THE HOUSE PANEL","Then the real house panel");
+            e=Seconds(1.8f); while(e.MoveNext()) yield return null;
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Seconds(1.0f); while(e.MoveNext()) yield return null;
+            Check(room.ExplanationHeading=="READ THE PLAN · CIRCUIT 3" && salaPlan.Highlighted==PlanMark.HomeRun && station.PointerText=="HOME RUN · CIRCUIT 3","The home run, circuit 3");
+            e=Seconds(2.0f); while(e.MoveNext()) yield return null;
+            Check(salaPlan.Highlighted==PlanMark.Wires,"Its three marks: three wires");
+            e=Shot("01q-res-plan-wires"); while(e.MoveNext()) yield return null;
+            e=Seconds(2.4f); while(e.MoveNext()) yield return null;
+            Check(station.Zone==BoardZone.OutletA && station.PointerText=="RED · WHITE · GREEN","Then the three real wires in the box");
+            e=Seconds(2.4f); while(e.MoveNext()) yield return null;
+            Check(salaPlan.Highlighted==PlanMark.Ground,"And the ground symbol");
+            e=Seconds(2.0f); while(e.MoveNext()) yield return null;
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             // The guide, not a character, shows what the job works with before it starts.
             e=Seconds(1.8f); while(e.MoveNext()) yield return null;
@@ -253,16 +291,16 @@ namespace CircuiTrain.EditorTools
             station.SelectTool((int)BoardTool.Pliers);
             e=Seconds(.8f); while(e.MoveNext()) yield return null;
             e=ClickUntil(()=>Screen(room.ViewCamera,station.Fixture.WireEndPosition(BoardPoint.ALine)),()=>station.Carried==BoardPoint.ALine,"Clicking the red wire with the pliers picks it up"); while(e.MoveNext()) yield return null;
-            // A missed click in a side view turns to the nearest side; look at the brass side again.
+            // A missed click in a side view turns to the nearest side; look at the brass side again, and let the camera settle.
             station.Focus(BoardZone.OutletALine);
-            e=Seconds(.9f); while(e.MoveNext()) yield return null;
+            e=Seconds(1.6f); while(e.MoveNext()) yield return null;
             e=Shot("07-res-holding-line"); while(e.MoveNext()) yield return null;
             {
                 var al=Screen(room.ViewCamera,station.Fixture.TerminalPosition(BoardPoint.AL));
                 Pointer(al+new Vector2(-38,0)); e=Frames(3); while(e.MoveNext()) yield return null;
                 Log("Hook start: AL at "+al+" hovered "+station.HoveredPoint+" zone "+station.Zone);
             }
-            e=Until(()=>Circle(Screen(room.ViewCamera,station.Fixture.TerminalPosition(BoardPoint.AL)),38,320,18,"08-res-hook-brass"),
+            e=Until(()=>Circle(()=>Screen(room.ViewCamera,station.Fixture.TerminalPosition(BoardPoint.AL)),38,320,18,"08-res-hook-brass"),
                 ()=>session.BoardState.Board.TailAt(BoardPoint.AL)==BoardPoint.ALine,"Circling the brass screw hooks the red wire onto it"); while(e.MoveNext()) yield return null;
             Check(session.BoardState.Board.End(BoardPoint.ALine).Wrap==WireWrap.Clockwise,"Hooked clockwise");
             station.SelectTool((int)BoardTool.Screwdriver);
@@ -280,10 +318,10 @@ namespace CircuiTrain.EditorTools
                 e=StationStep(station,step); while(e.MoveNext()) yield return null;
                 if(step.Kind==BoardStepKind.CheckOutlet && shots==0) {
                     e=Seconds(.9f); while(e.MoveNext()) yield return null;
-                    var cam=room.ViewCamera; var wallOut=UnityEngine.Object.FindAnyObjectByType<ResidentialHouse>().WorkWall.up;
+                    var cam=room.ViewCamera; var wallOut=ResidentialHouse.Find(false).WorkWall.up;
                     // Right of the meter close-up, above the dialogue: the whole outlet, top to bottom.
                     bool Safe(Vector3 world) { var v=cam.WorldToViewportPoint(world); return v.z>0 && v.x>.25f && v.x<.87f && v.y>.17f && v.y<.88f; }
-                    var fixture=(HouseOutletFixture)station.Fixture; var right=UnityEngine.Object.FindAnyObjectByType<ResidentialHouse>().WorkWall.right;
+                    var fixture=(HouseOutletFixture)station.Fixture; var right=ResidentialHouse.Find(false).WorkWall.right;
                     var outletCorners=new[]{new Vector2(-.036f,-.058f),new Vector2(.036f,-.058f),new Vector2(-.036f,.058f),new Vector2(.036f,.058f)}
                         .Select(c=>fixture.OutletCentre('A')+right*c.x+Vector3.up*c.y).ToArray();
                     Log("Meter view: outlet "+string.Join(" ",outletCorners.Select(p=>cam.WorldToViewportPoint(p).ToString("F2"))));
@@ -317,7 +355,7 @@ namespace CircuiTrain.EditorTools
             Check(session.MissionId==BoardAssessment.ResSoloMissionId && session.Stage==TrainingStage.Ready && station.OnHouse,"Next mission: the sala outlet");
             Check(room.DialogueSpeaker=="ALING KURYENTA","The homeowner speaks first");
             e=Seconds(1.2f); while(e.MoveNext()) yield return null;
-            Check(!station.MeterInsetVisible && station.SelectedTool<0 && room.ViewCamera.transform.position.y>UnityEngine.Object.FindAnyObjectByType<ResidentialHouse>().transform.position.y+1.2f,"The solo job opens on Aling Kuryenta at standing height, no tool or meter left over");
+            Check(!station.MeterInsetVisible && station.SelectedTool<0 && room.ViewCamera.transform.position.y>ResidentialHouse.Find(false).transform.position.y+1.2f,"The solo job opens on Aling Kuryenta at standing height, no tool or meter left over");
             e=Shot("15-res-solo-ready"); while(e.MoveNext()) yield return null;
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             Check(room.DialogueSpeaker=="GUIDE","Then the guide sets the solo job");
@@ -349,7 +387,7 @@ namespace CircuiTrain.EditorTools
                     station.SelectTool(-1); station.Focus(BoardZone.OutletAGround);
                     e=Seconds(1.3f); while(e.MoveNext()) yield return null;
                     var view=room.ViewCamera; var screw=station.HouseFixture.ScrewPosition(BoardPoint.AG); var on=view.WorldToViewportPoint(screw);
-                    float floorY=UnityEngine.Object.FindAnyObjectByType<ResidentialHouse>().WorkWall.position.y;
+                    float floorY=ResidentialHouse.Find(false).WorkWall.position.y;
                     Log("Ground view: screw at "+on.ToString("0.00")+" camera "+(view.transform.position.y-screw.y).ToString("0.000")+" m from the screw's height");
                     Check(on.z>0 && on.x>.15f && on.x<.85f && on.y>.3f && on.y<.88f && view.transform.position.y<screw.y+.005f && view.transform.position.y>floorY+.05f && view.transform.forward.y>-.05f,
                         "The green wire's own view: in front of the green screw, a little below it and looking up at it, never from under the outlet");
@@ -378,8 +416,17 @@ namespace CircuiTrain.EditorTools
             Check(!room.RevvyInRoom,"Revvy is hidden until his entrance");
             Check(room.DialogueSpeaker=="ALING KURYENTA" && room.DialogueLine.Contains("tingled"),"Aling Kuryenta tells what she noticed, in her own words");
             e=Seconds(1.2f); while(e.MoveNext()) yield return null;
-            Check(!station.MeterInsetVisible && station.SelectedTool<0 && room.ViewCamera.transform.position.y>UnityEngine.Object.FindAnyObjectByType<ResidentialHouse>().transform.position.y+1.2f,"Revvy's mission opens on Aling Kuryenta at standing height, no tool or meter left over");
+            Check(!station.MeterInsetVisible && station.SelectedTool<0 && room.ViewCamera.transform.position.y>ResidentialHouse.Find(false).transform.position.y+1.2f,"Revvy's mission opens on Aling Kuryenta at standing height, no tool or meter left over");
             e=Shot("19-revvy-ready"); while(e.MoveNext()) yield return null;
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Seconds(1.0f); while(e.MoveNext()) yield return null;
+            Check(room.ExplanationHeading=="READ THE PLAN · TWO OUTLETS" && station.Zone==BoardZone.Plan && station.HouseFixture.Plan.Highlighted==PlanMark.OutletA,"Before Revvy, the plan: circuit 3 feeds two outlets");
+            e=Seconds(1.6f); while(e.MoveNext()) yield return null;
+            Check(station.HouseFixture.Plan.Highlighted==PlanMark.OutletB && station.PointerText=="OUTLET B","Outlet B on the plan");
+            e=Shot("19a-revvy-plan"); while(e.MoveNext()) yield return null;
+            e=Seconds(2.2f); while(e.MoveNext()) yield return null;
+            Check(station.Zone==BoardZone.OutletB && station.PointerText=="OUTLET B","Then the real second outlet");
+            e=Seconds(2.4f); while(e.MoveNext()) yield return null;
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             // What his faults really do in a home, shown before the fight.
             e=Seconds(1.8f); while(e.MoveNext()) yield return null;
@@ -427,7 +474,7 @@ namespace CircuiTrain.EditorTools
             Check(room.BossPortraitVisible && room.RevvyPortraitVisible,"His live portrait shows under his health bar");
             e=Shot("23-revvy-fight"); while(e.MoveNext()) yield return null;
             {
-                var cam=room.ViewCamera; var fixture=(HouseOutletFixture)station.Fixture; var house=UnityEngine.Object.FindAnyObjectByType<ResidentialHouse>();
+                var cam=room.ViewCamera; var fixture=(HouseOutletFixture)station.Fixture; var house=ResidentialHouse.Find(false);
                 bool Inside(Vector3 v) => v.z>0 && v.x>.03f && v.x<.86f && v.y>.12f && v.y<.9f;
                 var a=cam.WorldToViewportPoint(fixture.OutletCentre('A')); var b=cam.WorldToViewportPoint(fixture.OutletCentre('B'));
                 var him=cam.WorldToViewportPoint(house.BossPose.position+Vector3.up*.6f); var breaker=cam.WorldToViewportPoint(fixture.BreakerPosition);
@@ -447,7 +494,8 @@ namespace CircuiTrain.EditorTools
             station.SelectTool((int)BoardTool.Screwdriver); station.Mount('A',false);
             e=Frames(3); while(e.MoveNext()) yield return null;
             Check(session.BoardState.Mistakes.Count==1 && session.BoardState.Mistakes[0].Kind==BoardMistakeKind.UnverifiedWork,"Taking the outlet out before proving it dead costs HP");
-            Check(reactions.Contains(BossReaction.Laugh),"Revvy laughs at the mistake");
+            Check(reactions.Contains(BossReaction.Laugh) && !room.ToastShown.StartsWith("−") && !station.Confirmation.StartsWith("Zap") && room.PlayerHpShown==session.BoardState.HP.ToString(),
+                "Revvy laughs and the HP bar drops, but nothing pops up for the mistake ("+room.ToastShown+")");
             e=Seconds(.8f); while(e.MoveNext()) yield return null;
             e=Shot("24-revvy-laughs-at-a-mistake"); while(e.MoveNext()) yield return null;
             reactions.Clear();
@@ -475,14 +523,23 @@ namespace CircuiTrain.EditorTools
             Log("Revvy result: card="+room.ResultsCardVisible+" headline="+room.ResultsHeadline+" inRoom="+room.RevvyInRoom+" gone="+cinematic.RevvyGone+" stage="+session.Stage);
             Check(room.ResultsCardVisible && room.ResultsHeadline=="REVVY DEFEATED","The result card says REVVY DEFEATED");
             Check(!room.RevvyInRoom,"He stays gone after his defeat");
+            Log("Revvy's card: "+string.Join(" / ",room.ResultsRows));
+            Check(room.ResultsRows.Length==1 && room.ResultsRows[0].StartsWith("SMALL") && room.ResultsRows[0].Contains("before proving it dead") && room.ResultsRows[0].EndsWith("−5 HP"),
+                "Only at the end, the card names the mistake made during the fight");
             e=Shot("28-revvy-result"); while(e.MoveNext()) yield return null;
+            e=Press(room,"Details"); while(e.MoveNext()) yield return null;
+            e=Seconds(.6f); while(e.MoveNext()) yield return null;
+            Check(room.ResultsCardVisible && room.ResultsRows.Length==1,"Details: the same mistake with how to do it right");
+            e=Shot("28b-revvy-result-details"); while(e.MoveNext()) yield return null;
+            e=Press(room,"Back to result"); while(e.MoveNext()) yield return null;
+            e=Seconds(.4f); while(e.MoveNext()) yield return null;
             // Back to the missions: Revvy is put away, so nothing of him plays behind the menus.
             room.BoardCinematic.ResetRevvy();
-            UnityEngine.Object.FindAnyObjectByType<ResidentialHouse>(FindObjectsInactive.Include).Boss.SetActive(true);
+            ResidentialHouse.Find(false).Boss.SetActive(true);
             e=Press(room,"Back to missions"); while(e.MoveNext()) yield return null;
             while(flow.IsTransitioning) yield return null;
             e=Frames(3); while(e.MoveNext()) yield return null;
-            Check(flow.CurrentScreenId!=ScreenId.Training && !UnityEngine.Object.FindAnyObjectByType<ResidentialHouse>(FindObjectsInactive.Include).Boss.activeInHierarchy,
+            Check(flow.CurrentScreenId!=ScreenId.Training && !ResidentialHouse.Find(false).Boss.activeInHierarchy,
                 "Back to the missions: Revvy is put away, his voice and sparks with him");
             completed=true;
         }

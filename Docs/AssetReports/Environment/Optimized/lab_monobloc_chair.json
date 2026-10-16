@@ -1,0 +1,15 @@
+{
+  "source": "Assets/_CircuiTrain/Art/Environment/ResidentialHouse/Monobloc chair.glb",
+  "output": "lab_monobloc_chair.glb",
+  "triangles_before": 1884831,
+  "triangles_after": 8000,
+  "texture_size": 1024,
+  "height_m": 0.82,
+  "dimensions_m": [
+    0.4781,
+    0.5381,
+    0.82
+  ],
+  "method": "Voxel surface rebuild, edge-collapse reduction, smart UV unwrap, selected-to-active base colour, roughness/metal and normal bake",
+  "seconds": 71.3
+}

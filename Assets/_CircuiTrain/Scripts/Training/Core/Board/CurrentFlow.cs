@@ -5,7 +5,7 @@ using CircuiTrain.Graph;
 namespace CircuiTrain.Training
 {
     /// <summary>What a person is touching while the current is shown (for the shock demonstrations).</summary>
-    public enum TouchPoint { None, ApplianceCase, ApplianceMotor }
+    public enum TouchPoint { None, ApplianceCase, ApplianceMotor, OutletBox }
 
     /// <summary>
     /// Something plugged into an outlet for a demonstration: an electric fan with its own switch on
@@ -19,6 +19,16 @@ namespace CircuiTrain.Training
         /// <summary>A worn wire inside touches the metal case (the fault a ground is there for).</summary>
         public bool CaseFault;
         public TouchPoint Touch;
+    }
+
+    /// <summary>
+    /// Damage shown only in the lab's explanations, never part of a job: the red line wire nicked
+    /// by a sharp conduit edge, its copper touching the metal outlet box, and a hand on that box.
+    /// </summary>
+    public sealed class BoxFault
+    {
+        public bool NickedLine=true;
+        public bool HandOnBox;
     }
 
     /// <summary>
@@ -41,19 +51,56 @@ namespace CircuiTrain.Training
         public bool Short;
         public bool ThroughPerson => ShockEdges.Count>0;
         public bool Carries(string edgeId) => Edges.Any(e=>e.edge.Id==edgeId) || ShockEdges.Any(e=>e.edge.Id==edgeId);
+        /// <summary>Location 4: the current in each conductor drawn, in amps (empty elsewhere: one path, one current).</summary>
+        public readonly Dictionary<string,float> Amps=new Dictionary<string,float>();
+        /// <summary>Location 4: conductors carrying more current than their size allows (the overload), drawn hot.</summary>
+        public readonly HashSet<string> Hot=new HashSet<string>();
         public bool Live(CircuitEdge edge) => LiveNodes.Contains(edge.NodeAId) && LiveNodes.Contains(edge.NodeBId);
     }
 
     public static class CurrentFlow
     {
+        /// <summary>
+        /// Location 4: every conductor carrying current, as the load flow has it: a row of lights draws
+        /// its current through one home run, so the home run carries all of it. A short is drawn as one.
+        /// </summary>
+        public static CurrentPath OfLoads(WiringBoard board,float minimumAmps=.05f)
+        {
+            var g=board.LiveTopology();
+            var path=new CurrentPath();
+            path.AllEdges.AddRange(g.Edges);
+            if(!board.Energized && !board.MachineBreakerOn) return path;
+            foreach(var node in CircuitTopology.Reachable(g,WiringBoard.SupplyLine,false,e=>!PersonEdge(e))) path.LiveNodes.Add(node);
+            var flow=LoadFlow.Solve(g,WiringBoard.SupplyVolts);
+            if(flow.Short) {
+                var index=new CircuitTopology.Index(g.Nodes,g.Edges);
+                var (main,_)=Route(index,WiringBoard.SupplyLine,WiringBoard.SupplyNeutral,e=>!PersonEdge(e),true);
+                if(main!=null) path.Edges.AddRange(main);
+                path.Short=true; return path;
+            }
+            foreach(var edge in g.Edges) {
+                float amps=flow.EdgeCurrent(edge.Id,out bool forward);
+                if(amps<minimumAmps) continue;
+                path.Edges.Add((edge,forward)); path.Amps[edge.Id]=amps;
+                // 3.5 mm² (AWG 12) carries 20 A, 5.5 mm² (AWG 10) 30 A: more than that heats the wire.
+                float ampacity=edge.Gauge==CircuiTrain.Graph.WireGauge.Awg10 ? 30:edge.Gauge==CircuiTrain.Graph.WireGauge.Awg14 ? 15:20;
+                if(amps>ampacity) path.Hot.Add(edge.Id);
+            }
+            return path;
+        }
         public const string Appliance="APPLIANCE", ApplianceSwitch="APPLIANCE-SW", ApplianceCase="APPLIANCE-CASE", Person="PERSON";
         static bool PersonEdge(CircuitEdge edge) => edge.Id=="hand" || edge.Id=="feet";
 
-        /// <summary>The current through <paramref name="board"/> as it is powered now, with an optional appliance plugged in.</summary>
-        public static CurrentPath Of(WiringBoard board,PluggedAppliance appliance=null)
+        /// <summary>
+        /// The current through <paramref name="board"/> as it is powered now, with an optional appliance
+        /// plugged in and, on the lab wall, an optional nick touching the outlet box.
+        /// </summary>
+        public static CurrentPath Of(WiringBoard board,PluggedAppliance appliance=null,BoxFault box=null)
         {
+            if(board.Layout==BoardLayout.FactoryLighting && appliance==null && box==null) return OfLoads(board);
             var g=board.LiveTopology();
             if(appliance!=null && board.Layout!=BoardLayout.LampTrainer) Plug(g,appliance);
+            if(box!=null && board.Layout==BoardLayout.SchoolBond) Nick(g,box,appliance!=null && appliance.Touch!=TouchPoint.None);
             var path=new CurrentPath();
             path.AllEdges.AddRange(g.Edges);
             if(!board.Energized) return path;
@@ -101,6 +148,21 @@ namespace CircuiTrain.Training
             for(string at=to;at!=from;) { var (edge,previous)=came[at]; result.Add((edge,edge.NodeAId==previous)); at=previous; }
             result.Reverse();
             return (result,loads);
+        }
+        /// <summary>
+        /// The nick in the graph: bare copper of the red line wire against the outlet box. A bonded box
+        /// carries it straight down the conduit to the ground bar (a short: the breaker trips); a
+        /// floating box just sits at 230 V until a hand on it gives the current a way to the floor.
+        /// </summary>
+        static void Nick(CircuitTopology g,BoxFault box,bool someoneElseTouches)
+        {
+            string boxNode=WiringBoard.NodeId(BoardPoint.Box2);
+            if(box.NickedLine) g.AddEdge("nick",WiringBoard.NodeId(BoardPoint.ALine),boxNode,WireGauge.Awg14,InsulationColor.Other,ConductorType.Phase);
+            if(box.HandOnBox && !someoneElseTouches) {
+                g.AddNode(Person,NodeType.Device).LoadAmps=.03f;
+                g.AddEdge("hand",boxNode,Person,WireGauge.Awg14,InsulationColor.Other,ConductorType.Phase);
+                g.AddEdge("feet",Person,WiringBoard.Earth,WireGauge.Awg14,InsulationColor.Other,ConductorType.Ground);
+            }
         }
         /// <summary>
         /// The appliance in the graph: line slot → its switch → motor (a load) → neutral slot, the

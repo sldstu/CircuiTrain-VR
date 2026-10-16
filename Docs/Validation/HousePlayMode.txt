@@ -1,4 +1,4 @@
-Started 2026-10-12T13:56:31.1412104Z
+Started 2026-10-14T20:26:57.7414852Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Location 2 is locked for a new learner
@@ -11,6 +11,14 @@ PASS The introduction opens in the house, on its trainer board
 PASS The camera is in Aling Kuryenta's house
 PASS The header names the mission: LOCATION 2 · MISSION 1 · OUTLET BASICS
 PASS Aling Kuryenta speaks first, as the homeowner, with no wiring advice
+PASS The guide starts on the job's plan: the duplex outlet symbol
+PASS Then the real outlet the symbol stands for
+PASS The panelboard symbol
+PASS Then the real house panel
+PASS The home run, circuit 3
+PASS Its three marks: three wires
+PASS Then the three real wires in the box
+PASS And the ground symbol
 PASS Then the guide shows how an outlet works: a fan plugged in, running, the current drawn from the panel through it and back
 PASS The cut-away outlet, the arrow on its screw: BRASS SCREW · LINE
 LOG Mission card picture rendered for RES-INTRO-01
@@ -48,8 +56,7 @@ PASS The old red wire is off, its copper to be stripped fresh
 PASS Dragging the stripper strips the red line wire
 LOG Confirmation: ✓ Stripped 2.2 cm
 PASS Clicking the red wire with the pliers picks it up
-LOG Hook start: AL at (870.58, 715.14) hovered AL zone OutletALine
-LOG Gesture repeated: Circling the brass screw hooks the red wire onto it
+LOG Hook start: AL at (872.28, 715.50) hovered AL zone OutletALine
 PASS Circling the brass screw hooks the red wire onto it
 PASS Hooked clockwise
 PASS Circling the brass screw with the screwdriver tightens it
@@ -75,7 +82,7 @@ PASS The homeowner speaks first
 PASS The solo job opens on Aling Kuryenta at standing height, no tool or meter left over
 PASS Then the guide sets the solo job
 PASS The solo job starts, no help
-LOG Overview: outlet at (0.55, 0.26, 2.15), breaker at (0.33, 0.83, 1.79), camera (14.19, 1.69, 1.80) field 52
+LOG Overview: outlet at (0.44, 0.21, 2.25), breaker at (0.21, 0.73, 1.89), camera (14.63, 1.86, 1.86) field 52
 PASS The job overview shows the outlet and the panel's breaker clear of the HUD
 PASS Not in use, the meter is put away, not left lying on the floor
 LOG ProveDead:AN-AL reads 0.0 (AcVolts)
@@ -96,6 +103,9 @@ PASS Next mission: Revvy
 PASS Revvy is hidden until his entrance
 PASS Aling Kuryenta tells what she noticed, in her own words
 PASS Revvy's mission opens on Aling Kuryenta at standing height, no tool or meter left over
+PASS Before Revvy, the plan: circuit 3 feeds two outlets
+PASS Outlet B on the plan
+PASS Then the real second outlet
 PASS Reversed polarity: the fan still runs, the line coming in through the wide slot
 PASS Switched off it is still live: a hand cleaning the motor carries the current
 PASS Live ground: the fan will not start, its case live, nothing flowing, nothing tripping
@@ -110,13 +120,13 @@ PASS He arrives with his entrance and laughs
 PASS His voice plays
 PASS After his entrance the fight starts with Revvy in the sala
 PASS His live portrait shows under his health bar
-LOG Revvy overview: A (0.50, 0.43, 2.96) B (0.70, 0.40, 2.77) Revvy (0.25, 0.46, 2.71) breaker (0.34, 0.85, 2.59)
+LOG Revvy overview: A (0.45, 0.37, 2.78) B (0.67, 0.33, 2.59) Revvy (0.18, 0.40, 2.54) breaker (0.28, 0.81, 2.42)
 PASS The fight overview shows both outlets, the breaker and Revvy
 LOG Revvy floor gap standing: -0.002
 PASS Revvy stands on the floor, neither floating nor sunk (-0.002 m)
 PASS Revvy's house starts live: first, the breaker
 PASS Taking the outlet out before proving it dead costs HP
-PASS Revvy laughs at the mistake
+PASS Revvy laughs and the HP bar drops, but nothing pops up for the mistake (NO HELP THIS TIME · GOOD LUCK)
 LOG ProveDead:AN-AL reads 0.0 (AcVolts)
 PASS Circling the top plate screw counter-clockwise takes outlet B out
 LOG TestCircuit:AN-AL reads OL (Ohms)
@@ -137,5 +147,8 @@ PASS He vanishes: REVVY DEFEATED
 LOG Revvy result: card=True headline=REVVY DEFEATED inRoom=False gone=True stage=Result
 PASS The result card says REVVY DEFEATED
 PASS He stays gone after his defeat
+LOG Revvy's card: SMALL | Touched the wiring before proving it dead with the meter | Where: outlet A | −5 HP
+PASS Only at the end, the card names the mistake made during the fight
+PASS Details: the same mistake with how to do it right
 PASS Back to the missions: Revvy is put away, his voice and sparks with him
-PASSED 2026-10-12T13:59:14.9982844Z
+PASSED 2026-10-14T20:30:14.7418876Z

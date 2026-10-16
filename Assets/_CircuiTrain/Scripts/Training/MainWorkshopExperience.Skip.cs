@@ -25,6 +25,8 @@ namespace CircuiTrain.Training
                 if (session == null || !session.IsBoardMission) return false;
                 if (session.IsBasicsMission) return session.ReplayingBasics;
                 if (session.IsConnectMission) return session.ReplayingConnect;
+                if (session.IsSchoolIntro) return session.ReplayingBond;
+                if (session.IsFactoryIntro) return session.ReplayingLight;
                 // The attempt being shown does not count: a first win or Game Over plays in full.
                 string current = session.Stage == TrainingStage.Result ? session.Result?.id : session.Snapshot?.id;
                 return PlayedBefore(session.MissionId, current);
@@ -45,6 +47,7 @@ namespace CircuiTrain.Training
 
         bool GuideSkippable =>
             session.IsBasicsMission ? session.Stage == TrainingStage.BasicsTeaching || session.Stage == TrainingStage.BasicsDemonstration
+            : session.IsSchoolIntro || session.IsFactoryIntro ? session.Stage == TrainingStage.BoardDemonstration
             : session.IsConnectMission && (session.Stage == TrainingStage.BoardSymbolTeaching || session.Stage == TrainingStage.BoardSymbolPractice);
 
         void BuildGuideSkip()
@@ -84,6 +87,18 @@ namespace CircuiTrain.Training
                 }
 
                 boardStation.ShowSymbol(-1, false);
+            }
+            else if (session.IsSchoolIntro && session.Stage == TrainingStage.BoardDemonstration)
+            {
+                // The bond test seen before: straight to the learner's own bonding.
+                StopBondDemo();
+                session.BoardDemonstrationCompleted();
+            }
+            else if (session.IsFactoryIntro && session.Stage == TrainingStage.BoardDemonstration)
+            {
+                // The clamp seen before: straight to the learner's own lockout.
+                StopClampDemo();
+                session.BoardDemonstrationCompleted();
             }
 
             WorkshopSoundPlayer.Play(WorkshopCue.Select);

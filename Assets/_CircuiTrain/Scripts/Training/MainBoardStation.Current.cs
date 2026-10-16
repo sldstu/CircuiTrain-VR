@@ -30,13 +30,13 @@ namespace CircuiTrain.Training
         /// optional appliance plugged in, for <paramref name="seconds"/> or until <see cref="HideCurrent"/>.
         /// <paramref name="live"/> also shimmers live conductors that carry nothing.
         /// </summary>
-        public void ShowCurrent(WiringBoard board,PluggedAppliance appliance=null,float seconds=0,bool live=true,string[] trace=null)
+        public void ShowCurrent(WiringBoard board,PluggedAppliance appliance=null,float seconds=0,bool live=true,string[] trace=null,BoxFault box=null)
         {
             EnsureCurrentView();
             currentBoard=board; currentAppliance=appliance; currentLive=live;
             currentUntil=seconds>0 ? Time.unscaledTime+seconds:float.PositiveInfinity;
             currentView.Width=OnHouse ? .0032f:.0038f; currentView.Alpha=1;
-            currentView.Show(CurrentFlow.Of(board,appliance),CurrentRoute,live,trace);
+            currentView.Show(CurrentFlow.Of(board,appliance,box),CurrentRoute,live,trace);
         }
         public void HideCurrent()
         {
@@ -66,7 +66,7 @@ namespace CircuiTrain.Training
         {
             if(state==null || OnHouse) return;
             if(effect==BoardEffect.Lit) ShowCurrent(state.Board,null,4.5f,false);
-            else if(effect==BoardEffect.Trip) {
+            else if(effect==BoardEffect.Trip && !HideMistakes) {
                 // The board has tripped by now: show it as it was the moment the power came on.
                 var hot=state.Board.Copy().Power(BreakerState.On,state.Board.SwitchOn);
                 if(CurrentFlow.Of(hot).Short) ShowCurrent(hot,null,2.8f,false);

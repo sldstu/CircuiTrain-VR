@@ -119,6 +119,8 @@ namespace CircuiTrain.Training
         public static readonly (string missionId,string started,string completed)[] Lessons={
             (BoardAssessment.BasicsMissionId,"basics-lesson-started","basics-lesson-completed"),
             (BoardAssessment.ConnectMissionId,"board-lesson-started","board-lesson-completed"),
-            (BoardAssessment.ResIntroMissionId,"res-lesson-started","res-lesson-completed") };
+            (BoardAssessment.ResIntroMissionId,"res-lesson-started","res-lesson-completed"),
+            (BoardAssessment.SchIntroMissionId,"sch-lesson-started","sch-lesson-completed"),
+            (BoardAssessment.FacIntroMissionId,"fac-lesson-started","fac-lesson-completed") };
     }
 }

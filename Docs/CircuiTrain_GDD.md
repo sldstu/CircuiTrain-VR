@@ -287,6 +287,10 @@ Location 1 is rebuilt on a TESDA-style 230 V AC wiring board and has four missio
 
 Below 60 HP is an immediate Game Over: Madame Short's victory cinematic, saved as Failed with gate `BOARD-HP`. Restoring the lamp with clean, tested wiring ends the mission, and the score is the HP left. The standard twenty items (`HUB-MADAME-0n-T1..S5`, rubric `gdd-0.10-board-hp-1`, feedback `board-coaching-1`) record where the points went through a ledger: dangerous mistakes take 25 from Safety and 15 from Procedure, workmanship 15 from Accuracy, small mistakes 5 from Procedure (Ω misuse from Accuracy), and anything beyond a category spills over so the total always equals HP. An unfinished attempt keeps only the earned share of Task and fails gate `BOARD-INCOMPLETE`. Madame Short's health falls only with verified milestones (Mission 3: isolated, switch line connected, no bare copper, lamp restored; Mission 4: isolated, supply L connected, no bare copper, all four device ends good, lamp restored). Mistakes make her laugh; milestones hurt her. The coaching cards name each mistake, how often and its HP cost.
 
+**Boss fights pop up nothing for a mistake (owner, 2026-10-14/15).** In every boss fight (Madame Short, her revenge, Revvy, The Floater) the boss still laughs at a mistake and the HP bar still drops, but nothing pops up: no notice, no red flash, no bubble beside the terminal, no explanation (a short or a live ground shows only as the real world would: the sparks, the bang, the tripped breaker). The pause menu gives only the count and HP lost. Game Over still comes the moment HP falls below 60. Solo jobs and introductions keep popping up each mistake as it happens.
+
+**The end card's list (owner, 2026-10-14: "more proper and cleaner").** Under WHAT WENT WRONG · N MISTAKES, each kind of mistake is one row, the most serious first: a coloured tag (DANGEROUS red, WORKMANSHIP amber, SMALL blue), what happened and where (for example "Worked on the wiring while the breaker was ON · switch load terminal"), how many times, and the HP it cost in all. Details (or What went wrong) turns the same rows into HOW TO DO IT RIGHT, each with its hint. A clean run is one CLEAN RUN row. At most four rows; more kinds point to Details and History. The card grows to fit.
+
 **Retry rule (owner, 2026-10-08).** A result below 60 means the learner must retry that mission; the next mission and the next location stay locked until it is passed. Board bosses are retried directly with Retry, without a refresher gate, and every attempt is kept in history.
 
 **Cinematics.** Every cinematic hides the HUD and tool rack, adds black bars top and bottom with one caption line, and moves the camera through authored close-ups with depth of field. The First connection demonstration slows the sparks for the short itself. Madame Short's entrance, defeat and Game Over use her six performances and her own electricity (violet arcs between her hands and head, spark showers, a flickering glow). Watching creates no evidence; the demonstration's completion is recorded only when it ends.
@@ -386,6 +390,8 @@ Location 2 moves the learner one step at a time from the trainer board to real h
 - Outlet checks, live, with the outlet fitted: L to N 230 V, L to ground 230 V, N to ground 0 V. The job is finished only after all three checks on every outlet.
 - Fitting: an outlet screwed into its box hides its screws, so it must be unscrewed and pulled out (with the power off) before any wiring, and screwed back in before power.
 
+**The plan and its symbols (owner, 2026-10-15).** Every location after the hub adds the plan symbols its job uses, in the standard Philippine plan symbols (Philippine Electrical Code Part 1, Appendix A, as used in TESDA EIM and on DPWH school plans). A wiring plan is taped to the work wall (`WiringPlan`, built by the fixture), in the overview and open to a close look at any time (click it or pick it with the controller; right click or ○ steps back). Location 2's is a floor plan of the sala, sheet E-1: the panelboard (LP), duplex convenience outlets A and B (grounding type: a circle with two lines), the branch between them, the home run to the panelboard numbered 3 (the panel's circuit) with three marks for its three wires, and the ground symbol, each in its legend. Before the introduction the guide reads it first, symbol then real part: the outlet symbol then the outlet, the panelboard then the panel, the home run and its three marks then the red, white and green wires, then ground. Before Revvy the plan shows circuit 3 feeding two outlets, then the real outlet B.
+
 **Who speaks (owner, 2026-10-11).** Aling Kuryenta is the homeowner and knows nothing about wiring: she opens each job by saying what is wrong in her own words ("the outlet gets warm and sparks when I plug in the electric fan", "my hand tingled on the electric fan's metal cover"), never how to fix it. Every instruction and demonstration line is the game's neutral guide, labelled GUIDE or WATCH, not a character. Manong Ohmar stays in his workshop. The same applies to the later locations' NPCs.
 
 **What you work with, shown first (owner, 2026-10-12).** After Aling Kuryenta and before the job, the guide explains on the real outlet, one beat at a time (Next), with a desk fan plugged in and the current drawn: how an outlet works (from the house panel, through the wall, into the box, through the fan and back); with the plate and box cut away, RED the line on the BRASS screw feeding the NARROW slot and WHITE the neutral on the SILVER screw feeding the WIDE slot (different metals so they never get mixed up), each seen close from its side with an arrow on the screw; GREEN the ground on the GREEN screw, its route to the round hole, the plug's round pin and the fan's metal case drawn in green while nothing flows in it; the ground at work (a worn wire touches the fan's case, the current rushes down the ground and the breaker trips); and no ground (the same fault with the green wire left off: nothing trips, the fan still runs, the case is live, and a hand touching it carries the current to the floor).
@@ -424,19 +430,100 @@ Location 2 moves the learner one step at a time from the trainer board to real h
 
 ### 9.3 School building
 
-NPC Ma'am Amparo. Conduit Installation maps to ELC741301 and embeds measurement, wire-way, and cable-tray work.
+NPC Ma'am Amparo. Conduit Installation maps to ELC741301 and embeds measurement practice.
 
-1. **Introduction:** explain and demonstrate placing a conduit section, its required support and the grounding bond on a small sample; the learner repeats the needed actions.
-2. **Solo job:** the same conduit and bonding job without guidance. Scored.
-3. **The Floater:** complete one short conduit run and its missing grounding connection. One work area replaces the separate hallway, classroom and laboratory missions. Do not add a second conduit-material workflow unless the boss actually requires it.
+#### Location 3 design (owner, approved 2026-10-13)
+
+The school's computer lab, one work wall: EMT only, the conduit already placed, and the job is bonding it. Every mission uses the same board gameplay and controls as Locations 1 and 2 (strip, hook, tighten, unscrew and fit the outlet, meter, breaker), the same pause menu, end cards, replay skipping and history. HP is the score in both scored missions with the same rules (start at 100, small 5, workmanship 15, dangerous 40, below 60 is Game Over). Location 3 opens when Revvy is passed; the solo job opens after the introduction, The Floater after the solo job is passed.
+
+| ID | Part | Scored |
+|---|---|---|
+| `SCH-INTRO-01` | Bonding the lab box (guided) | No (recorded) |
+| `SCH-SOLO-01` | The lab outlet (no guidance) | Yes, HP is the score |
+| `SCH-BOSS-01` | The Floater | Yes, HP is the score |
+
+**The lab.** A Filipino public-school computer lab built in Main beside the house (`SchoolLabSetup`, `CircuiTrain/Location 3/Build School Lab` or `Temp/circuitrain-lab-setup.request`): louvred windows, a whiteboard and signs, two rows of student tables with twelve PCs (monitor, tower, AVR and a monobloc chair each) all facing the whiteboard, and the teacher's table with its own unit and tower. The PCs are on the circuit being worked on: with the lab breaker off every screen and power light goes dark, and when power returns each PC boots, a moment apart.
+
+**The work wall.** The lab panel (breaker and ground bar) feeds a surface EMT run: panel connector, conduit, coupling 1 with strap 1, a junction box, conduit, coupling 2 with strap 2, and the teacher's galvanized outlet box with the Wide-series duplex outlet from Location 2. No green wire comes from the panel: the conduit itself is the ground path. Inside the outlet box a short green jumper joins the outlet's green screw to the box's own green screw.
+
+**New in this location.**
+- Bonding: every metal part (the conduit, the junction box, the outlet box and the outlet's ground hole) must be joined to the ground bar. A loose coupling setscrew or strap breaks the path, and everything after it "floats".
+- The bond test: power off, meter on Ω, black on the ground bar, red on each box and the ground hole. About 0 Ω is bonded; OL is floating. The job is finished only after every bond is proved.
+- Fittings: coupling setscrews and strap screws are tightened with the screwdriver like terminal screws.
+
+**Who speaks.** Ma'am Amparo is the ICT teacher and knows nothing about wiring: she says what is wrong in her own words (a student felt a tingle from the metal box behind her table, the inspector says the boxes are "floating"), never how to fix it. The neutral GUIDE and WATCH labels teach.
+
+**The plan.** The lab's plan (sheet E-2) is an elevation of the work wall: the panelboard LP-CL1 and its ground, the EMT run on the wall (also the ground path), the junction box (a circle with a J), the teacher's duplex outlet and Detail A, the green bonding jumper from the outlet's green screw to the box's, each in its legend. After the student's tingle the guide reads it, symbol then real part: the panelboard and ground then the ground bar, the junction box symbol then the junction box, then the EMT run and Detail A.
+
+**Shown first (reworked 2026-10-14, the owner did not follow the first version).** The ground path is always a green line drawn from the ground bar as far as it really reaches (`WiringBoard.GroundReach`). Before the introduction the guide explains on the real wall, one beat at a time, problem first: what the student felt (a scraped red wire touches the floating box, nothing trips, a hand on it carries the current to the floor); the ground path drawn a piece at a time from the ground bar, the camera and the arrow following it (ground bar, coupling, junction box, coupling, outlet box, box green screw, jumper to the outlet); a good bond at work (the same scrape, the current races down the pipe and the breaker trips); then each break up close: the coupling, where the green line stops at the loose setscrew until the screw turns in and bites and the line jumps across, and the jumper, lying loose in the box until it lands on the box's green screw and the line reaches the outlet. In the bond test the meter's test current is drawn: to the junction box it gets through (0 Ω), to the outlet box it stops at the break (OL). While the learner bonds the box the green line grows with each fix.
+
+**What you did.** Right after the introduction (not after a replay), Ma'am Amparo asks what was changed, and the guide recaps on the learner's own finished wall: safe first (breaker off, proved dead), the coupling and strap (the ground passes), the jumper (the outlet and every PC plugged in are joined to the ground), the meter's proof (the whole green line drawn again), and the tingle gone (the same scrape now trips the breaker). Then the lesson card.
+
+**Introduction (`SCH-INTRO-01`).** The lab outlet works but its box floats: coupling 2 and strap 2 are loose and the jumper lies in the box, never landed. The learner switches the lab breaker off and proves the outlet dead; the guide demonstrates the bond test (junction box about 0 Ω, outlet box OL) and points at the loose coupling and the unlanded jumper; the learner fastens the strap and the coupling, takes the outlet out, lands the jumper on the box's green screw, fits the outlet, proves every bond and powers the lab.
+
+**Solo job (`SCH-SOLO-01`).** The inspector tagged the lab's outlet box: the same job nearer the panel (coupling 1 and strap 1 loose, the jumper never landed), with no guidance. Find what floats with the meter, bond it, prove it, power the lab.
+
+**The Floater (`SCH-BOSS-01`).** Before the fight the guide shows its tricks on the wall as it is: the green line drawn from the bar stopping at a coupling that looks tight but never bit the pipe, and the green jumper on the outlet's silver neutral screw (a plug-in tester says all is well, but the PCs' metal cases hang on the neutral and the box's green screw holds nothing), then the tingle (one scrape, the box goes live, nothing trips). Everything starts live and fitted:
+1. Coupling 2's setscrew never bit the conduit.
+2. The green jumper runs from the green screw to the neutral screw.
+3. Madame Short's leftover: too much bare copper on the white neutral, touching the green screw beside it.
+
+The Floater's health falls only with verified milestones: isolated, the break found with the meter, every bond restored with the neutral clean, every bond proved, and the finished job.
+
+**Mistakes.** The earlier locations' mistakes all apply. New ones: powering the lab with metal not bonded to ground (dangerous, 40 HP), with a loose coupling or strap (workmanship, 15), or without proving every bond with the meter (small, 5).
+
+**The Floater (presentation).** A pale green ghost of floating metal that never touches the floor: it hovers, drifts and turns slowly and flickers like a bad ground, more as it weakens. Its voice is synthesized like the other bosses'. Its entrance: sparks crawl along the pipe and it seeps out of the outlet box, drifts to its spot and laughs. Its defeat: every proved bond jolts it, it flickers, sinks and fades to nothing, and the lab's PCs boot again. Its live portrait sits under its health bar, and all three missions have mission card pictures.
+
+**Verification.** The bonding rules, floating metal, bond tests, mistakes, HP, unlock order, lesson replay and instructor import are covered by EditMode tests (`SchoolTests`, 23). The lab walkthrough (`Temp/circuitrain-lab-playmode.request`, report in `Docs/Validation/LabPlayMode.txt`) plays all three missions in Main with the mouse and the station's own gestures: 112 checks passed on 2026-10-15, including the reworked explanations and their green line, the recap, the bond demonstration, the PCs going dark and booting, The Floater's entrance, reactions, defeat and the result cards, the unlock order and the mission card pictures.
 
 ### 9.4 Industrial factory
 
 NPC Kuya Jouel. Lighting Circuit maps to ELC741303 LO 3.3.
 
-1. **Introduction:** show one lighting layout, a branch connection and the meaning of its supplied load/protection indicators, then let the learner practise the required operation.
-2. **Solo job:** the same branch connection without guidance. Scored.
-3. **Lord Overload:** complete/correct one small lighting branch and resolve the indicated overload using only taught, reviewed choices and physical operations. Separate track, floodlighting and task-lighting missions are removed from the active route.
+#### Location 4 design (owner, approved 2026-10-15)
+
+The factory's maintenance bay, one work wall: a lighting branch of LED T8 battens, with lockout/tagout as a hands-on step and a clamp meter for current. Every mission uses the same board gameplay and controls as Locations 1 to 3 (strip, hook, tighten, open and close a light's cover, meter, breaker), the same pause menu, end cards, replay skipping and history. HP is the score in both scored missions with the same rules (start at 100, small 5, workmanship 15, dangerous 40, below 60 is Game Over). Location 4 opens when The Floater is passed; the solo job opens after the introduction, Lord Overload after the solo job is passed. The "bigger breaker" trick moved to Location 5, where breaker sizing is the topic.
+
+| ID | Part | Scored |
+|---|---|---|
+| `FAC-INTRO-01` | The new light (guided) | No (recorded) |
+| `FAC-SOLO-01` | The flickering row (no guidance) | Yes, HP is the score |
+| `FAC-BOSS-01` | Lord Overload | Yes, HP is the score |
+
+**The bay.** A Filipino factory maintenance bay built in Main beyond the computer lab (`FactoryBaySetup`, `CircuiTrain/Location 4/Build Factory Bay` or `Temp/circuitrain-factory-setup.request`): painted hollow-block walls with a green dado, a steel roof on trusses, high windows, a half-open roll-up door, a machine table with a bench grinder and a drill press, the maintenance bench, a step ladder, parts shelving, a pallet of cartons, the fire extinguisher, signs (KALIGTASAN MUNA, LOCKOUT / TAGOUT, DANGER 230 V) and a battery work light. Four LED battens hang from the trusses and two more (lights A and B) are on the work wall over the machine table. What is lit and what runs comes from the board's own load flow: with circuit 7 off the row goes dark; the grinder's wheels and the drill's chuck turn while the machines have power; a light whose line is hooked the wrong way and pushed out flickers.
+
+**The work wall.** The bay's lighting panel LP-2 (door open) holds circuit 7, the lights (20 A), and circuit 9, the machines (30 A). Circuit 7's red home run goes up to the cable tray and through the row's wall switch to every light; each light's three tails come down a flexible drop to the terminal block (L, ground, N) at its end, under a hinged end cover. Circuit 9 goes to its own terminal box beside light A, where the machines' cable from the table belongs. The red lockout station hangs beside the panel.
+
+**New in this location.**
+- A lighting branch: one breaker and one switch feeding several lights side by side; every light's current adds up on the one home run.
+- Lockout/tagout: after the breaker goes off, the learner's own padlock and tag go on it from the lockout station (one click); only taking them off lets it back on. Work on a light that is off but not locked costs 5 HP.
+- The clamp meter: the meter gains an A~ position and a jaw that closes round one conductor and reads its current without touching the copper. The job is proved by clamping the home run with every light on.
+- Overload: a heavy load tapped onto the lighting circuit puts more current on the home run than its breaker allows; the drawn current turns hot where a wire carries more than its size.
+
+**Who speaks.** Kuya Jouel runs the bay's machines and knows nothing about wiring: he says what is wrong in his own words (a new light nobody wired, a row that blinks, the lights going dark every afternoon), never how to fix it. The neutral GUIDE and WATCH labels teach.
+
+**The plan.** The bay's plan (sheet E-3) is a lighting layout: the lighting fixtures (long rectangles) each with the letter of its switch, the single-pole switch S, the panelboard LP-2, the home runs of circuits 7 and 9 (a short line with an arrow toward the panelboard and the circuit number), the junction box (J) and the machines' motor symbol (M), each in its legend. It is pinned in the panel corner and can be read any time.
+
+**Shown first.** The current is drawn as the load flow has it: every lit light's share on its own wires and the total on the home run, each line thicker with more amps, hot past what the wire can carry. Before the introduction the guide explains on the real wall, problem first: the plan (fixture, switch, home run 7, each then the real part); one circuit, many lights; the currents adding up (0.80 A for five lights, 0.96 A with light A); too much on one circuit (machines tapped on, 22.4 A on the 20 A home run, the breaker trips and the bay goes dark); lockout/tagout (the lock and tag going on); and inside a light (L, ground, N on the terminal block).
+
+**What you did.** Right after the introduction (not after a replay), Kuya Jouel asks what was done, and the guide recaps on the learner's own finished wall: off, locked and proved dead; red on L, white on N, green on the ground screw; tested with Ω before power, then the cover, the lock off, the breaker and the switch; and the clamp's proof (0.96 A, far under 20 A, the machines on circuit 9). Then the lesson card.
+
+**Introduction (`FAC-INTRO-01`).** A new LED batten (light A) hangs in the row with its cover off and its tails unprepared; light B's cover is off too, so the circuit can be proved dead at its block; the row is live. The guide first clamps the live home run (0.80 A) and light B's own red wire (0.16 A). Then the learner switches circuit 7 off, locks it out, proves it dead at light B's block, strips and lands light A's three wires, tests with Ω, closes both covers, takes the lock off, switches on and proves the row with the clamp.
+
+**Solo job (`FAC-SOLO-01`).** Light A flickers (its line hooked the wrong way and pushed out loose) and light B never lit (its neutral never landed); both covers are off. Lock out, prove dead, fix both, test, close, power and prove with the clamp, with no guidance.
+
+**Lord Overload (`FAC-BOSS-01`).** Before the fight the guide reads circuit 9 on the plan (the machines' own circuit, J and M) and shows his tricks on the wall as it is. Everything starts live:
+1. He tapped the machines' cable onto light A's terminal block, two wires under each screw: 22.4 A on the lighting circuit's 20 A breaker, circuit 9 unused and off.
+2. Light B's line is hooked the wrong way and loose.
+3. Madame Short's leftover: too much bare copper on light B's neutral, beside its green screw.
+
+His health falls only with verified milestones: isolated and locked, the overload found with the clamp, the machines moved to circuit 9 with light A clean, light B fixed, and the finished, proved job.
+
+**Mistakes.** The earlier locations' mistakes all apply. New ones: working on a light that is off but not locked out (small, 5 HP), powering a light that is wired live to its metal (dangerous, 40) or with a wire on the wrong terminal (workmanship, 15).
+
+**Lord Overload (presentation).** A big round figure wrapped in orange cables: he breathes heavily, shifts his weight, his belly bounces when he laughs and a fix knocks him back a step. His voice is synthesized: a deep chest voice over the 60 Hz hum of an overloaded transformer. His entrance: the row browns out and flickers as the home run glows hot, and he stomps in through the roll-up door to his spot and laughs. His defeat: every proved circuit jolts him, he sags and deflates like a tyre losing its air, and the row comes back on, steady. On Game Over the bay trips dark and he laughs. His live portrait sits under his health bar, and all three missions have mission card pictures. As in every boss fight, nothing pops up for a mistake: he laughs and the HP bar drops, and the end card lists them.
+
+**Verification.** The bay's circuit (load flow, overload, lockout, clamp), mistakes, HP, unlock order, lesson replay and instructor import are covered by EditMode tests (`FactoryTests`, 21). The factory walkthrough (`Temp/circuitrain-factory-playmode.request`, report in `Docs/Validation/FactoryPlayMode.txt`) plays all three missions in Main with the mouse (the breaker, the lockout station and the lock, stripping and hooking a light's wire, the plan, the clamp round the home run) and the station's own gestures: 113 checks passed on 2026-10-15, including the plan and every explanation beat, the drawn currents, the clamp demonstration, the recap, the solo job, Lord Overload's entrance, fight and defeat, the result cards and the unlock order. EditMode: 352 of 353 (the one failure was the catalog test still expecting Location 4 to be coming soon; it is updated and needs one more run) passed.
 
 ### 9.5 Power plant
 

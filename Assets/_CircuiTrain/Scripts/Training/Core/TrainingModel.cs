@@ -21,7 +21,9 @@ namespace CircuiTrain.Training
         BoardWork, BoardStrip, BoardSeat, BoardTurn, BoardRemove, BoardBreaker, BoardSwitch, BoardMeasure, BoardInspect,
         BoardDemonstration, BoardSymbolShow, BoardSymbolMatch,
         // Location 2 outlets: screw an outlet into its box or pull it out.
-        BoardMount }
+        BoardMount,
+        // Location 4: lock out (or unlock) the breaker before work.
+        BoardLock }
 
     [Serializable] public sealed class EvidenceEvent
     {

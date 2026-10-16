@@ -3,13 +3,13 @@ using UnityEngine;
 namespace CircuiTrain.Training
 {
     /// <summary>
-    /// Location 2's house in Main: Aling Kuryenta's sala, beside Ohmar's workshop. The room itself
-    /// is authored by <c>CircuiTrain/Location 2/Build Residential House</c>; this component only
-    /// names the places the missions use. The back wall is the work wall: the house panel, the
-    /// sala outlet box, a second outlet box for Revvy's house, and the trainer board for the
-    /// introduction. Every anchor's local +Z points up the wall and +Y out into the room.
-    /// Aling Kuryenta is the homeowner, not an electrician: she only says what is wrong. The
-    /// instructions come from the game's guide, not from a character.
+    /// A work room in Main and the places its missions use. Location 2's house (Aling Kuryenta's
+    /// sala, beside Ohmar's workshop, authored by <c>CircuiTrain/Location 2/Build Residential House</c>):
+    /// the house panel, the sala outlet box, a second outlet box for Revvy's house, and the trainer
+    /// board for the introduction. Location 3's computer lab uses the same anchors, with a
+    /// <see cref="SchoolLab"/> beside this component for its conduit run. The back wall is the work
+    /// wall; every anchor's local +Z points up the wall and +Y out into the room. The people there
+    /// only say what is wrong; the instructions come from the game's guide, not from a character.
     /// </summary>
     public sealed class ResidentialHouse : MonoBehaviour
     {
@@ -45,6 +45,23 @@ namespace CircuiTrain.Training
         public GameObject Guide => guide;
         /// <summary>Revvy, put away until his mission.</summary>
         public GameObject Boss => boss;
+
+        /// <summary>Location 3's computer lab, rather than Location 2's house.</summary>
+        public bool IsLab => GetComponent<SchoolLab>()!=null;
+        /// <summary>Location 4's factory bay, rather than the house or the lab.</summary>
+        public bool IsFactory => GetComponent<FactoryBay>()!=null;
+        /// <summary>The house (<paramref name="lab"/> false) or the computer lab in the open scene, inactive ones included.</summary>
+        public static ResidentialHouse Find(bool lab)
+        {
+            foreach(var room in FindObjectsByType<ResidentialHouse>(FindObjectsInactive.Include,FindObjectsSortMode.None)) if(room.IsLab==lab && !room.IsFactory) return room;
+            return null;
+        }
+        /// <summary>The factory bay in the open scene, inactive included.</summary>
+        public static ResidentialHouse FindFactory()
+        {
+            foreach(var room in FindObjectsByType<ResidentialHouse>(FindObjectsInactive.Include,FindObjectsSortMode.None)) if(room.IsFactory) return room;
+            return null;
+        }
 
         public void Configure(Transform camera,Transform wall,Transform panelAnchor,Transform a,Transform b,Transform board,Transform guideAt,Transform bossAt,GameObject guideCharacter,GameObject bossCharacter)
         {

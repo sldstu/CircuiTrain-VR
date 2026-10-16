@@ -1,4 +1,4 @@
-Started 2026-10-12T13:34:33.1475180Z
+Started 2026-10-14T20:22:56.0736326Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Main runs the wiring-board campaign
@@ -127,7 +127,7 @@ LOG 12-m2-short-demo shot 3 at 11.7s: ...and the extra bare copper now touches t
 LOG 12-m2-short-demo shot 4 at 14.0s: SHORT CIRCUIT! The current skips the lamp and rushes through the bare copper. |  | current: short
 LOG 12-m2-short-demo shot 5 at 16.9s: The breaker trips and the current stops. That's its job: it saves the wire from overheating. |  | current: none
 LOG 12-m2-short-demo shot 6 at 20.1s: Look again, slowly. The lamp is skipped, so nothing holds the current back: it rushes, heats the wire and sparks. |  | current: short
-LOG 12-m2-short-demo shot 7 at 23.1s: The right way, through the lamp: the lamp holds the current to a small, safe flow. |  | current: flow
+LOG 12-m2-short-demo shot 7 at 23.2s: The right way, through the lamp: the lamp holds the current to a small, safe flow. |  | current: flow
 LOG 12-m2-short-demo shot 8 at 25.6s: Never switch on before you test. Your turn: make it safe and fix it. |  | current: none
 PASS The short demonstration shows the current: the right path, the shortcut through bare copper, stopped by the trip, again slowly, then the right path (flow,none,none,short,none,short,flow,none)
 PASS After the short-circuit cinematic the learner fixes it
@@ -155,7 +155,7 @@ PASS No guidance during the boss
 PASS Turning the dial past Ω on a live board is not a measurement
 PASS Touching a live terminal is refused
 PASS Working live costs 40 HP
-PASS The shock is shown beside the terminal in the boss too
+PASS In the boss nothing pops up for the mistake, only the HP bar drops to 60 (NO HELP THIS TIME · GOOD LUCK / )
 LOG ProveDead reading 0.0 (AcVolts)
 LOG TestCircuit reading 176 (Ohms)
 PASS Finishing with 60 HP passes with a score of 60
@@ -172,6 +172,8 @@ PASS Madame Short falls, lies fizzing and vanishes in a last discharge
 LOG Her lowest point while lying: 0.000 to 0.000 m above the floor
 PASS She lies on the floor, neither floating nor sunk into it
 PASS The result card shows the win with its HP score
+LOG Madame Short's card: DANGEROUS | Worked on the wiring while the breaker was ON | Where: switch load terminal | −40 HP
+PASS The end card names the mistake, where it was and what it cost
 PASS Passing Madame Short opens her revenge
 PASS Replay brings Madame Short back for the fight
 LOG Mission card picture rendered for HUB-MADAME-01
@@ -198,12 +200,16 @@ PASS 22-m4-entrance cinematic started
 LOG 22-m4-entrance shot 1 at 1.6s: She lives in bad connections. | MADAME SHORT'S REVENGE | current: none
 LOG 22-m4-entrance shot 2 at 4.9s: This time she hid more than one fault. |  | current: none
 PASS First live touch: 60 HP left
+PASS The revenge: the live touch pops up nothing, only the HP bar drops
 PASS Below 60 HP is Game Over and saved as failed
+PASS The mistake that ends the fight pops up nothing either (NO HELP THIS TIME · GOOD LUCK)
 LOG Mission card picture rendered for HUB-MADAME-02
 PASS 24-m4-game-over cinematic started
 LOG 24-m4-game-over shot 1 at 3.6s: Your HP fell below 60. Madame Short wins this round. | GAME OVER | current: none
 LOG 24-m4-game-over shot 2 at 4.7s: Your HP fell below 60. Madame Short wins this round. | GAME OVER | current: none
 PASS The result card shows the Game Over
+LOG Game Over card: DANGEROUS | Worked on the wiring while the breaker was ON | Where: switch line terminal | ×2    −80 HP
+PASS The Game Over card lists what went wrong
 PASS Game Over keeps the next mission locked until a pass
 PASS The revenge's entrance shows a hold-to-skip prompt on a replay
 PASS Holding A skips the revenge's entrance on a replay
@@ -225,5 +231,5 @@ PASS Location 1 shows as cleared and Location 2 as open
 PASS Four scored attempts saved: 60, 100, game over, 100
 LOG Scores: HUB-MADAME-01=60 Passed, HUB-MADAME-01=100 Passed, HUB-MADAME-02=20 Failed, HUB-MADAME-02=100 Passed
 PASS Instructor import replays and accepts every board attempt and lesson
-LOG Retained internal learner: BOARD-SMOKE-20261012-133441
-PASSED 2026-10-12T13:38:29.1815463Z
+LOG Retained internal learner: BOARD-SMOKE-20261014-202308
+PASSED 2026-10-14T20:26:56.6271854Z

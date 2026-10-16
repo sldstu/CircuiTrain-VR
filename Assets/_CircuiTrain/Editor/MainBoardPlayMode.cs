@@ -31,8 +31,8 @@ namespace CircuiTrain.EditorTools
         const string ClearSettingsRequest="Temp/circuitrain-clear-settings.request";
         const string RoomDumpRequest="Temp/circuitrain-room-dump.request";
         // Location 1's walkthrough, or Location 2's (MainBoardPlayMode.House.cs) while its run is on.
-        static string Report => HouseRun ? "Docs/Validation/HousePlayMode.txt":"Docs/Validation/BoardPlayMode.txt";
-        static string Folder => HouseRun ? "Docs/Validation/HousePlayMode":"Docs/Validation/BoardPlayMode";
+        static string Report => FactoryRun ? "Docs/Validation/FactoryPlayMode.txt":LabRun ? "Docs/Validation/LabPlayMode.txt":HouseRun ? "Docs/Validation/HousePlayMode.txt":"Docs/Validation/BoardPlayMode.txt";
+        static string Folder => FactoryRun ? "Docs/Validation/FactoryPlayMode":LabRun ? "Docs/Validation/LabPlayMode":HouseRun ? "Docs/Validation/HousePlayMode":"Docs/Validation/BoardPlayMode";
         const string Pending="CircuiTrain.BoardSmoke.Pending", Running="CircuiTrain.BoardSmoke.Running";
         static IEnumerator routine;
         static bool ticking, completed;
@@ -78,11 +78,11 @@ namespace CircuiTrain.EditorTools
                 smokeSettings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
                 InputSystem.settings=smokeSettings;
                 mouse=InputSystem.AddDevice<Mouse>(); keyboard=InputSystem.AddDevice<Keyboard>(); gamepad=InputSystem.AddDevice<Gamepad>();
-                completed=false; routine=HouseRun ? ExerciseHouse():Exercise(); nextFrame=Time.frameCount+5; deadline=EditorApplication.timeSinceStartup+900;
+                completed=false; routine=FactoryRun ? ExerciseFactory():LabRun ? ExerciseLab():HouseRun ? ExerciseHouse():Exercise(); nextFrame=Time.frameCount+5; deadline=EditorApplication.timeSinceStartup+900;
                 try { EditorWindow.GetWindow(typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView",true)).Focus(); } catch { }
             }
             if(state==PlayModeStateChange.ExitingPlayMode) Cleanup();
-            if(state==PlayModeStateChange.EnteredEditMode) { SessionState.SetBool(Pending,false); SessionState.SetBool(HouseFlag,false); }
+            if(state==PlayModeStateChange.EnteredEditMode) { SessionState.SetBool(Pending,false); SessionState.SetBool(HouseFlag,false); SessionState.SetBool(LabFlag,false); SessionState.SetBool(FactoryFlag,false); }
         }
         static void Update()
         {
@@ -115,6 +115,14 @@ namespace CircuiTrain.EditorTools
             if(File.Exists(HouseRequest) && !EditorApplication.isCompiling && !EditorApplication.isUpdating && !EditorApplication.isPlayingOrWillChangePlaymode) {
                 File.Delete(HouseRequest);
                 try { RunHouse(); } catch(Exception ex) { File.WriteAllText("Docs/Validation/HousePlayMode.txt","FAILED TO START: "+ex); }
+            }
+            if(File.Exists(LabRequest) && !EditorApplication.isCompiling && !EditorApplication.isUpdating && !EditorApplication.isPlayingOrWillChangePlaymode) {
+                File.Delete(LabRequest);
+                try { RunLab(); } catch(Exception ex) { File.WriteAllText("Docs/Validation/LabPlayMode.txt","FAILED TO START: "+ex); }
+            }
+            if(File.Exists(FactoryRequest) && !EditorApplication.isCompiling && !EditorApplication.isUpdating && !EditorApplication.isPlayingOrWillChangePlaymode) {
+                File.Delete(FactoryRequest);
+                try { RunFactory(); } catch(Exception ex) { File.WriteAllText("Docs/Validation/FactoryPlayMode.txt","FAILED TO START: "+ex); }
             }
             if(routine==null || !EditorApplication.isPlaying) return;
             EditorApplication.QueuePlayerLoopUpdate();
@@ -273,11 +281,13 @@ namespace CircuiTrain.EditorTools
             yield return null;
             Pointer(to); yield return null; yield return null;
         }
-        static IEnumerator Circle(Vector2 centre,float radius,float degrees,int steps,string midShot=null)
+        static IEnumerator Circle(Vector2 centre,float radius,float degrees,int steps,string midShot=null) => Circle(()=>centre,radius,degrees,steps,midShot);
+        /// <summary>The same circle around a centre that may move on screen (the camera still easing in): it follows it.</summary>
+        static IEnumerator Circle(Func<Vector2> centre,float radius,float degrees,int steps,string midShot=null)
         {
             // Clockwise on screen is a decreasing angle; the board's camera looks down at the screws.
             float start=180;
-            Vector2 At(float a) => centre+new Vector2(Mathf.Cos(a*Mathf.Deg2Rad),Mathf.Sin(a*Mathf.Deg2Rad))*radius;
+            Vector2 At(float a) => centre()+new Vector2(Mathf.Cos(a*Mathf.Deg2Rad),Mathf.Sin(a*Mathf.Deg2Rad))*radius;
             var settle=Settle(At(start)); while(settle.MoveNext()) yield return null;
             Pointer(At(start)); yield return null;
             Pointer(At(start),true); yield return null; yield return null;
@@ -800,7 +810,9 @@ namespace CircuiTrain.EditorTools
             station.SelectTool((int)BoardTool.Screwdriver);
             Check(!station.Turn(BoardPoint.SwOut,false),"Touching a live terminal is refused");
             Check(station.State.HP==60 && !station.State.GameOver,"Working live costs 40 HP");
-            Check(station.Confirmation.StartsWith("Zap"),"The shock is shown beside the terminal in the boss too");
+            e=Frames(3); while(e.MoveNext()) yield return null;
+            Check(!station.Confirmation.StartsWith("Zap") && !room.ToastShown.StartsWith("−") && room.PlayerHpShown=="60",
+                "In the boss nothing pops up for the mistake, only the HP bar drops to 60 ("+room.ToastShown+" / "+station.Confirmation+")");
             e=Seconds(.5f); while(e.MoveNext()) yield return null;
             e=Shot("18-m3-hp-damage"); while(e.MoveNext()) yield return null;
             station.SelectTool(-1);
@@ -814,6 +826,9 @@ namespace CircuiTrain.EditorTools
             e=Seconds(.6f); while(e.MoveNext()) yield return null;
             e=Shot("20-m3-result"); while(e.MoveNext()) yield return null;
             Check(room.ResultsCardVisible && room.ResultsHeadline=="MADAME SHORT DEFEATED","The result card shows the win with its HP score");
+            Log("Madame Short's card: "+string.Join(" / ",room.ResultsRows));
+            Check(room.ResultsRows.Length==1 && room.ResultsRows[0].StartsWith("DANGEROUS") && room.ResultsRows[0].Contains("breaker was ON")
+                && room.ResultsRows[0].Contains("switch load terminal") && room.ResultsRows[0].EndsWith("−40 HP"),"The end card names the mistake, where it was and what it cost");
             Check(provider.GetLockState(BoardAssessment.RevengeMissionId)==MissionLockState.Unlocked,"Passing Madame Short opens her revenge");
             e=Press(room,"Replay"); while(e.MoveNext()) yield return null;
             Check(room.BossVisible,"Replay brings Madame Short back for the fight");
@@ -861,8 +876,12 @@ namespace CircuiTrain.EditorTools
             station.SelectTool((int)BoardTool.Stripper);
             station.Strip(BoardPoint.SwIn,.55f);
             Check(station.State.HP==60,"First live touch: 60 HP left");
+            e=Frames(3); while(e.MoveNext()) yield return null;
+            Check(!room.ToastShown.StartsWith("−") && !station.Confirmation.StartsWith("Zap") && room.PlayerHpShown=="60","The revenge: the live touch pops up nothing, only the HP bar drops");
             station.Strip(BoardPoint.SwIn,.55f);
             Check(session.Stage==TrainingStage.Result && session.Result.outcome==AttemptOutcome.Failed && session.Result.failedGates.Any(g=>g.id=="BOARD-HP"),"Below 60 HP is Game Over and saved as failed");
+            e=Frames(3); while(e.MoveNext()) yield return null;
+            Check(!room.ToastShown.StartsWith("−") && !station.Confirmation.StartsWith("Zap"),"The mistake that ends the fight pops up nothing either ("+room.ToastShown+")");
             // The revenge's card picture: Madame Short laughing over a Game Over, her arcs crackling.
             e=WaitStarted(room); while(e.MoveNext()) yield return null;
             for(float until=Time.unscaledTime+5;Time.unscaledTime<until && room.BoardCinematic.Elapsed<3.2f;) yield return null;
@@ -871,6 +890,8 @@ namespace CircuiTrain.EditorTools
             e=Seconds(.6f); while(e.MoveNext()) yield return null;
             e=Shot("25-m4-game-over-result"); while(e.MoveNext()) yield return null;
             Check(room.ResultsCardVisible && room.ResultsHeadline=="GAME OVER","The result card shows the Game Over");
+            Log("Game Over card: "+string.Join(" / ",room.ResultsRows));
+            Check(room.ResultsRows.Length>=1 && !room.ResultsRows[0].StartsWith("CLEAN"),"The Game Over card lists what went wrong");
             Check(provider.GetLockState(BoardAssessment.RevengeMissionId)==MissionLockState.Unlocked && FindButton(room,"Next mission")==null,"Game Over keeps the next mission locked until a pass");
             e=Press(room,"Retry"); while(e.MoveNext()) yield return null;
             e=SkipReplay(room,"The revenge's entrance"); while(e.MoveNext()) yield return null;

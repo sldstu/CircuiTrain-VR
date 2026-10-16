@@ -4,10 +4,11 @@ using UnityEngine;
 namespace CircuiTrain.Training
 {
     /// <summary>
-    /// The guide's explanations in the house, shown on the real outlets before the work starts: what
-    /// each wire and screw is for, what the ground does, and what Revvy's faults really do in a home.
-    /// Each beat sets up the board, the fan, the hand and the drawn current, moves on its own clock,
-    /// and waits for Next. Aling Kuryenta never explains: these are the guide's.
+    /// The guide's explanations in the house, the lab and the bay, shown on the real fixtures before the work
+    /// starts: what each wire and screw is for, what the ground does, what Revvy's faults really do in
+    /// a home, and in the lab how the conduit carries the ground and what a floating box does. Each
+    /// beat sets up the board, the fan, the hand and the drawn current, moves on its own clock, and
+    /// waits for Next. Aling Kuryenta and Ma'am Amparo never explain: these are the guide's.
     /// </summary>
     public sealed partial class MainWorkshopExperience
     {
@@ -45,12 +46,13 @@ namespace CircuiTrain.Training
         }
         void UpdateExplanation()
         {
-            bool here=explain!=null && explainFor==session.MissionId+"|"+session.Stage && houseWelcome!=0 && explainIndex<explain.Length;
+            bool welcomed=FactoryMission ? bayWelcome!=0:SchoolMission ? labWelcome!=0:houseWelcome!=0;
+            bool here=explain!=null && explainFor==session.MissionId+"|"+session.Stage && welcomed && explainIndex<explain.Length;
             if(!here) { if(explainEntered>=0) EndExplanation(); return; }
             if(menuOpen || session.Paused) { explainAt+=Time.unscaledDeltaTime; return; }
             if(explainEntered!=explainIndex) {
                 explainEntered=explainIndex; explainStep=0; explainAt=Time.unscaledTime;
-                boardStation.HideHand();
+                boardStation.HideHand(); boardStation.HouseFixture?.Plan?.Highlight(null);
                 explain[explainIndex].Enter?.Invoke(); dirty=true;
             }
             float t=Time.unscaledTime-explainAt;
@@ -67,7 +69,13 @@ namespace CircuiTrain.Training
 
         ExplainBeat[] BeatsFor() =>
             session.IsResidentialIntro && session.Stage==TrainingStage.Orientation ? OutletBeats()
-            : session.MissionId==BoardAssessment.RevvyMissionId && session.Stage==TrainingStage.Ready ? RevvyBeats():null;
+            : session.MissionId==BoardAssessment.RevvyMissionId && session.Stage==TrainingStage.Ready ? RevvyBeats()
+            : session.IsSchoolIntro && session.Stage==TrainingStage.Orientation ? LabBeats()
+            : session.IsSchoolIntro && session.Stage==TrainingStage.IntroductionComplete && bondRecap ? LabRecapBeats()
+            : session.MissionId==BoardAssessment.FloaterMissionId && session.Stage==TrainingStage.Ready ? FloaterBeats()
+            : session.IsFactoryIntro && session.Stage==TrainingStage.Orientation ? BayBeats()
+            : session.IsFactoryIntro && session.Stage==TrainingStage.IntroductionComplete && lightRecap ? BayRecapBeats()
+            : session.MissionId==BoardAssessment.OverloadMissionId && session.Stage==TrainingStage.Ready ? OverloadBeats():null;
 
         /// <summary>The board as wired, with the fan plugged in and the current drawn.</summary>
         void ShowWithFan(WiringBoard board,PluggedAppliance fan)
@@ -85,6 +93,17 @@ namespace CircuiTrain.Training
             var at=boardStation.HouseFixture.ScrewPosition(screw);
             boardStation.FrameScrew(fan.Outlet,at,side); boardStation.PointOut(at,label);
         }
+        /// <summary>The camera on the job's plan, a glow and the arrow on one of its symbols.</summary>
+        void ShowPlanMark(PlanMark mark,string label)
+        {
+            var plan=boardStation.HouseFixture?.Plan; if(plan==null) return;
+            boardStation.ClearFrame(); boardStation.Focus(BoardZone.Plan); plan.Highlight(mark); boardStation.PointOut(plan.MarkPosition(mark),label);
+        }
+        /// <summary>From the plan to the real part it stands for: the camera and the arrow on it.</summary>
+        void ShowRealPart(BoardZone zone,Vector3 at,string label)
+        {
+            boardStation.HouseFixture?.Plan?.Highlight(null); boardStation.ClearFrame(); boardStation.Focus(zone); boardStation.PointOut(at,label);
+        }
         /// <summary>The hand reaches from <paramref name="from"/> to <paramref name="to"/> seconds and touches; it pulls back from <paramref name="back"/>.</summary>
         void Reach(float t,float from,float to,float back,Vector3 target)
         {
@@ -101,6 +120,22 @@ namespace CircuiTrain.Training
             var fault=new PluggedAppliance {Outlet='A',CaseFault=true};
             var noGround=live.Copy().Termination(BoardPoint.AGround,StripLength.Good,WireWrap.None,false,false);
             return new[]{
+                new ExplainBeat {Heading="READ THE PLAN",MinSeconds=9.4f,
+                    Line="Electricians read every job off a plan drawn with standard symbols. A circle with two lines is a duplex convenience outlet, grounding type: this outlet. The half-shaded box is the panelboard: the house panel, where the circuit starts.",
+                    Enter=()=> { boardStation.ShowOverride(live,0); boardStation.HideCurrent(); ShowPlanMark(PlanMark.OutletA,"DUPLEX OUTLET"); },
+                    Tick=t=> {
+                        if(Moment(0,2.4f,t)) ShowRealPart(BoardZone.OutletA,boardStation.HouseFixture.OutletCentre('A'),"THIS OUTLET");
+                        if(Moment(1,4.8f,t)) ShowPlanMark(PlanMark.Panel,"PANELBOARD");
+                        if(Moment(2,7.2f,t)) ShowRealPart(BoardZone.Panel,boardStation.Fixture.BreakerPosition,"THE HOUSE PANEL");
+                    }},
+                new ExplainBeat {Heading="READ THE PLAN · CIRCUIT 3",MinSeconds=9.6f,
+                    Line="The line ending in an arrow is the home run: circuit 3, straight to the panelboard. The three short marks across it are its three wires: line, neutral and ground. And three shrinking lines is the symbol for ground.",
+                    Enter=()=> { boardStation.ShowOverride(live,0); boardStation.HideCurrent(); ShowPlanMark(PlanMark.HomeRun,"HOME RUN · CIRCUIT 3"); },
+                    Tick=t=> {
+                        if(Moment(0,2.4f,t)) ShowPlanMark(PlanMark.Wires,"3 WIRES · L N G");
+                        if(Moment(1,4.8f,t)) { boardStation.SetCutaway('A',true); ShowRealPart(BoardZone.OutletA,boardStation.HouseFixture.OutletCentre('A'),"RED · WHITE · GREEN"); }
+                        if(Moment(2,7.2f,t)) { boardStation.SetCutaway('A',false); ShowPlanMark(PlanMark.Ground,"GROUND"); }
+                    }},
                 new ExplainBeat {Heading="HOW AN OUTLET WORKS",MinSeconds=1.5f,
                     Line="Before you touch it, see how it works. The power comes from the house panel, through the wall, into this box. Plug in a fan and it runs: the current goes in on one wire and comes back on another.",
                     Enter=()=> { ShowWithFan(live,fan); boardStation.Focus(BoardZone.OutletA); boardStation.FrameAppliance(); }},
@@ -152,6 +187,13 @@ namespace CircuiTrain.Training
             var fanAOff=new PluggedAppliance {Outlet='A',SwitchOn=false};
             var fanB=new PluggedAppliance {Outlet='B'};
             return new[]{
+                new ExplainBeat {Heading="READ THE PLAN · TWO OUTLETS",MinSeconds=7f,
+                    Line="Check the plan first. Circuit 3 feeds two duplex outlets: A in the sala, then B beside it. Revvy has been at both.",
+                    Enter=()=> { boardStation.ShowOverride(board,0); boardStation.HideCurrent(); ShowPlanMark(PlanMark.OutletA,"OUTLET A"); },
+                    Tick=t=> {
+                        if(Moment(0,2.2f,t)) ShowPlanMark(PlanMark.OutletB,"OUTLET B");
+                        if(Moment(1,4.4f,t)) ShowRealPart(BoardZone.OutletB,boardStation.HouseFixture.OutletCentre('B'),"OUTLET B");
+                    }},
                 new ExplainBeat {Heading="REVVY'S FIRST TRICK · REVERSED POLARITY",MinSeconds=1.5f,
                     Line="First, the sala outlet. Revvy swapped the red and white wires: the line now feeds the WIDE slot. Plug in the fan and it still runs, so nobody notices.",
                     Enter=()=> { ShowWithFan(board,fanA); boardStation.FrameAppliance(); boardStation.PointOut(boardStation.Fixture.TerminalPosition(BoardPoint.AN),"LINE IN THE WIDE SLOT"); }},

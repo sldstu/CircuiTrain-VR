@@ -7,12 +7,14 @@ namespace CircuiTrain.Training
     /// A simple low-poly digital multimeter: rubber holster, LCD with live digits, a rotary
     /// selector (OFF / V~ / Ω) and permanently attached black COM and red VΩ probe leads.
     /// It lies face-up: local +Y is the face normal and local +Z points to the display end.
+    /// In the factory it is a clamp meter: a fourth dial position, A~, and a jaw that closes round
+    /// one conductor and reads the current through it without touching the copper.
     /// </summary>
     public sealed class WorkshopMultimeter : MonoBehaviour
     {
         public const float Width=.086f, Length=.165f, Thickness=.034f;
         const float LeadRadius=.0026f, ProbeLength=.085f, LeadLength=.90f;
-        static readonly float[] DialAngles={-58f,0f,58f}; // Off, AcVolts, Ohms
+        static readonly float[] DialAngles={-58f,0f,58f,116f}; // Off, AcVolts, Ohms, Amps (the clamp meter's)
 
         Material holster, face, lcd, dial, blackLead, redLead, metal, jackBlack, jackRed, labelInk;
         readonly List<Object> owned=new List<Object>();
@@ -124,8 +126,8 @@ namespace CircuiTrain.Training
         {
             Mode=mode;
             pointer.localRotation=Quaternion.Euler(0,DialAngles[(int)mode],0);
-            modeTag.text=mode==MeterMode.AcVolts ? "AC":mode==MeterMode.Ohms ? "Ω  •))":"";
-            unit.text=mode==MeterMode.AcVolts ? "V":mode==MeterMode.Ohms ? "Ω":"";
+            modeTag.text=mode==MeterMode.AcVolts ? "AC":mode==MeterMode.Ohms ? "Ω  •))":mode==MeterMode.Amps ? "AC  CLAMP":"";
+            unit.text=mode==MeterMode.AcVolts ? "V":mode==MeterMode.Ohms ? "Ω":mode==MeterMode.Amps ? "A":"";
             if(mode==MeterMode.Off) digits.text="";
             lcd.SetColor("_EmissionColor",mode==MeterMode.Off ? new Color(.04f,.05f,.04f):new Color(.16f,.20f,.13f));
         }
@@ -134,7 +136,9 @@ namespace CircuiTrain.Training
         {
             if(Mode==MeterMode.Off) { digits.text=""; return; }
             digits.text=value;
-            unit.text=value==WiringBoard.OpenDisplay || value=="Err" ? "":Mode==MeterMode.AcVolts ? "V":"Ω";
+            // Four characters ("0.80", "22.4") fit the glass a size smaller.
+            digits.characterSize=value!=null && value.Length>=4 ? .0032f:.0040f;
+            unit.text=value==WiringBoard.OpenDisplay || value=="Err" ? "":Mode==MeterMode.AcVolts ? "V":Mode==MeterMode.Amps ? "A":"Ω";
         }
 
         /// <summary>
@@ -159,7 +163,59 @@ namespace CircuiTrain.Training
             probes[i].localPosition=restPosition[i]; probes[i].localRotation=restRotation[i];
             RedrawLeads();
         }
-        public void RestProbes() { RestProbe(false); RestProbe(true); }
+        public void RestProbes() { RestProbe(false); RestProbe(true); RestClamp(); }
+
+        // ---------------------------------------------------------------- the clamp (the factory's clamp meter)
+        Transform clampHead, ampsMark;
+        Pose clampPose;
+        public bool ClampShown => clampHead!=null && clampHead.gameObject.activeSelf;
+        /// <summary>The clamp's jaw round its conductor (world), for checks and framing.</summary>
+        public Vector3 ClampCentre => clampHead!=null ? clampHead.position:transform.position;
+        /// <summary>Gives the meter its clamp and A~ position (the factory), or takes them away.</summary>
+        public void FitClamp(bool on)
+        {
+            if(!Built) return;
+            if(on && clampHead==null) BuildClamp();
+            if(ampsMark!=null) ampsMark.gameObject.SetActive(on);
+            if(!on) RestClamp();
+        }
+        void BuildClamp()
+        {
+            var selector=transform.Find("Meter body/Selector");
+            if(selector!=null) {
+                float a=DialAngles[(int)MeterMode.Amps]*Mathf.Deg2Rad;
+                ampsMark=Label(selector,"Mark A~","A~",new Vector3(Mathf.Sin(a)*.0315f,.0012f,Mathf.Cos(a)*.0315f),.0016f,new Color(1f,.78f,.25f),TextAnchor.MiddleCenter).transform;
+                ampsMark.gameObject.layer=selector.gameObject.layer;
+            }
+            // The jaw is a ring round the conductor (along local +Z); the meter's neck leaves it along local -Y.
+            clampHead=Group(transform,"Clamp jaw",Vector3.zero);
+            const float R=.024f, tube=.0075f;
+            for(int i=0;i<16;i++) {
+                float deg=i*22.5f, rad=deg*Mathf.Deg2Rad;
+                var segment=Box(clampHead,"Jaw segment",new Vector3(Mathf.Cos(rad)*R,Mathf.Sin(rad)*R,0),new Vector3(tube,2*R*Mathf.Sin(11.25f*Mathf.Deg2Rad)+.0025f,.013f),face);
+                segment.localRotation=Quaternion.Euler(0,0,deg);
+            }
+            Box(clampHead,"Jaw seam",new Vector3(0,R,0),new Vector3(.0012f,tube+.001f,.0135f),holster);
+            Box(clampHead,"Neck",new Vector3(0,-R-.038f,0),new Vector3(.036f,.06f,.022f),holster);
+            Box(clampHead,"Body",new Vector3(0,-R-.12f,0),new Vector3(.052f,.11f,.030f),holster);
+            Box(clampHead,"Trigger",new Vector3(.022f,-R-.026f,0),new Vector3(.012f,.026f,.014f),face);
+            Label(clampHead,"Clamp mark","A~",new Vector3(0,-R-.05f,-.0115f),.0012f,Color.white,TextAnchor.MiddleCenter).transform.localEulerAngles=new Vector3(0,180,0);
+            clampHead.gameObject.SetActive(false);
+        }
+        /// <summary>Closes the jaw round a conductor at <paramref name="at"/> running along <paramref name="along"/>, the meter's neck toward the viewer and down.</summary>
+        public void PlaceClamp(Vector3 at,Vector3 along,Vector3 towardViewer)
+        {
+            if(!Built) return;
+            if(clampHead==null) BuildClamp();
+            along=along.sqrMagnitude>1e-6f ? along.normalized:Vector3.up;
+            var neck=Vector3.ProjectOnPlane(towardViewer.normalized*.7f+Vector3.down*.7f,along);
+            if(neck.sqrMagnitude<1e-4f) neck=Vector3.ProjectOnPlane(Vector3.down+towardViewer,along);
+            neck.Normalize();
+            clampPose=new Pose(at,Quaternion.LookRotation(along,-neck));
+            clampHead.SetPositionAndRotation(clampPose.position,clampPose.rotation);
+            clampHead.gameObject.SetActive(true);
+        }
+        public void RestClamp() { if(clampHead!=null) clampHead.gameObject.SetActive(false); }
         /// <summary>Puts the meter body (not its probes and leads) on a render layer of its own.</summary>
         public void SetBodyLayer(int layer)
         {
@@ -170,6 +226,8 @@ namespace CircuiTrain.Training
         Vector3 lastBody; Quaternion lastBodyRotation;
         void LateUpdate()
         {
+            // A closed clamp stays on its conductor while the hand holding the meter moves.
+            if(clampHead!=null && clampHead.gameObject.activeSelf) clampHead.SetPositionAndRotation(clampPose.position,clampPose.rotation);
             if(!Built || !placed[0] && !placed[1]) return;
             for(int i=0;i<2;i++) if(placed[i]) probes[i].SetPositionAndRotation(placedPose[i].position,placedPose[i].rotation);
             RedrawLeads();

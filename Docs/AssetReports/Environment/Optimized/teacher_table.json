@@ -1,0 +1,15 @@
+{
+  "source": "Assets/_CircuiTrain/Art/Environment/SchoolBuilding/Teacher table.glb",
+  "output": "teacher_table.glb",
+  "triangles_before": 1955456,
+  "triangles_after": 20000,
+  "texture_size": 1024,
+  "height_m": 0.76,
+  "dimensions_m": [
+    1.1195,
+    0.6642,
+    0.76
+  ],
+  "method": "Voxel surface rebuild, edge-collapse reduction, smart UV unwrap, selected-to-active base colour, roughness/metal and normal bake",
+  "seconds": 78.5
+}

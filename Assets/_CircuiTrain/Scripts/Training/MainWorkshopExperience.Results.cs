@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using CircuiTrain.UI.Style;
 using UnityEngine;
@@ -19,6 +20,8 @@ namespace CircuiTrain.Training
 
         public bool ResultsCardVisible => resultsRoot != null && resultsRoot.gameObject.activeSelf;
         public string ResultsHeadline { get; private set; } = "";
+        /// <summary>The end card's list as shown, one entry per line (for automated checks).</summary>
+        public string[] ResultsRows { get; private set; } = Array.Empty<string>();
 
         void BuildResultsCard()
         {
@@ -118,19 +121,27 @@ namespace CircuiTrain.Training
             bool passed = result.IsValid && result.outcome == AttemptOutcome.Passed;
             bool gameOver = result.failedGates.Any(g => g.id == "BOARD-HP");
             bool revenge = session.MissionId == BoardAssessment.RevengeMissionId;
-            bool houseJob = BoardAssessment.IsResidential(session.MissionId);
+            bool houseJob = BoardAssessment.IsResidential(session.MissionId) || BoardAssessment.IsSchool(session.MissionId) || BoardAssessment.IsFactory(session.MissionId);
+            bool labJob = BoardAssessment.IsSchool(session.MissionId);
+            bool bayJob = BoardAssessment.IsFactory(session.MissionId);
             string boss = BoardAssessment.BossName(session.MissionId);
             // The last mission of a location: its result points back to the map, where the next location opens.
-            bool lastOfLocation = revenge || session.MissionId == BoardAssessment.RevvyMissionId;
+            bool lastOfLocation = revenge || session.MissionId == BoardAssessment.RevvyMissionId || session.MissionId == BoardAssessment.FloaterMissionId || session.MissionId == BoardAssessment.OverloadMissionId;
             string nextMission = session.MissionId == BoardAssessment.MadameMissionId ? BoardAssessment.RevengeMissionId
-                : session.MissionId == BoardAssessment.ResSoloMissionId ? BoardAssessment.RevvyMissionId : null;
+                : session.MissionId == BoardAssessment.ResSoloMissionId ? BoardAssessment.RevvyMissionId
+                : session.MissionId == BoardAssessment.SchSoloMissionId ? BoardAssessment.FloaterMissionId
+                : session.MissionId == BoardAssessment.FacSoloMissionId ? BoardAssessment.OverloadMissionId : null;
             var colour = passed ? GameUi.SuccessBright : gameOver ? GameUi.Danger : GameUi.Accent;
-            NewCard(1200, 660, colour);
+            var state = BoardAssessment.State(result.missionId, result.events);
+            bool evidence = resultDisclosure == "evidence";
+            var rows = ResultRows(state, evidence, passed, labJob, houseJob, bayJob);
+            float rowHeight = evidence ? 78 : 62, rowsTop = 434;
+            float nextY = rowsTop + rows.Count * (rowHeight + 8) + 6;
+            NewCard(1200, Mathf.Max(660, nextY + 30 + 120), colour);
             ResultsHeadline = passed ? (boss != null ? boss.ToUpperInvariant() + " DEFEATED" : "JOB DONE") : gameOver ? "GAME OVER" : result.IsValid ? "NOT YET" : "ATTEMPT INTERRUPTED";
             CardText("Kicker", LocationLabel + BoardMissionTitle, 16, GameUi.TextDim, 48, 36, 900, 24, FontStyle.Bold);
             CardText("Title", ResultsHeadline, 50, colour, 48, 62, 1000, 64, FontStyle.Bold);
 
-            var state = BoardAssessment.State(result.missionId, result.events);
             int score = result.IsValid ? Mathf.RoundToInt(result.score) : 0;
             // Score block.
             CardText("Score label", "HP SCORE", 15, GameUi.TextDim, 48, 150, 300, 22, FontStyle.Bold);
@@ -156,27 +167,21 @@ namespace CircuiTrain.Training
             Tile("HP lost", lost == 0 ? "0" : "−" + lost, lost == 0 ? GameUi.SuccessBright : GameUi.Danger, 450, 262);
             Tile(boss != null ? "Faults fixed" : "Steps done", milestones.Count(m => m) + " / " + milestones.Length, GameUi.Text, 800, 262);
 
-            // What happened.
-            CardText("List heading", resultDisclosure == "evidence" ? (houseJob ? "JOB NOTES" : "OHMAR'S NOTES") : "WHAT HAPPENED", 15, GameUi.Accent, 48, 400, 600, 22, FontStyle.Bold);
-            string[] lines;
-            if (resultDisclosure == "evidence")
-                lines = result.feedback.Take(3).Select(c => c.headline + (string.IsNullOrEmpty(c.evidence) ? "" : " · " + c.evidence)).ToArray();
-            else if (state.Mistakes.Count == 0)
-                lines = new[] { passed ? "✓  A clean run: every step safe and right first time." : houseJob ? "No mistakes, but the outlets are not finished and checked yet." : "No mistakes, but the lamp is not safely lit yet." };
-            else
-                lines = state.Mistakes.Take(3).Select(m => "−" + m.Cost + "   " + BoardMistake.Describe(m.Kind)).ToArray();
-            for (int i = 0; i < lines.Length; i++)
-            {
-                var colourLine = resultDisclosure == "evidence" || state.Mistakes.Count == 0 ? GameUi.Text
-                    : state.Mistakes[i].Severity == MistakeSeverity.Dangerous ? GameUi.Hex(0xFF7A84) : GameUi.Text;
-                CardText("Line " + i, lines[i], 19, colourLine, 48, 430 + i * 34, 1020, 32);
-            }
+            // What went wrong: each kind of mistake once, the most serious first; with Details, how to do each right.
+            int count = state.Mistakes.Count;
+            CardText("List heading", evidence ? "HOW TO DO IT RIGHT" : count == 0 ? "WHAT HAPPENED" : "WHAT WENT WRONG  ·  " + count + (count == 1 ? " MISTAKE" : " MISTAKES"),
+                15, GameUi.Accent, 48, 404, 900, 22, FontStyle.Bold);
+            for (int i = 0; i < rows.Count; i++) ResultRowView(rows[i], 48, rowsTop + i * (rowHeight + 8), 1104, rowHeight);
+            ResultsRows = rows.Select(r => r.Tag + " | " + r.Title + (string.IsNullOrEmpty(r.Sub) ? "" : " | " + r.Sub) + " | " + r.Cost).ToArray();
 
-            if (passed && revenge) CardText("Next", "Location 1 complete. Location 2 is now open on the map.", 19, GameUi.SuccessBright, 48, 538, 1020, 30, FontStyle.Bold);
-            else if (passed && lastOfLocation) CardText("Next", "Location 2 complete. Location 3 opens on the map.", 19, GameUi.SuccessBright, 48, 538, 1020, 30, FontStyle.Bold);
-            else if (passed && nextMission == BoardAssessment.RevvyMissionId) CardText("Next", "Revvy is now open.", 19, GameUi.SuccessBright, 48, 538, 1020, 30, FontStyle.Bold);
-            else if (passed) CardText("Next", "Madame Short's revenge is now open.", 19, GameUi.SuccessBright, 48, 538, 1020, 30, FontStyle.Bold);
-            else if (result.IsValid) CardText("Next", "Pass this mission (60 or more) to open the next one.", 19, GameUi.TextDim, 48, 538, 1020, 30, FontStyle.Bold);
+            string next = passed && revenge ? "Location 1 complete. Location 2 is now open on the map."
+                : passed && lastOfLocation ? (bayJob ? "Location 4 complete. Location 5 is coming soon." : labJob ? "Location 3 complete. Location 4 opens on the map." : "Location 2 complete. Location 3 opens on the map.")
+                : passed && nextMission == BoardAssessment.OverloadMissionId ? "Lord Overload is now open."
+                : passed && nextMission == BoardAssessment.RevvyMissionId ? "Revvy is now open."
+                : passed && nextMission == BoardAssessment.FloaterMissionId ? "The Floater is now open."
+                : passed ? "Madame Short's revenge is now open."
+                : result.IsValid ? "Pass this mission (60 or more) to open the next one." : "";
+            if (next != "") CardText("Next", next, 19, passed ? GameUi.SuccessBright : GameUi.TextDim, 48, nextY, 1020, 30, FontStyle.Bold);
 
             var card = result.feedback.FirstOrDefault();
             PrimaryName = "";
@@ -193,6 +198,74 @@ namespace CircuiTrain.Training
 
             CardButton("History", () => HistoryRequested?.Invoke(), GameButtonKind.Quiet);
             FinishCard(key);
+        }
+
+        /// <summary>One line of the end card's list: a severity tag, what happened, under it where (or, with Details, how to do it right), and what it cost.</summary>
+        struct ResultRow { public string Tag, Title, Sub, Cost; public Color Colour; }
+        const int MaxResultRows = 4;
+        static int Rank(MistakeSeverity severity) => severity == MistakeSeverity.Dangerous ? 0 : severity == MistakeSeverity.Workmanship ? 1 : 2;
+        static Color SeverityColour(MistakeSeverity severity) => severity == MistakeSeverity.Dangerous ? GameUi.Hex(0xFF7A84)
+            : severity == MistakeSeverity.Workmanship ? GameUi.Accent : GameUi.Guide;
+
+        /// <summary>
+        /// The end card's list: each kind of mistake once, the most serious first, with how often, where
+        /// and the HP it cost in all (with Details, how to do it right instead of where). A clean run is one line.
+        /// </summary>
+        static List<ResultRow> ResultRows(BoardMissionState state, bool evidence, bool passed, bool labJob, bool houseJob, bool bayJob = false)
+        {
+            var rows = new List<ResultRow>();
+            if (state.Mistakes.Count == 0)
+            {
+                rows.Add(new ResultRow { Tag = passed ? "CLEAN RUN" : "NO MISTAKES", Colour = GameUi.SuccessBright, Cost = passed ? "100 HP" : "",
+                    Title = passed ? "Every step safe and right first time." : bayJob ? "But the lights are not wired, tested and proved yet." : labJob ? "But the lab is not bonded, tested and powered yet."
+                        : houseJob ? "But the outlets are not finished and checked yet." : "But the lamp is not safely lit yet." });
+                return rows;
+            }
+            foreach (var kind in state.Mistakes.GroupBy(m => m.Kind).OrderBy(g => Rank(g.First().Severity)).ThenBy(g => g.Min(m => m.EventIndex)))
+            {
+                var first = kind.First(); int times = kind.Count();
+                var places = kind.Select(m => BoardMistake.PlaceOf(m.Where)).Where(p => p != "").Distinct().ToList();
+                string where = places.Count == 1 ? places[0] : places.Count > 1 ? places.Count + " places" : "";
+                rows.Add(new ResultRow {
+                    Tag = first.Severity == MistakeSeverity.Dangerous ? "DANGEROUS" : first.Severity == MistakeSeverity.Workmanship ? "WORKMANSHIP" : "SMALL",
+                    Colour = SeverityColour(first.Severity),
+                    Title = BoardMistake.Describe(kind.Key),
+                    Sub = evidence ? BoardAssessment.Hint(kind.Key) : where != "" ? "Where: " + where : null,
+                    Cost = (times > 1 ? "×" + times + "    " : "") + "−" + kind.Sum(m => m.Cost) + " HP" });
+            }
+            if (rows.Count > MaxResultRows)
+            {
+                int more = rows.Count - (MaxResultRows - 1);
+                rows = rows.Take(MaxResultRows - 1).ToList();
+                rows.Add(new ResultRow { Tag = "+ " + more + " MORE", Colour = GameUi.TextDim, Title = evidence ? "The rest are in your History." : "See them all under Details.", Cost = "" });
+            }
+            return rows;
+        }
+
+        void ResultRowView(ResultRow row, float x, float y, float width, float height)
+        {
+            var panel = GameUi.Panel(resultsCard, "Row " + row.Tag, GameUi.WithAlpha(GameUi.Inset, .9f), GameUi.BorderSoft, false);
+            GameUi.TopLeft(panel.rectTransform, x, y, width, height);
+            var tag = GameUi.Pill(panel.rectTransform, "Tag", GameUi.WithAlpha(row.Colour, .16f), row.Colour);
+            GameUi.TopLeft(tag.rectTransform, 14, Mathf.Round((height - 28) * .5f), 156, 28);
+            var tagText = GameUi.Label(tag.rectTransform, "Text", row.Tag, 13, row.Colour, FontStyle.Bold, TextAnchor.MiddleCenter);
+            GameUi.Stretch(tagText.rectTransform);
+            bool two = !string.IsNullOrEmpty(row.Sub);
+            float textWidth = width - 188 - 176;
+            var title = GameUi.Label(panel.rectTransform, "Title", row.Title, 19, GameUi.Text, two ? FontStyle.Bold : FontStyle.Normal, two ? TextAnchor.UpperLeft : TextAnchor.MiddleLeft);
+            GameUi.TopLeft(title.rectTransform, 188, two ? 9 : 0, textWidth, two ? 26 : height);
+            title.horizontalOverflow = HorizontalWrapMode.Wrap; title.verticalOverflow = VerticalWrapMode.Truncate;
+            if (two)
+            {
+                var sub = GameUi.Label(panel.rectTransform, "Detail", row.Sub, 16, GameUi.TextDim, FontStyle.Normal, TextAnchor.UpperLeft);
+                GameUi.TopLeft(sub.rectTransform, 188, 36, textWidth, height - 38);
+                sub.horizontalOverflow = HorizontalWrapMode.Wrap; sub.verticalOverflow = VerticalWrapMode.Truncate;
+            }
+            if (!string.IsNullOrEmpty(row.Cost))
+            {
+                var cost = GameUi.Label(panel.rectTransform, "Cost", row.Cost, 19, row.Colour, FontStyle.Bold, TextAnchor.MiddleRight);
+                GameUi.TopLeft(cost.rectTransform, width - 176, 0, 160, height);
+            }
         }
 
         void Tile(string label, string value, Color colour, float x, float y)

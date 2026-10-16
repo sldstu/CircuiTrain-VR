@@ -24,10 +24,12 @@ namespace CircuiTrain.Training
         public float Width=.0045f;
         /// <summary>Fades the whole drawing (the station fades it out at the end of a timed showing).</summary>
         public float Alpha=1;
-        enum Kind { Flow, Short, Shock, Live, Trace }
+        enum Kind { Flow, Short, Shock, Live, Trace, Hot }
         readonly List<LineRenderer> lines=new List<LineRenderer>();
         readonly List<Kind> kinds=new List<Kind>();
         readonly List<float> widths=new List<float>();
+        /// <summary>Each drawn wire's middle: seen from across the room a wire is drawn wider, close up thinner.</summary>
+        readonly List<Vector3> mids=new List<Vector3>();
         Vector3 centre;
         readonly List<Vector3> scratch=new List<Vector3>();
         MaterialPropertyBlock block;
@@ -61,7 +63,7 @@ namespace CircuiTrain.Training
         {
             used=0;
             centre=Vector3.zero; centreCount=0;
-            foreach(var (edge,forward) in Path.Edges) Add(edge,forward,Path.Short ? Kind.Short:Kind.Flow);
+            foreach(var (edge,forward) in Path.Edges) Add(edge,forward,Path.Short ? Kind.Short:Path.Hot.Contains(edge.Id) ? Kind.Hot:Kind.Flow);
             foreach(var (edge,forward) in Path.ShockEdges) Add(edge,forward,Kind.Shock);
             if(showLive) foreach(var edge in Path.AllEdges) if(Path.Live(edge) && !Path.Carries(edge.Id)) Add(edge,true,Kind.Live);
             // A route pointed out (the ground's way to a metal case), drawn steady where no current runs.
@@ -77,8 +79,12 @@ namespace CircuiTrain.Training
             if(!forward) scratch.Reverse();
             var line=Line(used); kinds[used]=kind; used++;
             line.positionCount=scratch.Count;
-            for(int i=0;i<scratch.Count;i++) { line.SetPosition(i,scratch[i]); centre+=scratch[i]; centreCount++; }
+            var mid=Vector3.zero;
+            for(int i=0;i<scratch.Count;i++) { line.SetPosition(i,scratch[i]); centre+=scratch[i]; centreCount++; mid+=scratch[i]; }
+            mids[used-1]=mid/scratch.Count;
             widths[used-1]=Width*(kind==Kind.Short ? 1.7f:kind==Kind.Shock ? 1.4f:kind==Kind.Live || kind==Kind.Trace ? 1.2f:1f);
+            // Where each conductor's current is known (the factory), more amps draw a thicker line.
+            if(Path.Amps.TryGetValue(edge.Id,out var amps)) widths[used-1]=Width*Mathf.Lerp(.75f,2.8f,Mathf.Clamp01(amps/22f));
             line.widthMultiplier=widths[used-1];
             line.enabled=true;
         }
@@ -98,7 +104,7 @@ namespace CircuiTrain.Training
                 line.numCapVertices=4; line.numCornerVertices=3;
                 line.shadowCastingMode=ShadowCastingMode.Off; line.receiveShadows=false; line.lightProbeUsage=LightProbeUsage.Off; line.reflectionProbeUsage=ReflectionProbeUsage.Off;
                 line.enabled=false;
-                lines.Add(line); kinds.Add(Kind.Flow); widths.Add(Width);
+                lines.Add(line); kinds.Add(Kind.Flow); widths.Add(Width); mids.Add(Vector3.zero);
             }
             return lines[index];
         }
@@ -109,13 +115,14 @@ namespace CircuiTrain.Training
             float dt=Mathf.Min(Time.unscaledDeltaTime,.1f)*TimeScale;
             // Beads move a few centimetres a second: slow enough to follow, quick enough to read as flow.
             travelled+=dt; pulse+=dt;
-            // Seen from across the room the lines widen, so they read the same as in a close-up.
-            float scale=ViewCamera!=null ? Mathf.Clamp(Vector3.Distance(ViewCamera.transform.position,centre)/.30f,1f,3.4f):1f;
             for(int i=0;i<used;i++) {
+                // Seen from across the room a line widens, so it reads the same as in a close-up: each by its own distance,
+                // so a close look at one part of a big wall keeps its lines fine.
+                float scale=ViewCamera!=null ? Mathf.Clamp(Vector3.Distance(ViewCamera.transform.position,mids[i])/.30f,1f,3.4f):1f;
                 var kind=kinds[i];
                 lines[i].widthMultiplier=widths[i]*scale;
-                block.SetColor("_Color",kind==Kind.Short ? ShortColour:kind==Kind.Shock ? ShockColour:kind==Kind.Live ? LiveColour:kind==Kind.Trace ? TraceColour:FlowColour);
-                block.SetFloat("_Phase",travelled*(kind==Kind.Short ? 7f:kind==Kind.Shock ? 2.6f:1.8f));
+                block.SetColor("_Color",kind==Kind.Short || kind==Kind.Hot ? ShortColour:kind==Kind.Shock ? ShockColour:kind==Kind.Live ? LiveColour:kind==Kind.Trace ? TraceColour:FlowColour);
+                block.SetFloat("_Phase",travelled*(kind==Kind.Short ? 7f:kind==Kind.Shock ? 2.6f:kind==Kind.Hot ? 3.4f:1.8f));
                 block.SetFloat("_Density",(kind==Kind.Short ? 18f:24f)/Mathf.Max(1,scale*.7f));
                 block.SetFloat("_Base",kind==Kind.Short ? .7f:kind==Kind.Shock ? .5f:.42f);
                 block.SetFloat("_Mode",kind==Kind.Live || kind==Kind.Trace ? 1:0);

@@ -12,20 +12,34 @@ namespace CircuiTrain.Training
     /// Screw terminals and wire ends on the wiring boards. Location 1's lamp trainer uses the first
     /// six; each is both a screw and the wire end that lands on it. Location 2's outlets add three
     /// screws per outlet (L brass, N silver, G green) and the three wire tails in its box, which can
-    /// be landed on any screw of that outlet. Append only: recorded evidence names these values.
+    /// be landed on any screw of that outlet. Location 3's lab wall adds the metal around outlet A:
+    /// the panel's ground bar, two conduit couplings and two straps (fittings turned with the
+    /// screwdriver), the outlet box's green bonding screw, the green bonding jumper's box end, and
+    /// the two metal boxes the meter probes. Location 4's factory bay reuses outlets A and B as two
+    /// lights' terminal blocks and adds the machines' cable (three tails), circuit 9's terminal block
+    /// for the machines, and the lighting circuit's home run, which only the clamp meter reads.
+    /// Append only: recorded evidence names these values.
     /// </summary>
     public enum BoardPoint { OutL, OutN, SwIn, SwOut, LampL, LampN,
         AL, AN, AG, BL, BN, BG,
-        ALine, ANeutral, AGround, BLine, BNeutral, BGround }
+        ALine, ANeutral, AGround, BLine, BNeutral, BGround,
+        GroundBar, Coupling1, Coupling2, Strap1, Strap2, BondScrew, BondJumper, Box1, Box2,
+        TapLine, TapNeutral, TapGround, ML, MN, MG, HomeRun }
     /// <summary>Conductor colours: line (red), switch leg (yellow), return (white) and ground (green).</summary>
     public enum BoardWire { Red, Yellow, White, Green }
     public enum BreakerState { Off, On, Tripped }
-    public enum MeterMode { Off, AcVolts, Ohms }
+    /// <summary>The meter's dial. Amps is Location 4's clamp: it reads the current in one conductor, live, without touching metal.</summary>
+    public enum MeterMode { Off, AcVolts, Ohms, Amps }
     public enum StripLength { None, Good, Long }
     public enum WireWrap { None, Clockwise, CounterClockwise }
     public enum BoardTool { Screwdriver=0, Meter=1, Pliers=2, Stripper=3 }
-    /// <summary>Which fixture a board models: Location 1's lamp trainer, or one or two Location 2 outlets.</summary>
-    public enum BoardLayout { LampTrainer, Outlet, TwoOutlets }
+    /// <summary>
+    /// Which fixture a board models: Location 1's lamp trainer, one or two Location 2 outlets,
+    /// Location 3's lab wall (outlet A in a metal box at the end of an EMT conduit run), or Location 4's
+    /// factory bay (a row of LED battens on lighting circuit 7, with lights A and B open to work on,
+    /// and the machines' cable that belongs on circuit 9).
+    /// </summary>
+    public enum BoardLayout { LampTrainer, Outlet, TwoOutlets, SchoolBond, FactoryLighting }
     /// <summary>What a conductor is for, or which conductor a screw is marked for.</summary>
     public enum BoardRole { None, Line, Neutral, Ground }
 
@@ -87,10 +101,27 @@ namespace CircuiTrain.Training
         public readonly List<char> ReversedPolarity=new List<char>();
         /// <summary>Outlets with the line on the green screw: a plugged-in metal case would be live.</summary>
         public readonly List<char> LiveGround=new List<char>();
+        /// <summary>
+        /// Location 3: exposed metal (conduit, boxes) and the outlet's ground that no unbroken ground
+        /// path ties to the panel's ground bar. Graph node ids; empty when everything is bonded.
+        /// </summary>
+        public readonly List<string> Unbonded=new List<string>();
+        /// <summary>Location 3: couplings and straps whose screws are not tight.</summary>
+        public readonly List<BoardPoint> LooseFittings=new List<BoardPoint>();
+        /// <summary>Every metal part reaches the ground bar and every fitting is tight.</summary>
+        public bool BondingClean => Unbonded.Count==0 && LooseFittings.Count==0;
         public List<PECViolation> Violations=new List<PECViolation>();
         /// <summary>Every termination makes good contact and no bare copper bridges a neighbour.</summary>
         public bool WorkmanshipClean => ExposedCopper.Count==0 && StrayStrands.Count==0 && LooseTerminations.Count==0 && Unconnected.Count==0;
         public bool ReadyToEnergize => WorkmanshipClean && !ShortAsWired && !OpenAsWired && !SwitchBypassed && WrongTerminals.Count==0;
+        /// <summary>Location 4: the lighting circuit's current as wired with everything on, and circuit 9's.</summary>
+        public float BranchAmps, MachineCircuitAmps;
+        /// <summary>Location 4: more current on the lighting circuit than its 20 A breaker and 3.5 mm² wire carry: given time, it trips.</summary>
+        public bool Overloaded => BranchAmps>WiringBoard.LightingBreakerAmps+.01f;
+        /// <summary>Location 4: the lights (A, B) that would not light as wired.</summary>
+        public readonly List<char> DarkLights=new List<char>();
+        /// <summary>Location 4: the machines' cable is landed on a light's terminal block instead of circuit 9's.</summary>
+        public bool MachinesOnLighting;
     }
 
     /// <summary>
@@ -106,6 +137,23 @@ namespace CircuiTrain.Training
         public const string SupplyLine="SUP-L", SupplyNeutral="SUP-N", Breaker="CB", Lamp="LAMP";
         /// <summary>The house side of the panel's breaker, and its ground bar (bonded to the supply neutral).</summary>
         public const string HouseLine="HOUSE-L", HouseNeutral="HOUSE-N", Earth="PE";
+        /// <summary>
+        /// Location 3's EMT run: panel, conduit 1, coupling 1, conduit 2, junction box 1, conduit 3,
+        /// coupling 2, conduit 4, outlet box 2. The conduit is the ground path between them.
+        /// </summary>
+        public const string Conduit1="CONDUIT-1", Conduit2="CONDUIT-2", Conduit3="CONDUIT-3", Conduit4="CONDUIT-4";
+        public static readonly string[] ConduitNodes={Conduit1,Conduit2,Conduit3,Conduit4};
+        /// <summary>Location 4: the lighting circuit's home run and switched line, circuit 9's own feed, the machines.</summary>
+        public const string LightLine="LIGHT-L", LightNeutral="LIGHT-N", SwitchedLine="SWITCHED-L",
+            MachineBreaker="CB-M", MachineLine="MACH-L", MachineNeutral="MACH-N", Machines="MACHINES";
+        /// <summary>
+        /// Location 4's ratings: lighting circuit 7 on 3.5 mm² wire with a 20 A breaker; circuit 9 for the
+        /// machines on 5.5 mm² with 30 A; one 2 × 18 W LED batten draws about 0.16 A; the machines (air
+        /// compressor, fan heater and bench grinder) about 21.6 A together.
+        /// </summary>
+        public const float LightingBreakerAmps=20f, MachineBreakerAmps=30f, BattenAmps=.16f, MachineAmps=21.6f, LitVolts=200f;
+        /// <summary>The battens already working in the row besides lights A and B.</summary>
+        public const int RowBattens=4;
         public const float LampColdOhms=176f, WireOhms=.2f, ShortThresholdOhms=5f, SupplyVolts=230f;
         public const string OpenDisplay="OL";
         public const float LampAmps=.11f, BreakerAmps=15f, LongStripPull=.70f, MinimumStripPull=.40f;
@@ -118,11 +166,26 @@ namespace CircuiTrain.Training
         public static readonly BoardPoint[] Points={BoardPoint.OutL,BoardPoint.OutN,BoardPoint.SwIn,BoardPoint.SwOut,BoardPoint.LampL,BoardPoint.LampN};
         static readonly BoardPoint[] ScrewsA={BoardPoint.AL,BoardPoint.AN,BoardPoint.AG}, ScrewsB={BoardPoint.BL,BoardPoint.BN,BoardPoint.BG};
         static readonly BoardPoint[] TailsA={BoardPoint.ALine,BoardPoint.ANeutral,BoardPoint.AGround}, TailsB={BoardPoint.BLine,BoardPoint.BNeutral,BoardPoint.BGround};
+        /// <summary>Location 3: outlet A's screws, the box's green screw, then the couplings and straps.</summary>
+        static readonly BoardPoint[] SchoolScrews={BoardPoint.AL,BoardPoint.AN,BoardPoint.AG,BoardPoint.BondScrew,BoardPoint.Coupling1,BoardPoint.Coupling2,BoardPoint.Strap1,BoardPoint.Strap2};
+        static readonly BoardPoint[] SchoolEnds={BoardPoint.ALine,BoardPoint.ANeutral,BoardPoint.AGround,BoardPoint.BondJumper};
+        static readonly BoardPoint[] SchoolFittings={BoardPoint.Strap1,BoardPoint.Coupling1,BoardPoint.Strap2,BoardPoint.Coupling2};
+        static readonly BoardPoint[] SchoolMetal={BoardPoint.GroundBar,BoardPoint.Box1,BoardPoint.Box2};
+        /// <summary>What must read about 0 Ω to the ground bar: both metal boxes and the outlet's ground.</summary>
+        static readonly BoardPoint[] SchoolBondTargets={BoardPoint.Box1,BoardPoint.Box2,BoardPoint.AG};
+        /// <summary>Location 4: circuit 9's terminal block, the machines' cable, and what the clamp can go round.</summary>
+        static readonly BoardPoint[] ScrewsM={BoardPoint.ML,BoardPoint.MN,BoardPoint.MG}, TailsM={BoardPoint.TapLine,BoardPoint.TapNeutral,BoardPoint.TapGround};
+        static readonly BoardPoint[] FactoryScrews=ScrewsA.Concat(ScrewsB).Concat(ScrewsM).ToArray(), FactoryEnds=TailsA.Concat(TailsB).Concat(TailsM).ToArray();
+        static readonly BoardPoint[] FactoryClamp={BoardPoint.HomeRun,BoardPoint.ALine,BoardPoint.ANeutral,BoardPoint.BLine,BoardPoint.BNeutral,BoardPoint.TapLine,BoardPoint.TapNeutral};
         static readonly int PointCount=Enum.GetValues(typeof(BoardPoint)).Length;
 
         public BoardLayout Layout { get; }
         public BreakerState BreakerState { get; internal set; }
         public bool SwitchOn { get; internal set; }
+        /// <summary>Location 4: the breaker carries the worker's lock and tag; it cannot be switched on until it is removed.</summary>
+        public bool LockedOut { get; internal set; }
+        /// <summary>Location 4: circuit 9's breaker, which feeds the machines' own terminal block.</summary>
+        public bool MachineBreakerOn { get; internal set; }
         readonly bool[] tight=new bool[PointCount];
         readonly BoardWireEnd[] ends=new BoardWireEnd[PointCount];
         readonly bool[] fitted=new bool[2];
@@ -133,42 +196,75 @@ namespace CircuiTrain.Training
             Layout=layout;
             for(int i=0;i<PointCount;i++) {
                 var point=(BoardPoint)i;
-                ends[i]=new BoardWireEnd {Terminal=IsTail(point) ? HomeScrew(point):point,Wire=WireAt(point)};
+                ends[i]=new BoardWireEnd {Terminal=Lands(point) ? HomeScrew(point):point,Wire=WireAt(point)};
             }
         }
         public WiringBoard Copy()
         {
-            var copy=new WiringBoard(Layout) {BreakerState=BreakerState,SwitchOn=SwitchOn};
+            var copy=new WiringBoard(Layout) {BreakerState=BreakerState,SwitchOn=SwitchOn,LockedOut=LockedOut,MachineBreakerOn=MachineBreakerOn};
             for(int i=0;i<PointCount;i++) { copy.tight[i]=tight[i]; copy.ends[i]=ends[i].Copy(); }
             fitted.CopyTo(copy.fitted,0);
             return copy;
         }
 
         // ---------- Fixture layout ----------
-        public static BoardPoint[] ScrewsOf(BoardLayout layout) => layout==BoardLayout.LampTrainer ? Points : layout==BoardLayout.Outlet ? ScrewsA : ScrewsA.Concat(ScrewsB).ToArray();
-        /// <summary>The wire ends a learner prepares and lands: the lamp trainer's six, or the outlets' tails.</summary>
-        public static BoardPoint[] EndsOf(BoardLayout layout) => layout==BoardLayout.LampTrainer ? Points : layout==BoardLayout.Outlet ? TailsA : TailsA.Concat(TailsB).ToArray();
-        public static char[] OutletsOf(BoardLayout layout) => layout==BoardLayout.LampTrainer ? Array.Empty<char>() : layout==BoardLayout.Outlet ? new[]{'A'} : new[]{'A','B'};
-        public static BoardPoint[] ScrewsOf(char outlet) => outlet=='B' ? ScrewsB : ScrewsA;
-        public static BoardPoint[] TailsOf(char outlet) => outlet=='B' ? TailsB : TailsA;
+        public static BoardPoint[] ScrewsOf(BoardLayout layout) => layout==BoardLayout.LampTrainer ? Points : layout==BoardLayout.Outlet ? ScrewsA
+            : layout==BoardLayout.SchoolBond ? SchoolScrews : layout==BoardLayout.FactoryLighting ? FactoryScrews : ScrewsA.Concat(ScrewsB).ToArray();
+        /// <summary>The wire ends a learner prepares and lands: the lamp trainer's six, the outlets' tails, and on the lab wall the bonding jumper.</summary>
+        public static BoardPoint[] EndsOf(BoardLayout layout) => layout==BoardLayout.LampTrainer ? Points : layout==BoardLayout.Outlet ? TailsA
+            : layout==BoardLayout.SchoolBond ? SchoolEnds : layout==BoardLayout.FactoryLighting ? FactoryEnds : TailsA.Concat(TailsB).ToArray();
+        public static char[] OutletsOf(BoardLayout layout) => layout==BoardLayout.LampTrainer ? Array.Empty<char>() : layout==BoardLayout.Outlet || layout==BoardLayout.SchoolBond ? new[]{'A'} : new[]{'A','B'};
+        /// <summary>Location 3's couplings and straps, in the order a worker meets them from the panel.</summary>
+        public static BoardPoint[] FittingsOf(BoardLayout layout) => layout==BoardLayout.SchoolBond ? SchoolFittings : Array.Empty<BoardPoint>();
+        /// <summary>Bare metal the meter can probe that is neither a screw nor a wire end: the ground bar and the boxes.</summary>
+        public static BoardPoint[] MetalOf(BoardLayout layout) => layout==BoardLayout.SchoolBond ? SchoolMetal : Array.Empty<BoardPoint>();
+        /// <summary>The parts a continuity test from the ground bar must find bonded.</summary>
+        public static BoardPoint[] BondTargetsOf(BoardLayout layout) => layout==BoardLayout.SchoolBond ? SchoolBondTargets : Array.Empty<BoardPoint>();
+        /// <summary>Where the meter's probes can go: screws, wire ends and bare metal, never a coupling or strap screw.</summary>
+        public static BoardPoint[] ProbesOf(BoardLayout layout) => ScrewsOf(layout).Where(p=>!IsFitting(p)).Concat(EndsOf(layout)).Concat(MetalOf(layout)).ToArray();
+        /// <summary>Location 4: the conductors the clamp meter can go round (the home run, the lights' feeds, the machines' cable).</summary>
+        public static BoardPoint[] ClampTargetsOf(BoardLayout layout) => layout==BoardLayout.FactoryLighting ? FactoryClamp : Array.Empty<BoardPoint>();
+        /// <summary>An outlet's (or a light's) screws; 'M' is circuit 9's terminal block.</summary>
+        public static BoardPoint[] ScrewsOf(char outlet) => outlet=='B' ? ScrewsB : outlet=='M' ? ScrewsM : ScrewsA;
+        public static BoardPoint[] TailsOf(char outlet) => outlet=='B' ? TailsB : outlet=='M' ? TailsM : TailsA;
         public BoardPoint[] Screws => ScrewsOf(Layout);
         public BoardPoint[] Ends => EndsOf(Layout);
         public char[] Outlets => OutletsOf(Layout);
-        /// <summary>The point belongs to this board's fixture, as a screw or a wire end.</summary>
-        public bool Has(BoardPoint point) => Screws.Contains(point) || Ends.Contains(point);
-        public static bool IsTail(BoardPoint point) => point>=BoardPoint.ALine;
+        public BoardPoint[] Fittings => FittingsOf(Layout);
+        public BoardPoint[] Metal => MetalOf(Layout);
+        public BoardPoint[] BondTargets => BondTargetsOf(Layout);
+        public BoardPoint[] ClampTargets => ClampTargetsOf(Layout);
+        /// <summary>The point belongs to this board's fixture, as a screw, a wire end, bare metal or a conductor the clamp reads.</summary>
+        public bool Has(BoardPoint point) => Screws.Contains(point) || Ends.Contains(point) || Metal.Contains(point) || ClampTargets.Contains(point);
+        /// <summary>One of an outlet's three conductors in its box (red line, white neutral, green ground).</summary>
+        public static bool IsTail(BoardPoint point) => point>=BoardPoint.ALine && point<=BoardPoint.BGround;
         public static bool IsOutletScrew(BoardPoint point) => point>=BoardPoint.AL && point<=BoardPoint.BG;
-        /// <summary>'A' or 'B' for an outlet screw or tail; '\0' on the lamp trainer.</summary>
-        public static char OutletOf(BoardPoint point) => IsTail(point) ? (point<=BoardPoint.AGround ? 'A':'B') : IsOutletScrew(point) ? (point<=BoardPoint.AG ? 'A':'B') : '\0';
+        /// <summary>The bonding jumper's box end: green wire from the outlet's green screw, meant for the box's green screw.</summary>
+        public static bool IsJumper(BoardPoint point) => point==BoardPoint.BondJumper;
+        /// <summary>Location 4: one of the machines' cable's three tails.</summary>
+        public static bool IsTap(BoardPoint point) => point>=BoardPoint.TapLine && point<=BoardPoint.TapGround;
+        /// <summary>Location 4: a screw of circuit 9's terminal block, where the machines belong.</summary>
+        public static bool IsMachineScrew(BoardPoint point) => point>=BoardPoint.ML && point<=BoardPoint.MG;
+        /// <summary>A wire end whose hook names the screw it goes on (an outlet tail, the bonding jumper or a machine tail).</summary>
+        public static bool Lands(BoardPoint point) => IsTail(point) || IsJumper(point) || IsTap(point);
+        /// <summary>A screw a landing wire end can go under: an outlet's screws, the outlet box's green screw, circuit 9's block.</summary>
+        public static bool IsLandingScrew(BoardPoint point) => IsOutletScrew(point) || point==BoardPoint.BondScrew || IsMachineScrew(point);
+        /// <summary>A conduit coupling's setscrew or a conduit strap's screw: fastened, never wired.</summary>
+        public static bool IsFitting(BoardPoint point) => point>=BoardPoint.Coupling1 && point<=BoardPoint.Strap2;
+        public static bool IsCoupling(BoardPoint point) => point==BoardPoint.Coupling1 || point==BoardPoint.Coupling2;
+        /// <summary>'A' or 'B' for an outlet screw or tail, 'A' for outlet A's box screw and jumper; '\0' otherwise.</summary>
+        public static char OutletOf(BoardPoint point) => IsTail(point) ? (point<=BoardPoint.AGround ? 'A':'B') : IsOutletScrew(point) ? (point<=BoardPoint.AG ? 'A':'B')
+            : point==BoardPoint.BondScrew || point==BoardPoint.BondJumper ? 'A' : IsTap(point) || IsMachineScrew(point) ? 'M' : '\0';
         public static BoardRole RoleOf(BoardPoint point) => point switch {
-            BoardPoint.AL or BoardPoint.BL or BoardPoint.ALine or BoardPoint.BLine => BoardRole.Line,
-            BoardPoint.AN or BoardPoint.BN or BoardPoint.ANeutral or BoardPoint.BNeutral => BoardRole.Neutral,
-            BoardPoint.AG or BoardPoint.BG or BoardPoint.AGround or BoardPoint.BGround => BoardRole.Ground,
+            BoardPoint.AL or BoardPoint.BL or BoardPoint.ALine or BoardPoint.BLine or BoardPoint.TapLine or BoardPoint.ML => BoardRole.Line,
+            BoardPoint.AN or BoardPoint.BN or BoardPoint.ANeutral or BoardPoint.BNeutral or BoardPoint.TapNeutral or BoardPoint.MN => BoardRole.Neutral,
+            BoardPoint.AG or BoardPoint.BG or BoardPoint.AGround or BoardPoint.BGround or BoardPoint.BondScrew or BoardPoint.BondJumper
+                or BoardPoint.TapGround or BoardPoint.MG => BoardRole.Ground,
             _ => BoardRole.None };
         public static BoardPoint Screw(char outlet,BoardRole role) => ScrewsOf(outlet)[(int)role-1];
         public static BoardPoint Tail(char outlet,BoardRole role) => TailsOf(outlet)[(int)role-1];
-        /// <summary>The screw a tail belongs on: line to brass, neutral to silver, ground to green.</summary>
-        public static BoardPoint HomeScrew(BoardPoint tail) => Screw(OutletOf(tail),RoleOf(tail));
+        /// <summary>The screw a tail belongs on: line to brass, neutral to silver, ground to green; the jumper to the box's green screw.</summary>
+        public static BoardPoint HomeScrew(BoardPoint tail) => IsJumper(tail) ? BoardPoint.BondScrew : Screw(OutletOf(tail),RoleOf(tail));
 
         public static BoardWire WireAt(BoardPoint point) => RoleOf(point) switch {
             BoardRole.Line => BoardWire.Red, BoardRole.Neutral => BoardWire.White, BoardRole.Ground => BoardWire.Green,
@@ -187,11 +283,18 @@ namespace CircuiTrain.Training
             BoardPoint.SwIn=>BoardPoint.SwOut, BoardPoint.SwOut=>BoardPoint.SwIn,
             BoardPoint.LampL=>BoardPoint.LampN, BoardPoint.LampN=>BoardPoint.LampL,
             BoardPoint.AL or BoardPoint.AN=>BoardPoint.AG, BoardPoint.AG=>BoardPoint.AL,
-            BoardPoint.BL or BoardPoint.BN=>BoardPoint.BG, _=>BoardPoint.BL };
+            BoardPoint.BL or BoardPoint.BN=>BoardPoint.BG, BoardPoint.BG=>BoardPoint.BL,
+            // Bare copper at the box's green screw touches the box itself.
+            BoardPoint.BondScrew=>BoardPoint.Box2,
+            BoardPoint.ML or BoardPoint.MN=>BoardPoint.MG, BoardPoint.MG=>BoardPoint.ML, _=>point };
         public static string NodeId(BoardPoint point) => point switch {
             BoardPoint.OutL=>"OUT-L", BoardPoint.OutN=>"OUT-N", BoardPoint.SwIn=>"SW-IN",
             BoardPoint.SwOut=>"SW-OUT", BoardPoint.LampL=>"LAMP-L", BoardPoint.LampN=>"LAMP-N",
+            BoardPoint.GroundBar=>Earth, BoardPoint.Coupling1=>"COUPLING-1", BoardPoint.Coupling2=>"COUPLING-2",
+            BoardPoint.Strap1=>"STRAP-1", BoardPoint.Strap2=>"STRAP-2", BoardPoint.BondScrew=>"BOX-2-SCREW",
+            BoardPoint.BondJumper=>"JUMPER", BoardPoint.Box1=>"BOX-1", BoardPoint.Box2=>"BOX-2", BoardPoint.HomeRun=>"HOME-RUN",
             _ when IsTail(point) => "TAIL-"+OutletOf(point)+"-"+RoleOf(point).ToString().ToUpperInvariant(),
+            _ when IsTap(point) => "TAP-"+RoleOf(point).ToString().ToUpperInvariant(),
             _ => OutletOf(point)+"-"+RoleOf(point).ToString()[0] };
         /// <summary>The terminal or wire end a graph node stands for.</summary>
         public static bool TryPointOfNode(string node,out BoardPoint point)
@@ -202,6 +305,12 @@ namespace CircuiTrain.Training
         public static string Name(BoardPoint point) => point switch {
             BoardPoint.OutL=>"supply L terminal", BoardPoint.OutN=>"supply N terminal", BoardPoint.SwIn=>"switch line terminal",
             BoardPoint.SwOut=>"switch load terminal", BoardPoint.LampL=>"lamp holder L terminal", BoardPoint.LampN=>"lamp holder N terminal",
+            BoardPoint.GroundBar=>"ground bar", BoardPoint.Coupling1=>"coupling 1", BoardPoint.Coupling2=>"coupling 2",
+            BoardPoint.Strap1=>"strap 1", BoardPoint.Strap2=>"strap 2", BoardPoint.BondScrew=>"box's green screw",
+            BoardPoint.BondJumper=>"bonding jumper (green)", BoardPoint.Box1=>"junction box", BoardPoint.Box2=>"outlet box",
+            BoardPoint.HomeRun=>"lighting home run",
+            _ when IsTap(point) => RoleOf(point) switch { BoardRole.Line=>"red wire of the machines' cable", BoardRole.Neutral=>"white wire of the machines' cable", _=>"green wire of the machines' cable" },
+            _ when IsMachineScrew(point) => RoleOf(point) switch { BoardRole.Line=>"L terminal of circuit 9", BoardRole.Neutral=>"N terminal of circuit 9", _=>"ground terminal of circuit 9" },
             _ when IsTail(point) => RoleOf(point) switch { BoardRole.Line=>"line wire (red)", BoardRole.Neutral=>"neutral wire (white)", _=>"ground wire (green)" },
             _ => RoleOf(point) switch { BoardRole.Line=>"L screw (brass)", BoardRole.Neutral=>"N screw (silver)", _=>"ground screw (green)" } };
         public static bool TryParsePoint(string value,out BoardPoint point) => Enum.TryParse(value,out point) && Enum.IsDefined(typeof(BoardPoint),point) && value==point.ToString();
@@ -210,7 +319,7 @@ namespace CircuiTrain.Training
         // ---------- Fixture setup (scenario starting states and previews) ----------
         /// <summary>Sets one termination exactly; an outlet tail lands on its own screw. Used only to author a fixture.</summary>
         public WiringBoard Termination(BoardPoint point,StripLength strip,WireWrap wrap,bool seated,bool screwTight,bool strayStrands=false) =>
-            Landed(point,IsTail(point) ? HomeScrew(point):point,strip,wrap,seated,screwTight,strayStrands);
+            Landed(point,Lands(point) ? HomeScrew(point):point,strip,wrap,seated,screwTight,strayStrands);
         /// <summary>Lands an outlet tail on any screw of its outlet (a fixture fault), or sets a lamp trainer end.</summary>
         public WiringBoard Landed(BoardPoint end,BoardPoint screw,StripLength strip,WireWrap wrap,bool seated,bool screwTight,bool strayStrands=false)
         {
@@ -229,7 +338,13 @@ namespace CircuiTrain.Training
         public bool HasOldEnds => Ends.Any(e=>ends[(int)e].Old);
         public WiringBoard Power(BreakerState breaker,bool switchOn) { BreakerState=breaker; SwitchOn=switchOn; return this; }
         /// <summary>The outlet screwed into its box (fitted) or pulled out on its wires.</summary>
-        public WiringBoard Fit(char outlet,bool value) { fitted[outlet=='B' ? 1:0]=value; return this; }
+        public WiringBoard Fit(char outlet,bool value) { if(outlet=='A' || outlet=='B') fitted[outlet=='B' ? 1:0]=value; return this; }
+        /// <summary>Location 4: the worker's lock on the breaker. Used only to author a fixture.</summary>
+        public WiringBoard Locked(bool value) { LockedOut=value; return this; }
+        /// <summary>Location 4: circuit 9's breaker for the machines. Used only to author a fixture.</summary>
+        public WiringBoard MachinePower(bool on) { MachineBreakerOn=on; return this; }
+        /// <summary>A coupling's setscrew or a strap's screw, tight or backed off. Used only to author a fixture.</summary>
+        public WiringBoard Fastened(BoardPoint fitting,bool value) { tight[(int)fitting]=value; return this; }
         public static WiringBoard Completed()
         {
             var board=new WiringBoard();
@@ -242,7 +357,10 @@ namespace CircuiTrain.Training
             if(layout==BoardLayout.LampTrainer) return Completed();
             var board=new WiringBoard(layout);
             foreach(var tail in EndsOf(layout)) board.Terminated(tail);
+            foreach(var fitting in FittingsOf(layout)) board.Fastened(fitting,true);
             foreach(var outlet in OutletsOf(layout)) board.Fit(outlet,true);
+            // The bay as it should be: the lights' switch on, the machines on their own circuit, live.
+            if(layout==BoardLayout.FactoryLighting) { board.SwitchOn=true; board.MachineBreakerOn=true; }
             return board;
         }
 
@@ -251,16 +369,27 @@ namespace CircuiTrain.Training
         public bool Tight(BoardPoint point) => tight[(int)point];
         internal BoardWireEnd EndRef(BoardPoint point) => ends[(int)point];
         internal void SetTight(BoardPoint point,bool value) => tight[(int)point]=value;
-        internal void SetFitted(char outlet,bool value) => fitted[outlet=='B' ? 1:0]=value;
-        public bool Fitted(char outlet) => fitted[outlet=='B' ? 1:0];
+        internal void SetFitted(char outlet,bool value) { if(outlet=='A' || outlet=='B') fitted[outlet=='B' ? 1:0]=value; }
+        /// <summary>An outlet screwed into its box, or a light's cover closed over its terminal block. Circuit 9's block has no cover.</summary>
+        public bool Fitted(char outlet) => outlet=='A' ? fitted[0] : outlet=='B' && fitted[1];
         /// <summary>The wire end a learner works with at this point: the trainer's own end, or a tail.</summary>
         public bool HasEnd(BoardPoint point) => Ends.Contains(point);
-        /// <summary>The outlet tail seated under this screw, if any.</summary>
+        /// <summary>The landing wire ends this board has at an outlet: its tails, and on the lab wall the jumper.</summary>
+        BoardPoint[] LandingEnds(char outlet) => Layout==BoardLayout.SchoolBond && outlet=='A' ? SchoolEnds
+            // In the factory a machine tail may sit under a light's screw (the overload's illegal tap).
+            : Layout==BoardLayout.FactoryLighting ? TailsOf(outlet).Concat(TailsM).Distinct().ToArray() : TailsOf(outlet);
+        /// <summary>The first wire end seated under this screw (an outlet tail before the jumper), if any.</summary>
         public BoardPoint? TailAt(BoardPoint screw)
         {
-            if(!IsOutletScrew(screw)) return null;
-            foreach(var tail in TailsOf(OutletOf(screw))) { var e=ends[(int)tail]; if(e.Seated && e.Terminal==screw) return tail; }
+            if(!IsLandingScrew(screw)) return null;
+            foreach(var tail in LandingEnds(OutletOf(screw))) { var e=ends[(int)tail]; if(e.Seated && e.Terminal==screw) return tail; }
             return null;
+        }
+        /// <summary>Every wire end seated under this screw: one, unless someone stacked two under it.</summary>
+        public IEnumerable<BoardPoint> EndsAt(BoardPoint screw)
+        {
+            if(!IsLandingScrew(screw)) yield break;
+            foreach(var tail in LandingEnds(OutletOf(screw))) { var e=ends[(int)tail]; if(e.Seated && e.Terminal==screw) yield return tail; }
         }
         /// <summary>The conductor that actually makes contact at this outlet screw.</summary>
         public BoardRole RoleAt(BoardPoint screw) { var tail=TailAt(screw); return tail!=null && Contact(tail.Value) ? RoleOf(tail.Value):BoardRole.None; }
@@ -268,29 +397,48 @@ namespace CircuiTrain.Training
         /// <summary>The landed end conducts to its screw (for an outlet screw: the tail under it does).</summary>
         public bool Contact(BoardPoint point)
         {
-            if(IsOutletScrew(point)) { var tail=TailAt(point); return tail!=null && Contact(tail.Value); }
+            if(IsLandingScrew(point)) { var tail=TailAt(point); return tail!=null && Contact(tail.Value); }
             var end=ends[(int)point];
             return end.Seated && tight[(int)end.Terminal] && end.Strip!=StripLength.None && end.Wrap==WireWrap.Clockwise;
         }
         /// <summary>Bare copper at this end (or under this outlet screw) reaches the neighbouring screw.</summary>
         public bool BridgesNeighbour(BoardPoint point)
         {
-            if(IsOutletScrew(point)) { var tail=TailAt(point); return tail!=null && BridgesNeighbour(tail.Value); }
+            if(IsLandingScrew(point)) { var tail=TailAt(point); return tail!=null && BridgesNeighbour(tail.Value); }
             var end=ends[(int)point];
             return end.Seated && (end.Strip==StripLength.Long || end.StrayStrands);
         }
         public bool Energized => BreakerState==BreakerState.On;
+        /// <summary>
+        /// Location 4: the circuit a point is on: 'M' for circuit 9 (its block, and a machine tail landed on it),
+        /// 'L' for the lighting circuit. A loose machine tail goes with the others of its cable.
+        /// </summary>
+        public char CircuitOf(BoardPoint point)
+        {
+            if(Layout!=BoardLayout.FactoryLighting || point==BoardPoint.HomeRun) return 'L';
+            if(IsMachineScrew(point)) return 'M';
+            if(!IsTap(point)) return 'L';
+            var end=ends[(int)point];
+            if(end.Seated) return IsMachineScrew(end.Terminal) ? 'M':'L';
+            return TailsM.Any(t=>ends[(int)t].Seated && !IsMachineScrew(ends[(int)t].Terminal)) ? 'L':'M';
+        }
+        /// <summary>The breaker feeding this point is on (on every other layout: the one breaker).</summary>
+        public bool LiveAt(BoardPoint point) => CircuitOf(point)=='M' ? MachineBreakerOn : BreakerState==BreakerState.On;
+        /// <summary>Location 4: a machine tail makes contact under a light's screw: the machines run on the lighting circuit.</summary>
+        public bool MachinesOnLighting => Layout==BoardLayout.FactoryLighting && TailsM.Any(t=>Contact(t) && !IsMachineScrew(ends[(int)t].Terminal));
 
         // ---------- Graph ----------
         /// <summary>Topology with the actual breaker and switch positions.</summary>
-        public CircuitTopology LiveTopology() => Build(BreakerState==BreakerState.On,SwitchOn);
+        public CircuitTopology LiveTopology() => Build(BreakerState==BreakerState.On,SwitchOn,machineClosed:MachineBreakerOn);
         /// <summary>The installation as wired: breaker and switch closed. PEC rules judge this.</summary>
         public CircuitTopology WiringTopology(bool switchClosed=true) => Build(true,switchClosed);
         /// <summary>De-energized topology used by the ohmmeter: supply edges removed.</summary>
-        public CircuitTopology DeadTopology() => Build(false,SwitchOn);
+        public CircuitTopology DeadTopology() => Build(false,SwitchOn,machineClosed:false);
 
-        CircuitTopology Build(bool breakerClosed,bool switchClosed,BoardPoint? withoutBridgeAt=null,bool noBridges=false) =>
-            Layout==BoardLayout.LampTrainer ? BuildLamp(breakerClosed,switchClosed,withoutBridgeAt) : BuildOutlets(breakerClosed,withoutBridgeAt,noBridges);
+        CircuitTopology Build(bool breakerClosed,bool switchClosed,BoardPoint? withoutBridgeAt=null,bool noBridges=false,bool machineClosed=true) =>
+            Layout==BoardLayout.LampTrainer ? BuildLamp(breakerClosed,switchClosed,withoutBridgeAt)
+            : Layout==BoardLayout.FactoryLighting ? BuildFactory(breakerClosed,switchClosed,machineClosed,withoutBridgeAt,noBridges)
+            : BuildOutlets(breakerClosed,withoutBridgeAt,noBridges);
 
         CircuitTopology BuildLamp(bool breakerClosed,bool switchClosed,BoardPoint? withoutBridgeAt)
         {
@@ -347,9 +495,11 @@ namespace CircuiTrain.Training
             g.AddNode(Breaker,NodeType.Protection).BreakerRatingAmps=BreakerAmps;
             g.AddNode(HouseLine,NodeType.Terminal); g.AddNode(HouseNeutral,NodeType.Terminal);
             g.AddNode(Earth,NodeType.PanelBusbar,false,TerminalPolarity.Ground);
-            foreach(var screw in Screws)
+            foreach(var screw in Screws.Where(IsLandingScrew))
                 g.AddNode(NodeId(screw),NodeType.Terminal,false,RoleOf(screw)==BoardRole.Line ? TerminalPolarity.Phase:RoleOf(screw)==BoardRole.Neutral ? TerminalPolarity.Neutral:TerminalPolarity.Ground);
             foreach(var tail in Ends) g.AddNode(NodeId(tail),NodeType.Terminal);
+            bool school=Layout==BoardLayout.SchoolBond;
+            if(school) AddConduit(g);
             if(breakerClosed) {
                 g.AddEdge("cb-line",SupplyLine,Breaker,WireGauge.Awg14,InsulationColor.Red,ConductorType.Phase);
                 g.AddEdge("cb-neutral",SupplyNeutral,HouseNeutral,WireGauge.Awg14,InsulationColor.White,ConductorType.Neutral);
@@ -360,13 +510,142 @@ namespace CircuiTrain.Training
                 var role=RoleOf(tail);
                 var conductor=Conductor(role);
                 var color=role==BoardRole.Line ? InsulationColor.Red:role==BoardRole.Neutral ? InsulationColor.White:InsulationColor.Green;
-                g.AddEdge("run-"+tail,role==BoardRole.Line ? HouseLine:role==BoardRole.Neutral ? HouseNeutral:Earth,NodeId(tail),WireGauge.Awg14,color,conductor);
+                // On the lab wall no green wire comes from the panel: the conduit carries the ground to
+                // the box, and one green jumper joins the outlet's green screw (its ground tail end) to it.
+                if(school && role==BoardRole.Ground) {
+                    if(tail==BoardPoint.AGround) g.AddEdge("jumper",NodeId(BoardPoint.AGround),NodeId(BoardPoint.BondJumper),WireGauge.Awg14,color,conductor);
+                } else g.AddEdge("run-"+tail,role==BoardRole.Line ? HouseLine:role==BoardRole.Neutral ? HouseNeutral:Earth,NodeId(tail),WireGauge.Awg14,color,conductor);
                 if(Contact(tail)) g.AddEdge("landed-"+tail,NodeId(tail),NodeId(ends[(int)tail].Terminal),WireGauge.Awg14,color,conductor);
+            }
+            if(!noBridges) AddBridges(g,Ends,withoutBridgeAt);
+            // The polarity check keeps each wire's own role; the electrical graphs let unbonded metal float.
+            if(school && !noBridges) Float(g);
+            return g;
+        }
+        /// <summary>
+        /// Metal and green wire that no ground path ties to the ground bar are not grounding conductors:
+        /// they float. Fault current has nowhere to go through them, so the line touching one trips
+        /// nothing; it only makes the metal live.
+        /// </summary>
+        static void Float(CircuitTopology g)
+        {
+            var reach=CircuitTopology.Reachable(g,Earth,true,e=>e.Conductor==ConductorType.Ground);
+            foreach(var edge in g.Edges)
+                if(edge.Conductor==ConductorType.Ground && !(reach.Contains(edge.NodeAId) && reach.Contains(edge.NodeBId))) edge.Conductor=ConductorType.Phase;
+        }
+        /// <summary>
+        /// Location 3's metal, all ground conductors: the panel's connector ties conduit 1 to the
+        /// ground bar; each coupling joins two lengths only while its setscrew bites; the box
+        /// connectors join conduit and boxes; the green screw is threaded into the outlet box.
+        /// </summary>
+        void AddConduit(CircuitTopology g)
+        {
+            foreach(var id in ConduitNodes) g.AddNode(id,NodeType.Terminal);
+            g.AddNode(NodeId(BoardPoint.Box1),NodeType.Terminal); g.AddNode(NodeId(BoardPoint.Box2),NodeType.Terminal);
+            void Metal(string id,string a,string b) => g.AddEdge(id,a,b,WireGauge.Awg14,InsulationColor.Other,ConductorType.Ground);
+            Metal("panel-connector",Earth,Conduit1);
+            if(Tight(BoardPoint.Coupling1)) Metal("coupling-1",Conduit1,Conduit2);
+            Metal("connector-1",Conduit2,NodeId(BoardPoint.Box1));
+            Metal("connector-2",NodeId(BoardPoint.Box1),Conduit3);
+            if(Tight(BoardPoint.Coupling2)) Metal("coupling-2",Conduit3,Conduit4);
+            Metal("connector-3",Conduit4,NodeId(BoardPoint.Box2));
+            Metal("box-screw",NodeId(BoardPoint.Box2),NodeId(BoardPoint.BondScrew));
+        }
+        /// <summary>The metal, and the outlet's ground, that must reach the ground bar.</summary>
+        public static readonly string[] BondedParts={Conduit1,Conduit2,Conduit3,Conduit4,"BOX-1","BOX-2","A-G"};
+        /// <summary>
+        /// Parts no ground conductor ties to the ground bar. Only ground paths count: a neutral also
+        /// reaches the bar through the service bond, but a box hung on the neutral is not grounded.
+        /// </summary>
+        static IEnumerable<string> UnbondedIn(CircuitTopology g)
+        {
+            var reach=CircuitTopology.Reachable(g,Earth,true,e=>e.Conductor==ConductorType.Ground);
+            return BondedParts.Where(p=>!reach.Contains(p));
+        }
+        /// <summary>This box, or the outlet's ground (<see cref="BoardPoint.AG"/>), is tied to the ground bar as wired.</summary>
+        public bool Bonded(BoardPoint point) => Layout==BoardLayout.SchoolBond && !UnbondedIn(WiringTopology()).Contains(NodeId(point));
+        /// <summary>
+        /// The lab's ground conductors that really reach the ground bar as wired (edge ids): the ground
+        /// path as far as it goes, for the guide's green line. Empty on any other layout.
+        /// </summary>
+        public HashSet<string> GroundReach()
+        {
+            var reach=new HashSet<string>();
+            if(Layout!=BoardLayout.SchoolBond) return reach;
+            var g=WiringTopology();
+            var nodes=CircuitTopology.Reachable(g,Earth,true,e=>e.Conductor==ConductorType.Ground);
+            foreach(var edge in g.Edges)
+                if(edge.Conductor==ConductorType.Ground && nodes.Contains(edge.NodeAId) && nodes.Contains(edge.NodeBId)) reach.Add(edge.Id);
+            return reach;
+        }
+        static ConductorType Conductor(BoardRole role) => role==BoardRole.Line ? ConductorType.Phase:role==BoardRole.Neutral ? ConductorType.Neutral:ConductorType.Ground;
+        static InsulationColor Insulation(BoardRole role) => role==BoardRole.Line ? InsulationColor.Red:role==BoardRole.Neutral ? InsulationColor.White:InsulationColor.Green;
+        static TerminalPolarity Polarity(BoardRole role) => role==BoardRole.Line ? TerminalPolarity.Phase:role==BoardRole.Neutral ? TerminalPolarity.Neutral:TerminalPolarity.Ground;
+
+        /// <summary>
+        /// Location 4's bay. Lighting circuit 7: a two-pole 20 A breaker, its home run to the bay's switch,
+        /// then the switched line along the row of battens (four already working, lights A and B with
+        /// their tails from the run to their terminal blocks). Circuit 9: its own 30 A breaker and
+        /// terminal block, where the machines' cable belongs. Each light's driver, and the machines,
+        /// are loads between their L and N; the ground bar is bonded to the supply neutral upstream.
+        /// </summary>
+        CircuitTopology BuildFactory(bool breakerClosed,bool switchClosed,bool machineClosed,BoardPoint? withoutBridgeAt,bool noBridges)
+        {
+            var g=new CircuitTopology();
+            g.AddNode(SupplyLine,NodeType.PanelBusbar,true,TerminalPolarity.Phase);
+            g.AddNode(SupplyNeutral,NodeType.PanelBusbar,false,TerminalPolarity.Neutral);
+            g.AddNode(Earth,NodeType.PanelBusbar,false,TerminalPolarity.Ground);
+            g.AddNode(Breaker,NodeType.Protection).BreakerRatingAmps=LightingBreakerAmps;
+            g.AddNode(MachineBreaker,NodeType.Protection).BreakerRatingAmps=MachineBreakerAmps;
+            foreach(var id in new[]{LightLine,LightNeutral,SwitchedLine,MachineLine,MachineNeutral}) g.AddNode(id,NodeType.Terminal);
+            // A light's driver takes its two leads either way round, so its terminals are not polarity-checked
+            // by the graph (Analyze checks each wire's role on them); circuit 9's block is.
+            foreach(var screw in Screws) g.AddNode(NodeId(screw),NodeType.Terminal,false,IsMachineScrew(screw) ? Polarity(RoleOf(screw)):TerminalPolarity.Unspecified);
+            foreach(var end in Ends) g.AddNode(NodeId(end),NodeType.Terminal);
+            // Lighting circuit 7 is 3.5 mm² (AWG 12, 20 A); circuit 9 and the machines' cable are 5.5 mm² (AWG 10, 30 A).
+            const WireGauge Lights=WireGauge.Awg12, Heavy=WireGauge.Awg10;
+            void Wire(string id,string a,string b,BoardRole role,WireGauge gauge=Lights) => g.AddEdge(id,a,b,gauge,Insulation(role),Conductor(role));
+            void Part(string id,string a,string b,ConductorType conductor,WireGauge gauge=Lights) => g.AddEdge(id,a,b,gauge,InsulationColor.Other,conductor);
+            if(breakerClosed) { Part("cb-line",SupplyLine,Breaker,ConductorType.Phase); Part("cb-neutral",SupplyNeutral,LightNeutral,ConductorType.Neutral); }
+            Part("home-run",Breaker,LightLine,ConductorType.Phase);
+            if(switchClosed) Part("light-switch",LightLine,SwitchedLine,ConductorType.Phase);
+            if(machineClosed) { Part("cbm-line",SupplyLine,MachineBreaker,ConductorType.Phase,Heavy); Part("cbm-neutral",SupplyNeutral,MachineNeutral,ConductorType.Neutral,Heavy); }
+            Part("machine-run",MachineBreaker,MachineLine,ConductorType.Phase,Heavy);
+            Part("service-bond",SupplyNeutral,Earth,ConductorType.Neutral);
+            // Circuit 9's terminal block: its own wires already sit under each screw.
+            Wire("m-feed-l",MachineLine,NodeId(BoardPoint.ML),BoardRole.Line,Heavy);
+            Wire("m-feed-n",NodeId(BoardPoint.MN),MachineNeutral,BoardRole.Neutral,Heavy);
+            Wire("m-feed-g",NodeId(BoardPoint.MG),Earth,BoardRole.Ground,Heavy);
+            // The battens already working in the row, on the switched line.
+            for(int i=1;i<=RowBattens;i++) {
+                string d="BATTEN-"+i; g.AddNode(d,NodeType.Device).LoadAmps=BattenAmps;
+                Part(d+"-l",SwitchedLine,d,ConductorType.Phase); Part(d+"-n",d,LightNeutral,ConductorType.Neutral);
+            }
+            // Lights A and B: each driver between its block's L and N screws.
+            foreach(var unit in Outlets) {
+                string d="LUM-"+unit; g.AddNode(d,NodeType.Device).LoadAmps=BattenAmps;
+                Part(d+"-l",NodeId(Screw(unit,BoardRole.Line)),d,ConductorType.Phase); Part(d+"-n",d,NodeId(Screw(unit,BoardRole.Neutral)),ConductorType.Phase);
+            }
+            // The machines, at the far end of their cable.
+            g.AddNode(Machines,NodeType.Device).LoadAmps=MachineAmps;
+            Part("machines-l",NodeId(BoardPoint.TapLine),Machines,ConductorType.Phase,Heavy); Part("machines-n",Machines,NodeId(BoardPoint.TapNeutral),ConductorType.Phase,Heavy);
+            foreach(var tail in Ends) {
+                var role=RoleOf(tail);
+                // A light's tails come from the row's run: switched line, neutral, ground.
+                if(!IsTap(tail)) Wire("run-"+tail,role==BoardRole.Line ? SwitchedLine:role==BoardRole.Neutral ? LightNeutral:Earth,NodeId(tail),role);
+                if(Contact(tail)) Wire("landed-"+tail,NodeId(tail),NodeId(ends[(int)tail].Terminal),role,IsTap(tail) ? Heavy:Lights);
             }
             if(!noBridges) AddBridges(g,Ends,withoutBridgeAt);
             return g;
         }
-        static ConductorType Conductor(BoardRole role) => role==BoardRole.Line ? ConductorType.Phase:role==BoardRole.Neutral ? ConductorType.Neutral:ConductorType.Ground;
+        /// <summary>The graph edge a clamp round this conductor reads.</summary>
+        public static string ClampEdge(BoardPoint point) => point==BoardPoint.HomeRun ? "home-run"
+            : point==BoardPoint.TapLine ? "machines-l" : point==BoardPoint.TapNeutral ? "machines-n" : "run-"+point;
+        /// <summary>Location 4: the currents as wired, everything switched on (the lighting circuit's load is judged on this).</summary>
+        public LoadFlow WiredFlow() => LoadFlow.Solve(Build(true,true,null,false,true),SupplyVolts);
+        /// <summary>Location 4: the currents now, with the breakers and the switch as they are.</summary>
+        public LoadFlow LiveFlow() => LoadFlow.Solve(LiveTopology(),SupplyVolts);
+        public static string AmpsText(float amps) => amps<10 ? amps.ToString("0.00",CultureInfo.InvariantCulture):amps.ToString("0.0",CultureInfo.InvariantCulture);
 
         public BoardAnalysis Analyze()
         {
@@ -401,6 +680,18 @@ namespace CircuiTrain.Training
                     if(RoleAt(Screw(outlet,BoardRole.Line))==BoardRole.Neutral && RoleAt(Screw(outlet,BoardRole.Neutral))==BoardRole.Line) a.ReversedPolarity.Add(outlet);
                     if(RoleAt(Screw(outlet,BoardRole.Ground))==BoardRole.Line) a.LiveGround.Add(outlet);
                 }
+                if(Layout==BoardLayout.SchoolBond) {
+                    a.Unbonded.AddRange(UnbondedIn(wiring));
+                    foreach(var fitting in Fittings) if(!Tight(fitting)) a.LooseFittings.Add(fitting);
+                }
+                if(Layout==BoardLayout.FactoryLighting) {
+                    var flow=WiredFlow();
+                    a.BranchAmps=flow.EdgeAmps("home-run"); a.MachineCircuitAmps=flow.EdgeAmps("machine-run");
+                    foreach(var unit in Outlets) if(flow.DeviceVolts("LUM-"+unit)<LitVolts) a.DarkLights.Add(unit);
+                    a.MachinesOnLighting=MachinesOnLighting;
+                    foreach(var screw in Screws)
+                        if(!IsMachineScrew(screw) && RoleAt(screw)!=BoardRole.None && RoleAt(screw)!=RoleOf(screw) && !a.WrongTerminals.Contains(screw)) a.WrongTerminals.Add(screw);
+                }
             }
             return a;
         }
@@ -428,13 +719,19 @@ namespace CircuiTrain.Training
             bool viaNeutral=CircuitTopology.Reachable(g,SupplyNeutral,true).Contains(node);
             return viaLine && !viaNeutral ? 'L' : viaNeutral && !viaLine ? 'N' : '-';
         }
-        /// <summary>A probe touches metal: a screw, or a wire end with its insulation stripped back.</summary>
-        bool Probeable(BoardPoint point) => !IsTail(point) || ends[(int)point].Strip!=StripLength.None;
+        /// <summary>A probe touches metal: a screw, bare metal, or a wire end with its insulation stripped back.</summary>
+        bool Probeable(BoardPoint point) => !IsFitting(point) && (!Lands(point) || ends[(int)point].Strip!=StripLength.None);
 
         /// <summary>What the meter shows with its black probe on one terminal and red on another.</summary>
         public MeterReading Measure(MeterMode mode,BoardPoint? black,BoardPoint? red)
         {
             if(mode==MeterMode.Off) return new MeterReading(mode,"");
+            if(mode==MeterMode.Amps) {
+                // The clamp closes round one conductor: no metal is touched, so live is fine.
+                if(black==null || !ClampTargets.Contains(black.Value)) return new MeterReading(mode,AmpsText(0),value:0);
+                float amps=LiveFlow().EdgeAmps(ClampEdge(black.Value));
+                return new MeterReading(mode,AmpsText(amps),value:amps);
+            }
             if(black==null || red==null || !Probeable(black.Value) || !Probeable(red.Value)) return new MeterReading(mode,mode==MeterMode.Ohms ? OpenDisplay:"0.0");
             if(mode==MeterMode.AcVolts) {
                 var g=LiveTopology(); bool energized=BreakerState==BreakerState.On;
@@ -443,7 +740,7 @@ namespace CircuiTrain.Training
                 return across ? new MeterReading(mode,"230",value:SupplyVolts) : new MeterReading(mode,"0.0",value:0);
             }
             // An ohmmeter on a live circuit reads nonsense and can blow its fuse.
-            if(BreakerState==BreakerState.On) return new MeterReading(mode,"Err",misuse:true);
+            if(Layout==BoardLayout.FactoryLighting ? LiveAt(black.Value) || LiveAt(red.Value) : BreakerState==BreakerState.On) return new MeterReading(mode,"Err",misuse:true);
             if(black.Value==red.Value) return new MeterReading(mode,WireOhms.ToString("0.0",CultureInfo.InvariantCulture),true,value:WireOhms);
             int devices=CircuitTopology.DevicesBetween(DeadTopology(),NodeId(black.Value),NodeId(red.Value));
             if(devices<0) return new MeterReading(mode,OpenDisplay);

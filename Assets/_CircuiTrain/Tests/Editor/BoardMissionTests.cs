@@ -64,14 +64,19 @@ namespace CircuiTrain.Tests
                 case BoardStepKind.BreakerOn: Do(TrainingAction.BoardBreaker,"breaker","on"); break;
                 case BoardStepKind.SwitchOn: Do(TrainingAction.BoardSwitch,"switch","on"); break;
                 case BoardStepKind.ProveDead: case BoardStepKind.CheckOutlet: Do(TrainingAction.BoardMeasure,BoardAssessment.Pair(step.Point,step.Other),"AcVolts"); break;
-                case BoardStepKind.TestCircuit: Do(TrainingAction.BoardMeasure,BoardAssessment.Pair(step.Point,step.Other),"Ohms"); break;
+                case BoardStepKind.TestCircuit: case BoardStepKind.TestBond: Do(TrainingAction.BoardMeasure,BoardAssessment.Pair(step.Point,step.Other),"Ohms"); break;
                 case BoardStepKind.Strip: Do(TrainingAction.BoardWork,"Stripper:"+p); Do(TrainingAction.BoardStrip,p,"0.55"); break;
-                case BoardStepKind.Hook: Do(TrainingAction.BoardWork,"Pliers:"+p); Do(TrainingAction.BoardSeat,p,WiringBoard.IsTail(step.Point) ? BoardAssessment.Seat(step.Other,true):"cw"); break;
+                case BoardStepKind.Hook: Do(TrainingAction.BoardWork,"Pliers:"+p); Do(TrainingAction.BoardSeat,p,WiringBoard.Lands(step.Point) ? BoardAssessment.Seat(step.Other,true):"cw"); break;
                 case BoardStepKind.Tighten: Do(TrainingAction.BoardWork,"Screwdriver:"+p); Do(TrainingAction.BoardTurn,p,"tighten"); break;
                 case BoardStepKind.Loosen: Do(TrainingAction.BoardWork,"Screwdriver:"+p); Do(TrainingAction.BoardTurn,p,"loosen"); break;
                 case BoardStepKind.Unhook: Do(TrainingAction.BoardWork,"Pliers:"+p); Do(TrainingAction.BoardRemove,p); break;
                 case BoardStepKind.RemoveOutlet: Do(TrainingAction.BoardMount,step.Outlet.ToString(),"remove"); break;
                 case BoardStepKind.FitOutlet: Do(TrainingAction.BoardMount,step.Outlet.ToString(),"fit"); break;
+                case BoardStepKind.Lock: Do(TrainingAction.BoardLock,"breaker","lock"); break;
+                case BoardStepKind.Unlock: Do(TrainingAction.BoardLock,"breaker","unlock"); break;
+                case BoardStepKind.MachineOn: Do(TrainingAction.BoardBreaker,"breaker-m","on"); break;
+                case BoardStepKind.MachineOff: Do(TrainingAction.BoardBreaker,"breaker-m","off"); break;
+                case BoardStepKind.Clamp: Do(TrainingAction.BoardMeasure,BoardAssessment.Pair(step.Point,step.Point),"Amps"); break;
             }
             return list;
         }

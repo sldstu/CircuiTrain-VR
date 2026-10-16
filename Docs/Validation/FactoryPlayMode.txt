@@ -1,0 +1,128 @@
+Started 2026-10-14T20:19:24.1305983Z
+PASS Main's durable training provider started
+PASS Internal account signs in
+PASS Location 4 is locked for a new learner
+PASS Location 1: Tool basics recorded
+PASS Location 1: First connection recorded
+PASS Location 1: HUB-MADAME-01 passed
+PASS Location 1: HUB-MADAME-02 passed
+PASS Location 2: Outlet basics recorded
+PASS Location 2: RES-SOLO-01 passed
+PASS Location 2: RES-BOSS-01 passed
+PASS Location 3: Bonding the lab box recorded
+PASS Location 3: SCH-SOLO-01 passed
+PASS Location 3: SCH-BOSS-01 passed
+PASS After The Floater, only the lighting introduction is open
+PASS Main has the factory bay with its row, circuit 9's box and the lockout station
+PASS The introduction opens in the bay, on its wall
+PASS The camera is in the factory bay
+PASS The header names the mission: LOCATION 4 · MISSION 1 · THE NEW LIGHT
+PASS Kuya Jouel speaks first, with no wiring advice
+PASS The row is lit, the machines run, light B is on and the new light A is dark
+PASS The bay's plan: a lighting fixture, light A
+PASS Then the real light A
+PASS The switch symbol, S with its letter
+PASS Then the real switch
+PASS The home run, circuit 7
+PASS One circuit: the home run feeds every light at once, each with its own share
+PASS The home run carries the row's total
+PASS Wire in light A and the home run carries its share too
+PASS Machines tapped on: the home run carries 22.4 A on its 20 A breaker
+PASS The breaker trips: the whole bay goes dark
+PASS Lockout: the learner's own lock and tag go on the breaker
+PASS Inside a light: its terminal block, L first
+PASS ... then the ground and N
+PASS Then the guide sets the lesson
+PASS The drawing is put away and the row is lit again
+PASS The clamp closes round the home run: 0.80 A (0.80)
+PASS The clamp's jaw is round the wire
+PASS The clamp is in view ((0.56, 0.72, 0.99))
+PASS Then round light B's own red wire: 0.16 A
+PASS The clamp is shown; the learner's turn
+PASS The panel corner shows both breakers, the lockout station and the switch
+PASS Clicking the plan on the wall opens a close look at it
+PASS The plan fills the close look, above the dialogue ((0.50, 0.57, 1.16))
+PASS Right click steps back from the plan
+PASS Clicking circuit 7's breaker switches the lights OFF
+PASS The row goes dark; the machines on circuit 9 keep running
+PASS Clicking the lockout station puts the learner's lock and tag on
+PASS The lock and tag hang on circuit 7's breaker
+PASS The guide asks to prove the circuit dead at light B's open block
+LOG ProveDead:BN-BL reads 0.0 (AcVolts)
+PASS The meter reads 0.0 V: dead
+PASS Next: strip light A's first wire (ALine)
+PASS The camera turns to light A's terminal end
+PASS The block's screws and the wire's end are in view
+PASS Dragging the stripper strips ALine
+PASS Next: hook it
+PASS Clicking the wire with the pliers picks it up
+PASS Circling AL hooks the wire onto it
+PASS Circling AL with the screwdriver tightens it
+PASS No mistake so far
+LOG TestCircuit:AN-AL reads 176 (Ohms)
+PASS Circling the top screw clockwise fits outlet A in its box
+PASS Circling the top screw clockwise fits outlet B in its box
+PASS Clicking the lock takes it off
+PASS Power back: the row and the new light A are lit
+PASS On A~ the camera moves in on the home run, right of the meter close-up ((0.56, 0.72, 0.99))
+PASS Clicking the home run on A~ closes the clamp round it and proves the job
+PASS The clamp reads 0.96 A for six lights
+PASS The new light is in, with no mistake
+PASS Kuya Jouel asks what was done, before the card
+PASS What you did, 1: off, locked, proved dead
+PASS What you did, 2: WHAT YOU DID · 2 · THE NEW LIGHT
+PASS What you did, 3: WHAT YOU DID · 3 · TESTED, THEN POWER
+PASS What you did, 4: WHAT YOU DID · 4 · PROVED WITH THE CLAMP
+PASS The recap ends on the clamp reading
+LOG Mission card picture rendered for FAC-INTRO-01
+PASS Then the lesson card
+PASS The solo job is now open, Lord Overload not yet
+PASS Next mission: the flickering row
+PASS Kuya Jouel speaks first
+PASS The solo job starts, no help
+PASS Light A flickers and light B is dark; the rest of the row is lit
+LOG Mission card picture rendered for FAC-SOLO-01
+LOG ProveDead:AN-ALine reads 0.0 (AcVolts)
+LOG TestCircuit:AN-AL reads 176 (Ohms)
+PASS Circling the top screw clockwise fits outlet A in its box
+PASS Circling the top screw clockwise fits outlet B in its box
+LOG Clamp:HomeRun reads 0.96 A
+PASS The row is fixed: passed with 100 HP
+PASS The result card shows JOB DONE
+PASS Next mission: Lord Overload
+PASS The plan: circuit 9 is the machines' own
+PASS Circuit 9's box, with nothing on it
+PASS His trick: the machines tapped onto light A
+PASS The home run overloaded
+PASS And light B: hooked the wrong way
+PASS The guide names Lord Overload and sets the job
+PASS Start plays Lord Overload's entrance before the fight
+PASS He stomps in through the roll-up door
+PASS His name comes up when he stops
+LOG Mission card picture rendered for FAC-BOSS-01
+PASS He arrives with his entrance
+PASS His voice plays
+PASS After his entrance the fight starts with Lord Overload in the bay
+PASS His live portrait shows under his health bar
+LOG Clamp:HomeRun reads 22.4 A
+PASS The clamp finds it: 22.4 A on the lighting circuit
+PASS Nothing pops up in a boss fight
+LOG ProveDead:AN-AL reads 0.0 (AcVolts)
+LOG TestCircuit:AN-AL reads 176 (Ohms)
+PASS Circling the top screw clockwise fits outlet A in its box
+PASS Circling the top screw clockwise fits outlet B in its box
+LOG Clamp:HomeRun reads 0.96 A
+PASS Each proved step hurts him
+PASS Lord Overload passed with 100 HP
+PASS His defeat plays before the result card
+PASS He sags and deflates
+PASS He is gone: LORD OVERLOAD DEFEATED
+PASS The result card says LORD OVERLOAD DEFEATED
+PASS He stays gone after his defeat
+LOG Lord Overload's card: CLEAN RUN | Every step safe and right first time. | 100 HP
+PASS FAC-INTRO-01 shows as completed
+PASS FAC-SOLO-01 shows as completed
+PASS FAC-BOSS-01 shows as completed
+PASS The machines run on circuit 9 and the row is lit
+PASS Back to the missions: Lord Overload is put away, his voice and sparks with him
+PASSED 2026-10-14T20:22:54.3770383Z

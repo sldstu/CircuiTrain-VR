@@ -17,7 +17,8 @@ namespace CircuiTrain.Training
     [DefaultExecutionOrder(45)]
     public sealed partial class MainBoardCinematic : MonoBehaviour
     {
-        public enum Kind { None, ShortDemo, Entrance, Victory, GameOver, RevvyEntrance, RevvyVictory, RevvyGameOver }
+        public enum Kind { None, ShortDemo, Entrance, Victory, GameOver, RevvyEntrance, RevvyVictory, RevvyGameOver, FloaterEntrance, FloaterVictory, FloaterGameOver,
+            OverloadEntrance, OverloadVictory, OverloadGameOver }
         MainBoardStation station;
         Camera view;
         FocusRig rig;
@@ -53,7 +54,9 @@ namespace CircuiTrain.Training
         public string Title => title!=null ? title.text:"";
         public float Length => Current switch {
             Kind.ShortDemo => 27.5f, Kind.Entrance => 8.5f, Kind.Victory => 11.6f, Kind.GameOver => 6,
-            Kind.RevvyEntrance => 9.6f, Kind.RevvyVictory => 11.6f, Kind.RevvyGameOver => 6, _ => 0 };
+            Kind.RevvyEntrance => 9.6f, Kind.RevvyVictory => 11.6f, Kind.RevvyGameOver => 6,
+            Kind.FloaterEntrance => 10.2f, Kind.FloaterVictory => 13.2f, Kind.FloaterGameOver => 6,
+            Kind.OverloadEntrance => 11.2f, Kind.OverloadVictory => 13.0f, Kind.OverloadGameOver => 6, _ => 0 };
         /// <summary>Every cinematic can be skipped once the mission has been played before; the experience decides.</summary>
         public bool Skippable => Active && SkipAllowed;
         /// <summary>Set by the experience: true only when this learner has played the mission before.</summary>
@@ -205,6 +208,14 @@ namespace CircuiTrain.Training
             if(kind==Kind.RevvyVictory && callback) VanishRevvy();
             if(kind==Kind.RevvyVictory && revvyDetail!=null) revvyDetail.ForceLOD(-1);
             if(kind==Kind.RevvyEntrance || kind==Kind.RevvyVictory || kind==Kind.RevvyGameOver) revvyEffects?.SetTimeScale(1);
+            // A skipped entrance still leaves The Floater at its spot; a skipped defeat still ends with it gone.
+            if(kind==Kind.FloaterEntrance) LandFloater();
+            if(kind==Kind.FloaterVictory && callback) VanishFloater();
+            if(kind==Kind.FloaterEntrance || kind==Kind.FloaterVictory || kind==Kind.FloaterGameOver) floaterEffects?.SetTimeScale(1);
+            // A skipped entrance still leaves Lord Overload on his spot; a skipped defeat still ends with him gone.
+            if(kind==Kind.OverloadEntrance) LandOverload();
+            if(kind==Kind.OverloadVictory && callback) VanishOverload();
+            if(kind==Kind.OverloadEntrance || kind==Kind.OverloadVictory || kind==Kind.OverloadGameOver) { overloadEffects?.SetTimeScale(1); Bay?.ShowRow(true); }
             practice.CinematicInputBlocked=false; operation.CinematicOwned=false;
             if(!station.OwnsCamera) rig.SuspendFraming(false);
             view.fieldOfView=homeField;
@@ -236,6 +247,12 @@ namespace CircuiTrain.Training
                 case Kind.RevvyEntrance: RevvyEntrance(); break;
                 case Kind.RevvyVictory: RevvyVictory(); break;
                 case Kind.RevvyGameOver: RevvyGameOver(); break;
+                case Kind.FloaterEntrance: FloaterEntrance(); break;
+                case Kind.FloaterVictory: FloaterVictory(); break;
+                case Kind.FloaterGameOver: FloaterGameOver(); break;
+                case Kind.OverloadEntrance: OverloadEntrance(); break;
+                case Kind.OverloadVictory: OverloadVictory(); break;
+                case Kind.OverloadGameOver: OverloadGameOver(); break;
             }
             if(Active && elapsed>=Length) Finish(true);
         }

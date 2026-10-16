@@ -34,6 +34,12 @@ namespace CircuiTrain.Training
         /// <summary>Location 2: the residential house missions, its introduction, and any HP-scored board mission.</summary>
         bool IsResidentialMission { get; } bool IsResidentialIntro { get; } bool IsScoredBoard { get; }
         OutletLessonProgress OutletLesson { get; } bool ReplayingOutlet { get; } bool ReplayOutlet();
+        /// <summary>Location 3: the school's missions and its bonding introduction.</summary>
+        bool IsSchoolMission { get; } bool IsSchoolIntro { get; }
+        BondLessonProgress BondLesson { get; } bool ReplayingBond { get; } bool ReplayBond();
+        /// <summary>Location 4: the factory bay's missions and its lighting introduction.</summary>
+        bool IsFactoryMission { get; } bool IsFactoryIntro { get; }
+        LightLessonProgress LightLesson { get; } bool ReplayingLight { get; } bool ReplayLight();
         bool BasicsComplete { get; } BoardGuidedProgress BoardLesson { get; } BoardMissionState BoardState { get; } int BoardSymbolIndex { get; }
         BoardBasicsProgress BasicsLesson { get; } bool ReplayingBasics { get; }
         void BeginBasicsDemonstration(); void BasicsDemonstrationCompleted(); bool ReplayBasics();
@@ -129,6 +135,8 @@ namespace CircuiTrain.Training
             if(IsBasicsMission) StartBasics();
             else if(IsConnectMission) StartConnect();
             else if(IsResidentialIntro) StartOutlet();
+            else if(IsSchoolIntro) StartBond();
+            else if(IsFactoryIntro) StartLight();
             else if(IsLocationOne) ContinueLocationIntroduction();
             Notify();
         }

@@ -25,7 +25,7 @@ namespace CircuiTrain.Training
 
         void BuildHousePresentation()
         {
-            house=FindAnyObjectByType<ResidentialHouse>(FindObjectsInactive.Include);
+            house=ResidentialHouse.Find(false);
             if(house!=null && house.Guide!=null) guideAnimator=house.Guide.GetComponentInChildren<Animator>();
         }
 
@@ -173,6 +173,8 @@ namespace CircuiTrain.Training
         void StartHouseJob()
         {
             if(IsRevvy) { StartRevvy(); return; }
+            if(IsFloater) { StartFloater(); return; }
+            if(IsOverload) { StartOverload(); return; }
             if(session.Stage==TrainingStage.Result) session.SelectMission(session.MissionId);
             boardStation.ResetPresentation();
             lastBoardMistakes=lastBoardMilestones=-1; boardResultAt=-1;

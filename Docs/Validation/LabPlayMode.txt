@@ -1,0 +1,146 @@
+Started 2026-10-14T20:30:17.2685197Z
+PASS Main's durable training provider started
+PASS Internal account signs in
+PASS Location 3 is locked for a new learner
+PASS Location 1: Tool basics recorded
+PASS Location 1: First connection recorded
+PASS Location 1: HUB-MADAME-01 passed
+PASS Location 1: HUB-MADAME-02 passed
+PASS Location 2: Outlet basics recorded
+PASS Location 2: RES-SOLO-01 passed
+PASS Location 2: RES-BOSS-01 passed
+PASS After Revvy, only the bonding introduction is open
+PASS Main has the school's computer lab with its 13 PCs
+PASS The introduction opens in the lab, on its wall
+PASS The camera is in the computer lab
+PASS The header names the mission: LOCATION 3 · MISSION 1 · BONDING THE LAB BOX
+PASS Ma'am Amparo speaks first, as the teacher, with no wiring advice
+PASS The lab's PCs are running
+PASS First the problem: a scrape makes the floating box live, nothing trips
+PASS A hand on the floating box carries the current to the floor: what the student felt
+PASS The lab's plan: the panelboard and its ground
+PASS Then the real ground bar
+PASS The junction box symbol
+PASS Then the real junction box
+PASS The EMT run, the ground path
+PASS Detail A: the bonding jumper
+PASS The ground path starts at the ground bar in the panel
+LOG Ground path so far: traced 7 zone LabBox pointer BOX GREEN SCREW
+PASS Piece by piece along the pipe, its couplings and boxes, into the outlet box
+PASS The whole ground path, from the ground bar to the outlet's green screw (10 pieces)
+PASS A scrape on a bonded box: the current rushes down the conduit to the ground bar
+PASS The breaker trips, and every PC in the lab goes dark
+PASS Up close on the coupling: the green line stops at its loose setscrew (4 pieces)
+PASS The coupling fills the close look, above the dialogue ((0.50, 0.73, 0.24))
+PASS The setscrew turns in and bites: the ground passes on to the outlet
+PASS In the open box: the jumper lies loose, the green line stops at the box
+PASS The jumper lands on the box's green screw: the outlet's ground is joined
+LOG Mission card picture rendered for SCH-INTRO-01
+PASS The drawing is put away and the lab's PCs run again
+PASS Then the guide sets the lesson
+PASS Start: first make it safe
+LOG Lab overview: breaker (0.11, 0.72, 1.33) junction (0.47, 0.39, 1.54) outlet box (0.77, 0.41, 1.64) camera (26.91, 1.68, 3.12)
+PASS The overview shows the panel, its ground bar, the junction box and the outlet box, clear of the HUD
+PASS Clicking the plan on the wall opens a close look at it
+PASS The plan fills the close look, above the dialogue ((0.50, 0.57, 1.16))
+PASS Right click steps back from the plan
+PASS Clicking the lab breaker switches the lab outlets OFF
+PASS With the lab breaker off, every PC in the lab goes dark
+PASS The guide asks to prove it dead through the outlet's slots
+LOG ProveDead:AN-AL reads 0.0 (AcVolts)
+PASS The meter reads 0.0 V across the slots: dead
+PASS Isolated and proven dead: the bond test is shown
+PASS The black probe goes on the ground bar
+PASS The junction box: about 0 Ω, bonded, the test current drawn to it
+PASS The outlet box: OL, it floats; the test current stops short of it
+PASS The arrow shows the loose coupling
+PASS The bond test is shown; the learner's turn
+PASS While the learner works, the green line shows how far the ground reaches (4)
+PASS The guide's next step: tighten Strap2
+PASS The camera turns to the run beside the outlet box
+LOG Strap2 in view at (0.45, 0.57, 0.93)
+PASS Its screw is in view, clear of the HUD
+PASS Circling the Strap2 screw clockwise tightens it
+PASS The guide's next step: tighten Coupling2
+PASS The camera turns to the run beside the outlet box
+LOG Coupling2 in view at (0.31, 0.53, 0.90)
+PASS Its screw is in view, clear of the HUD
+PASS Circling the Coupling2 screw clockwise tightens it
+PASS Every coupling and strap is tight, no mistake
+PASS With the coupling tight the green line reaches the outlet box (7)
+PASS Next: take the outlet out of its box
+PASS Circling the top plate screw counter-clockwise takes outlet A out
+PASS Next: strip the green jumper's free end
+PASS The camera looks into the open box
+LOG Box view: bond screw (0.50, 0.73, 0.69) outlet green (0.47, 0.29, 0.59)
+PASS Both green screws and the jumper's end are in view
+PASS Nothing hides the box's green screw
+PASS Dragging the stripper strips the jumper's end
+PASS Clicking the jumper with the pliers picks it up
+PASS Circling the box's green screw hooks the jumper onto it
+PASS Circling the box's green screw with the screwdriver tightens it
+PASS Every metal part is bonded again
+PASS The green line now runs all the way to the outlet's green screw
+PASS Circling the top screw clockwise fits outlet A in its box
+LOG TestBond:GroundBar-Box1 reads 0.2 (Ohms)
+LOG TestBond:GroundBar-Box2 reads 0.2 (Ohms)
+PASS The outlet box now reads about 0 Ω to the ground bar, the meter up close
+LOG TestBond:GroundBar-AG reads 0.2 (Ohms)
+PASS Power back: every PC in the lab boots
+PASS Bonding the lab box complete, with no mistake
+PASS Ma'am Amparo asks what was changed, before the card
+PASS What you did, 1: safe first
+PASS What you did, 2: the coupling and the strap
+PASS What you did, 3: the jumper landed
+PASS What you did, 4: the whole ground path the learner's work made
+PASS The tingle is gone: the same scrape now races down the ground path
+PASS ... and the breaker trips at once
+PASS Then the lesson card, the lab powered again
+PASS The introduction is recorded as cleared
+PASS The solo job is now open, The Floater not yet
+PASS Next mission: the lab outlet
+PASS The teacher speaks first
+PASS The solo job starts, no help
+LOG Mission card picture rendered for SCH-SOLO-01
+LOG ProveDead:AN-AL reads 0.0 (AcVolts)
+LOG TestBond:GroundBar-Box1 reads OL (Ohms)
+PASS Circling the top plate screw counter-clockwise takes outlet A out
+PASS Circling the top screw clockwise fits outlet A in its box
+LOG TestBond:GroundBar-Box1 reads 0.2 (Ohms)
+LOG TestBond:GroundBar-Box2 reads 0.2 (Ohms)
+LOG TestBond:GroundBar-AG reads 0.2 (Ohms)
+PASS The lab outlet is bonded: passed with 100 HP
+PASS The result card shows JOB DONE
+PASS Next mission: The Floater
+PASS Its first trick: the ground path stops at a coupling that looks tight
+PASS Its second trick: the green jumper on the neutral screw
+PASS The tingle: a hand on the box carries the current to the floor
+PASS The guide names The Floater and sets the job
+PASS Start plays The Floater's entrance before the fight
+PASS It seeps out of the floating outlet box
+PASS Its name comes up as it settles
+LOG Mission card picture rendered for SCH-BOSS-01
+PASS It arrives with its entrance
+PASS Its voice plays
+PASS After its entrance the fight starts with The Floater in the lab
+PASS Its live portrait shows under its health bar
+LOG ProveDead:AN-AL reads 0.0 (AcVolts)
+LOG TestBond:GroundBar-Box2 reads OL (Ohms)
+PASS Circling the top plate screw counter-clockwise takes outlet A out
+PASS Circling the top screw clockwise fits outlet A in its box
+LOG TestBond:GroundBar-Box1 reads 0.2 (Ohms)
+LOG TestBond:GroundBar-Box2 reads 0.2 (Ohms)
+LOG TestBond:GroundBar-AG reads 0.2 (Ohms)
+PASS Each proved step hurts it
+PASS The lab is bonded and proved: The Floater passed with 100 HP
+PASS Its defeat plays before the result card
+PASS It fades away: THE FLOATER DEFEATED
+PASS The result card says THE FLOATER DEFEATED
+PASS It stays gone after its defeat
+LOG The Floater's card: CLEAN RUN | Every step safe and right first time. | 100 HP
+PASS A clean fight: the card says so in one line
+PASS SCH-INTRO-01 shows as completed
+PASS SCH-SOLO-01 shows as completed
+PASS SCH-BOSS-01 shows as completed
+PASS Back to the missions: The Floater is put away, its voice and sparks with it
+PASSED 2026-10-14T20:33:29.5856392Z

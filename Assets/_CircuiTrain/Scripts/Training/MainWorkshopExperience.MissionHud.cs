@@ -20,6 +20,10 @@ namespace CircuiTrain.Training
         /// <summary>The dialogue's current line, for checks.</summary>
         public string DialogueLine => line?.text ?? "";
         public string DialogueSpeaker => speaker?.text ?? "";
+        /// <summary>The notice on screen now ("" when none).</summary>
+        public string ToastShown => missionToast!=null && missionToast.gameObject.activeSelf && toastText!=null ? toastText.text:"";
+        /// <summary>The player's HP as the HUD shows it ("?" while a boss fight hides it).</summary>
+        public string PlayerHpShown => playerValue?.text ?? "";
         public string MissionPhase => missionPhase?.text ?? "";
         public string MissionToast => missionToast!=null && missionToast.gameObject.activeInHierarchy ? toastText.text:"";
         public string InstructionRole => speaker?.text ?? "";

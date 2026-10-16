@@ -21,27 +21,31 @@ namespace CircuiTrain.Training
 
         void EnsureHouse()
         {
-            if(session==null || !session.IsResidentialMission || house==null) return;
+            if(session==null || !(session.IsResidentialMission || session.IsSchoolMission || session.IsFactoryMission) || house==null) return;
             var layout=BoardScenarios.LayoutOf(BoardAssessment.Scenario(session.MissionId));
             bool trainer=session.IsResidentialIntro;
-            string key=layout+"|"+trainer;
+            string key=layout+"|"+trainer+"|"+house.GetInstanceID();
             if(houseFixture!=null && key==houseKey) return;
             if(houseFixture!=null) Destroy(houseFixture.gameObject);
-            var go=new GameObject("Location 2 outlets"); go.transform.SetParent(root,false);
+            var go=new GameObject(session.IsFactoryMission ? "Location 4 bay wall":session.IsSchoolMission ? "Location 3 lab wall":"Location 2 outlets"); go.transform.SetParent(root,false);
             houseFixture=go.AddComponent<HouseOutletFixture>(); houseFixture.Build(house,layout,trainer); houseKey=key;
             Carried=null;
         }
         /// <summary>The wire end a point stands for: an outlet screw stands for the tail landed on it.</summary>
-        BoardPoint EndAt(BoardPoint point) => WiringBoard.IsOutletScrew(point) && state!=null ? state.Board.TailAt(point) ?? point:point;
+        BoardPoint EndAt(BoardPoint point) => WiringBoard.IsLandingScrew(point) && state!=null ? state.Board.TailAt(point) ?? point:point;
         /// <summary>Every point the learner can target on the current fixture.</summary>
-        IEnumerable<BoardPoint> TargetPoints => OnHouse && state!=null ? state.Board.Screws.Concat(state.Board.Ends):WiringBoard.Points;
+        IEnumerable<BoardPoint> TargetPoints => OnHouse && state!=null ? state.Board.Screws.Concat(state.Board.Ends).Concat(state.Board.Metal).Concat(state.Board.ClampTargets).Distinct():WiringBoard.Points;
+        /// <summary>A point of the lab's metal: a fitting, the box's green screw, the ground bar or a box.</summary>
+        static bool IsLabPoint(BoardPoint point) => point>=BoardPoint.GroundBar && point!=BoardPoint.BondJumper;
+        static bool IsLabZone(BoardZone zone) => zone==BoardZone.LabRunPanel || zone==BoardZone.LabRunOutlet || zone==BoardZone.LabBox;
 
         // ---------------------------------------------------------------- zones and framing
         static BoardZone FrontZone(char outlet) => outlet=='B' ? BoardZone.OutletB:BoardZone.OutletA;
-        static BoardZone SideZone(char outlet,BoardRole role) => role==BoardRole.Line ? outlet=='B' ? BoardZone.OutletBLine:BoardZone.OutletALine
+        BoardZone SideZone(char outlet,BoardRole role) => role==BoardRole.Line ? outlet=='B' ? BoardZone.OutletBLine:BoardZone.OutletALine
             : role==BoardRole.Ground ? GroundZone(outlet)
             : outlet=='B' ? BoardZone.OutletBNeutral:BoardZone.OutletANeutral;
-        static BoardZone GroundZone(char outlet) => outlet=='B' ? BoardZone.OutletBGround:BoardZone.OutletAGround;
+        /// <summary>The green screw's view; in the lab, the open box with both green screws and the jumper between them.</summary>
+        BoardZone GroundZone(char outlet) => OnLab ? BoardZone.LabBox:outlet=='B' ? BoardZone.OutletBGround:BoardZone.OutletAGround;
         static bool IsGround(BoardZone zone) => zone==BoardZone.OutletAGround || zone==BoardZone.OutletBGround;
         /// <summary>Set by the experience: Aling Kuryenta is speaking, so the camera turns to her; the guide's lines show the work wall.</summary>
         public bool HomeownerSpeaking { get; set; }
@@ -63,6 +67,15 @@ namespace CircuiTrain.Training
             explainHeld=true; explainField=30;
             explainPosition=focus+houseFixture.OutletRight(outlet)*(.13f*side)+houseFixture.OutletOut(outlet)*.17f+Vector3.up*.05f;
             // Aimed a little below the screw, so it sits above the dialogue.
+            explainRotation=Quaternion.LookRotation((focus-explainPosition).normalized,Vector3.up)*Quaternion.Euler(7,0,0);
+        }
+        /// <summary>Holds the camera close on one part of the lab wall (a coupling, a screw), from the room and a little above.</summary>
+        public void FramePart(Vector3 focus,float distance=.22f)
+        {
+            if(houseFixture==null || !houseFixture.IsLab) return;
+            explainHeld=true; explainField=30;
+            explainPosition=focus+houseFixture.WallOut*distance+houseFixture.RunRight*(distance*.25f)+Vector3.up*(distance*.3f);
+            // Aimed a little below the part, so it sits above the dialogue.
             explainRotation=Quaternion.LookRotation((focus-explainPosition).normalized,Vector3.up)*Quaternion.Euler(7,0,0);
         }
         /// <summary>
@@ -90,12 +103,14 @@ namespace CircuiTrain.Training
         public void SetFanSwitch(bool on) { if(houseFixture!=null) houseFixture.SetFanSwitch(on); }
         public void SetCutaway(char outlet,bool on) { if(houseFixture!=null) houseFixture.SetCutaway(outlet,on); }
         /// <summary>A hand reaching in from the lower right of the picture toward <paramref name="target"/> (reach 0..1).</summary>
-        public void ShowHand(Vector3 target,float reach)
+        public void ShowHand(Vector3 target,float reach) => ShowHand(target,reach,false);
+        /// <summary>The same hand, from the right of the picture (<paramref name="fromRight"/>), clear of a conduit coming from the left.</summary>
+        public void ShowHand(Vector3 target,float reach,bool fromRight)
         {
             if(houseFixture==null) return;
             // In from the side along the wall, at about the height of what it touches.
             char outlet=houseFixture.ApplianceOutlet;
-            houseFixture.ShowHand(target,target-houseFixture.OutletRight(outlet)*.5f+houseFixture.OutletOut(outlet)*.16f+Vector3.up*.04f,reach);
+            houseFixture.ShowHand(target,target+houseFixture.OutletRight(outlet)*(fromRight ? .5f:-.5f)+houseFixture.OutletOut(outlet)*.16f+Vector3.up*.04f,reach);
         }
         public void HideHand() { if(houseFixture!=null) houseFixture.HideHand(); }
         bool pointerExplain;
@@ -108,6 +123,7 @@ namespace CircuiTrain.Training
             explainHeld=false;
             if(houseFixture==null) return;
             houseFixture.HideAppliance(); houseFixture.SetCutaway('A',false); houseFixture.SetCutaway('B',false);
+            houseFixture.Plan?.Highlight(null);
         }
         /// <summary>The fan (and the hand) in the picture with its outlet.</summary>
         void AddApplianceRoom(List<Vector3> points,char outlet)
@@ -125,7 +141,7 @@ namespace CircuiTrain.Training
         const int MeterLayer=30;
         RectTransform meterInset;
         RawImage meterInsetImage;
-        Text meterHint;
+        Text meterHint, meterTitle;
         Camera meterCamera;
         RenderTexture meterTexture;
         public bool MeterInsetVisible => meterInset!=null && meterInset.gameObject.activeSelf;
@@ -141,7 +157,7 @@ namespace CircuiTrain.Training
             meterInset.anchorMin=meterInset.anchorMax=new Vector2(0,.5f); meterInset.pivot=new Vector2(0,.5f);
             meterInset.anchoredPosition=new Vector2(24,52); meterInset.sizeDelta=new Vector2(440,640);
             Panel(meterInset,new Color(.03f,.07f,.09f,.94f));
-            var title=Label(meterInset,20); title.text="MULTIMETER"; title.fontStyle=FontStyle.Bold; title.alignment=TextAnchor.MiddleLeft;
+            var title=Label(meterInset,20); meterTitle=title; title.text="MULTIMETER"; title.fontStyle=FontStyle.Bold; title.alignment=TextAnchor.MiddleLeft;
             title.color=new Color(1f,.78f,.25f);
             title.rectTransform.anchorMin=new Vector2(0,1); title.rectTransform.anchorMax=new Vector2(1,1); title.rectTransform.pivot=new Vector2(.5f,1);
             title.rectTransform.offsetMin=new Vector2(16,-40); title.rectTransform.offsetMax=new Vector2(-16,-8);
@@ -178,16 +194,28 @@ namespace CircuiTrain.Training
             var face=meter.TransformPoint(new Vector3(0,WorkshopMultimeter.Thickness,-.002f));
             meterCamera.transform.SetPositionAndRotation(face+meter.up*.28f,Quaternion.LookRotation(-meter.up,meter.forward));
             meterHint.text=closeUp ? MeterCloseUp:padMode ? "□: turn the dial":"Click here or Q / E: turn the dial";
+            // In the factory the meter has its clamp: it is the clamp meter.
+            if(meterTitle!=null) meterTitle.text=OnFactory ? "CLAMP METER":"MULTIMETER";
         }
         /// <summary>Is the pointer over the meter close-up?</summary>
         bool OverMeterInset(Vector2 cursor) => MeterInsetVisible && RectTransformUtility.RectangleContainsScreenPoint(meterInset,cursor,null);
         void DisposeMeterInset() { if(meterTexture!=null) { meterTexture.Release(); Destroy(meterTexture); } }
         static char ZoneOutlet(BoardZone zone) => zone==BoardZone.OutletB || zone==BoardZone.OutletBLine || zone==BoardZone.OutletBNeutral || zone==BoardZone.OutletBGround ? 'B':'A';
+        /// <summary>The lab zone a point of the lab's metal is worked from.</summary>
+        BoardZone LabZoneOf(BoardPoint point) => point switch {
+            BoardPoint.GroundBar => BoardZone.Panel,
+            BoardPoint.Coupling1 or BoardPoint.Strap1 or BoardPoint.Box1 => BoardZone.LabRunPanel,
+            BoardPoint.Coupling2 or BoardPoint.Strap2 => BoardZone.LabRunOutlet,
+            BoardPoint.Box2 => Fitted('A') ? BoardZone.LabRunOutlet:BoardZone.LabBox,
+            _ => BoardZone.LabBox };
         static bool IsSide(BoardZone zone) => zone==BoardZone.OutletALine || zone==BoardZone.OutletANeutral || zone==BoardZone.OutletBLine || zone==BoardZone.OutletBNeutral;
         static bool IsLineSide(BoardZone zone) => zone==BoardZone.OutletALine || zone==BoardZone.OutletBLine;
         bool Fitted(char outlet) => state!=null && state.Board.Fitted(outlet);
         BoardZone HouseZoneOf(BoardPoint point)
         {
+            if(OnFactory) return FactoryZoneOf(point);
+            if(IsLabPoint(point)) return LabZoneOf(point);
+            if(WiringBoard.IsJumper(point)) return Fitted('A') ? BoardZone.OutletA:BoardZone.LabBox;
             char outlet=WiringBoard.OutletOf(point);
             if(Fitted(outlet)) return FrontZone(outlet);
             if(WiringBoard.IsTail(point)) {
@@ -200,8 +228,16 @@ namespace CircuiTrain.Training
         }
         bool HousePointInZone(BoardPoint point)
         {
+            if(OnFactory) return FactoryPointInZone(point);
             if(Zone==BoardZone.Overview) return true;
-            if(Zone==BoardZone.Panel) return false;
+            if(Zone==BoardZone.Plan) return false;
+            if(Zone==BoardZone.Panel) return point==BoardPoint.GroundBar;
+            if(Zone==BoardZone.LabRunPanel) return point==BoardPoint.Coupling1 || point==BoardPoint.Strap1 || point==BoardPoint.Box1;
+            if(Zone==BoardZone.LabRunOutlet) return point==BoardPoint.Coupling2 || point==BoardPoint.Strap2 || point==BoardPoint.Box2 || point==BoardPoint.Box1;
+            if(Zone==BoardZone.LabBox)
+                // The open box: both green screws, the jumper, the box itself, and every wire end in it.
+                return !Fitted('A') && (WiringBoard.Lands(point) || point==BoardPoint.AG || point==BoardPoint.BondScrew || point==BoardPoint.Box2);
+            if(IsLabPoint(point)) return Zone==BoardZone.OutletA && point==BoardPoint.Box2;
             char outlet=WiringBoard.OutletOf(point);
             if(outlet!=ZoneOutlet(Zone)) return false;
             // The green wire's view: every tail, and the green screw.
@@ -215,7 +251,10 @@ namespace CircuiTrain.Training
         }
         IEnumerable<BoardZone> HouseZones()
         {
+            if(OnFactory) { foreach(var zone in FactoryZones()) yield return zone; yield break; }
+            if(houseFixture!=null && houseFixture.Plan!=null) yield return BoardZone.Plan;
             yield return BoardZone.Panel;
+            if(OnLab) { yield return BoardZone.LabRunPanel; yield return BoardZone.LabRunOutlet; }
             foreach(var outlet in state?.Board.Outlets ?? new[]{'A'}) {
                 if(Fitted(outlet)) yield return FrontZone(outlet);
                 else { yield return SideZone(outlet,BoardRole.Line); yield return SideZone(outlet,BoardRole.Neutral); yield return GroundZone(outlet); }
@@ -223,7 +262,12 @@ namespace CircuiTrain.Training
         }
         Vector3 HouseZoneCentre(BoardZone zone)
         {
-            if(zone==BoardZone.Panel) return houseFixture.BreakerPosition;
+            if(zone==BoardZone.Plan && houseFixture.Plan!=null) return houseFixture.Plan.Centre;
+            if(OnFactory) return FactoryZoneCentre(zone);
+            if(zone==BoardZone.Panel) return OnLab ? Vector3.Lerp(houseFixture.BreakerPosition,houseFixture.GroundBarCentre,.5f):houseFixture.BreakerPosition;
+            if(zone==BoardZone.LabRunPanel) return Vector3.Lerp(houseFixture.ConduitMiddle(0),houseFixture.JunctionCentre,.5f);
+            if(zone==BoardZone.LabRunOutlet) return houseFixture.ConduitMiddle(3);
+            if(zone==BoardZone.LabBox) return Vector3.Lerp(houseFixture.ScrewPosition(BoardPoint.BondScrew),houseFixture.ScrewPosition(BoardPoint.AG),.5f);
             if(zone==BoardZone.Overview) return house.WorkWall.position+Vector3.up*.9f;
             char outlet=ZoneOutlet(zone);
             var centre=houseFixture.OutletCentre(outlet);
@@ -244,6 +288,15 @@ namespace CircuiTrain.Training
         /// <summary>Camera framing in the house: the work wall, the panel, a fitted outlet's face or one side of a hanging outlet.</summary>
         void HouseFrame(BoardZone zone,out Vector3 position,out Quaternion rotation,out float field)
         {
+            if(zone==BoardZone.Plan && houseFixture.Plan!=null) {
+                // The whole plan square on, between the mission header and the dialogue: a little above the middle of the screen.
+                var sheet=houseFixture.Plan; field=30;
+                float distance=sheet.Size.y*.5f/Mathf.Tan(field*.5f*Mathf.Deg2Rad)/.58f;
+                position=sheet.Centre+sheet.Out*distance; rotation=Quaternion.LookRotation(-sheet.Out,Vector3.up)*Quaternion.Euler(2,0,0);
+                return;
+            }
+            if(OnLab && LabFrame(zone,out position,out rotation,out field)) return;
+            if(OnFactory && FactoryFrame(zone,out position,out rotation,out field)) return;
             var wallOut=house.WorkWall.up;
             if(zone==BoardZone.Overview || zone==BoardZone.Supply || zone==BoardZone.Switch || zone==BoardZone.Lamp) {
                 if(!Interactive && HomeownerSpeaking && house.GuidePose!=null && (session.Stage==TrainingStage.Orientation || session.Stage==TrainingStage.Ready)) {
@@ -268,6 +321,10 @@ namespace CircuiTrain.Training
                 var breaker=houseFixture.BreakerPosition;
                 foreach(var corner in new[]{new Vector2(-.06f,-.07f),new Vector2(.06f,-.07f),new Vector2(-.06f,.08f),new Vector2(.06f,.08f)})
                     points.Add(breaker+house.WorkWall.right*corner.x+Vector3.up*corner.y);
+                // The job's plan on the wall is in the picture too.
+                if(houseFixture.Plan!=null)
+                    foreach(var corner in new[]{new Vector2(-.5f,-.5f),new Vector2(.5f,-.5f),new Vector2(-.5f,.5f),new Vector2(.5f,.5f)})
+                        points.Add(houseFixture.Plan.Centre+house.WorkWall.right*corner.x*houseFixture.Plan.Size.x+Vector3.up*corner.y*houseFixture.Plan.Size.y);
                 field=52; rotation=Quaternion.LookRotation(Quaternion.AngleAxis(-12,Vector3.up)*-wallOut)*Quaternion.Euler(22,0,0);
                 FitView(points,rotation,field,new Rect(.04f,.16f,.82f,.72f),out position); return;
             }
@@ -358,12 +415,14 @@ namespace CircuiTrain.Training
         void HouseCloseLook(BoardPoint point,out Vector3 position,out Quaternion rotation,out float field)
         {
             var focus=Fixture.TerminalPosition(point);
-            var normal=WiringBoard.IsOutletScrew(point) && !Fitted(WiringBoard.OutletOf(point)) ? houseFixture.SideNormal(point):house.WorkWall.up;
+            var normal=WiringBoard.IsOutletScrew(point) && !Fitted(WiringBoard.OutletOf(point)) || IsLabPoint(point) ? houseFixture.SideNormal(point):house.WorkWall.up;
             position=focus+normal*.11f+house.WorkWall.up*.04f+Vector3.up*.03f; rotation=Quaternion.LookRotation(focus-position); field=30;
         }
         Plane HousePlane()
         {
-            char outlet=Zone==BoardZone.Overview || Zone==BoardZone.Panel ? 'A':ZoneOutlet(Zone);
+            if(OnLab && (Zone==BoardZone.LabRunPanel || Zone==BoardZone.LabRunOutlet || Zone==BoardZone.Panel))
+                return new Plane(house.WorkWall.up,houseFixture.ConduitMiddle(Zone==BoardZone.LabRunOutlet ? 3:1));
+            char outlet=OnFactory && Zone==BoardZone.MachineBox ? 'M':Zone==BoardZone.Overview || Zone==BoardZone.Panel ? 'A':ZoneOutlet(Zone);
             var normal=IsSide(Zone) ? houseFixture.SideNormal(WiringBoard.Screw(outlet,IsLineSide(Zone) ? BoardRole.Line:BoardRole.Neutral)):house.WorkWall.up;
             return new Plane(normal,houseFixture.OutletCentre(outlet));
         }
@@ -398,26 +457,42 @@ namespace CircuiTrain.Training
             char outlet=MountScrewAt(cursor);
             if(outlet=='\0' && HoveredPoint==null) outlet=HouseDeviceAt(cursor);
             if(outlet=='\0') return "";
+            if(OnFactory) return Fitted(outlet) ? "Circle counter-clockwise to open the cover":"Circle clockwise to screw the cover shut";
             return Fitted(outlet) ? "Circle counter-clockwise to unscrew the outlet":"Circle clockwise to screw it into its box";
         }
 
         // ---------------------------------------------------------------- actions
-        static string WireName(BoardPoint tail) => WiringBoard.RoleOf(tail) switch { BoardRole.Line=>"red line wire", BoardRole.Neutral=>"white neutral wire", _=>"green ground wire" };
-        static string ScrewName(BoardPoint screw) => WiringBoard.RoleOf(screw) switch { BoardRole.Line=>"brass screw", BoardRole.Neutral=>"silver screw", _=>"green screw" };
+        string WireName(BoardPoint tail) => WiringBoard.IsTap(tail) ? WiringBoard.Name(tail) : WiringBoard.IsJumper(tail) || OnLab && WiringBoard.RoleOf(tail)==BoardRole.Ground ? "green jumper"
+            : WiringBoard.RoleOf(tail) switch { BoardRole.Line=>"red line wire", BoardRole.Neutral=>"white neutral wire", _=>"green ground wire" };
+        static string ScrewName(BoardPoint screw) => screw==BoardPoint.BondScrew ? "box's green screw" : WiringBoard.RoleOf(screw) switch { BoardRole.Line=>"brass screw", BoardRole.Neutral=>"silver screw", _=>"green screw" };
+        /// <summary>The outlet a point is part of, for taking it out of its box: none for the lab's metal.</summary>
+        static char MountOutletOf(BoardPoint point) => IsLabPoint(point) ? '\0':WiringBoard.OutletOf(point);
         void BeginHouse(BoardPoint point,Vector2 cursor)
         {
             var board=state.Board;
-            bool tail=WiringBoard.IsTail(point);
+            if(point==BoardPoint.HomeRun && SelectedTool!=(int)BoardTool.Meter) { Refuse("That is the home run. The clamp meter on A~ reads it.",point); return; }
+            bool tail=WiringBoard.Lands(point);
+            if(IsLabPoint(point) && SelectedTool>=0 && SelectedTool!=(int)BoardTool.Meter) {
+                bool screw=WiringBoard.IsFitting(point) || point==BoardPoint.BondScrew;
+                if(!screw) { Refuse(point==BoardPoint.GroundBar ? "The ground bar is for the meter's probe.":"Nothing to turn on the box. Probe it with the meter.",point); return; }
+                if(WiringBoard.IsFitting(point) && SelectedTool!=(int)BoardTool.Screwdriver) { Refuse("That screw is turned with the screwdriver.",point); return; }
+            }
             switch((BoardTool?)(SelectedTool<0 ? null:(BoardTool?)SelectedTool)) {
                 case null:
                     if(Inspecting!=point) Inspect(point);
                     Zone=HouseZoneOf(point); Inspecting=point; WorkshopSoundPlayer.Play(WorkshopCue.Select); return;
                 case BoardTool.Meter:
+                    if(OnFactory && MeterMode==MeterMode.Amps) { PlaceClamp(point); return; }
                     PlaceProbe(nextProbeRed,point); nextProbeRed=!nextProbeRed; return;
                 case BoardTool.Screwdriver:
-                    if(tail) { Refuse("Turn a screw, not the wire.",point); return; }
+                    if(tail) {
+                        // A wire hooked on a screw: the screwdriver goes to that screw.
+                        var hooked=board.End(point);
+                        if(!hooked.Seated) { Refuse("Turn a screw, not the wire.",point); return; }
+                        point=hooked.Terminal;
+                    }
                     // On a fitted outlet the screwdriver can only take it out: anywhere on it starts that.
-                    if(Fitted(WiringBoard.OutletOf(point))) { BeginMount(WiringBoard.OutletOf(point),cursor); return; }
+                    if(MountOutletOf(point)!='\0' && Fitted(MountOutletOf(point))) { BeginMount(MountOutletOf(point),cursor); return; }
                     if(!Touch(BoardTool.Screwdriver,point)) return;
                     StartGesture(Gesture.Turn,point,cursor); return;
                 case BoardTool.Pliers: {
@@ -467,16 +542,18 @@ namespace CircuiTrain.Training
             bool accepted=Act(TrainingAction.BoardMount,outlet.ToString(),fit ? "fit":"remove");
             WorkshopSoundPlayer.Play(accepted ? WorkshopCue.Done:WorkshopCue.Error);
             var at=houseFixture.OutletCentre(outlet);
-            if(accepted) Say(fit ? "Outlet fitted in its box":"Outlet out of its box",Tone.Plain,at);
-            else if(state.Board.Energized) Say("Zap! The outlet is live. House breaker OFF first.",Tone.Bad,at);
+            if(accepted) Say(OnFactory ? fit ? "Cover closed and screwed shut":"Cover open":fit ? "Outlet fitted in its box":"Outlet out of its box",Tone.Plain,at);
+            else if(state.Board.Energized && !HideMistakes) Say((OnFactory ? "Zap! The light is live. ":"Zap! The outlet is live. ")+BreakerOffLine,Tone.Bad,at);
             if(accepted) { Zone=fit ? FrontZone(outlet):SideZone(outlet,BoardRole.Line); Carried=null; }
             return accepted;
         }
         public bool Mount(char outlet,bool fit) => MountOutlet(outlet,fit);
         string HouseToolTip(BoardTool tool,BoardPoint point,bool pad)
         {
-            var board=state.Board; bool tail=WiringBoard.IsTail(point);
+            var board=state.Board; bool tail=WiringBoard.Lands(point);
             string hold=pad ? "Hold ✕, ":"";
+            if(IsLabPoint(point) && !WiringBoard.IsFitting(point) && point!=BoardPoint.BondScrew) return "";
+            if(WiringBoard.IsFitting(point)) return tool!=BoardTool.Screwdriver ? "":board.Tight(point) ? hold+"circle counter-clockwise to loosen":hold+"circle clockwise to tighten";
             switch(tool) {
                 case BoardTool.Stripper: return tail && !board.End(point).Seated ? (pad ? "Hold ✕, push up to strip":"Drag to strip"):"";
                 case BoardTool.Pliers:
@@ -488,8 +565,9 @@ namespace CircuiTrain.Training
                     if(board.TailAt(point)!=null) return board.Tight(point) ? "":pad ? "Hold ✕, push to unhook":"Drag away to unhook";
                     return Carried!=null && !board.Tight(point) ? hold+(pad ? "circle the stick to hook the ":"circle to hook the ")+WireName(Carried.Value):"";
                 case BoardTool.Screwdriver:
-                    if(tail) return "";
-                    if(Fitted(WiringBoard.OutletOf(point))) return hold+"circle counter-clockwise to unscrew the outlet";
+                    if(tail && !board.End(point).Seated) return "";
+                    if(tail) point=board.End(point).Terminal;
+                    if(MountOutletOf(point)!='\0' && Fitted(MountOutletOf(point))) return hold+"circle counter-clockwise to unscrew the outlet";
                     return board.Tight(point) ? hold+"circle counter-clockwise to loosen":hold+"circle clockwise to tighten";
                 default: return "";
             }
@@ -499,16 +577,18 @@ namespace CircuiTrain.Training
         bool StartHouseKeyboardGesture(BoardPoint point)
         {
             var move=rotate.ReadValue<Vector2>();
-            var board=state.Board; bool tail=WiringBoard.IsTail(point);
+            var board=state.Board; bool tail=WiringBoard.Lands(point);
+            if(IsLabPoint(point) && !WiringBoard.IsFitting(point) && point!=BoardPoint.BondScrew) return false;
+            if(WiringBoard.IsFitting(point) && SelectedTool!=(int)BoardTool.Screwdriver) return false;
             if(SelectedTool==(int)BoardTool.Pliers && pullUp.WasPressedThisFrame()) {
                 var end=EndAt(point);
-                if(WiringBoard.IsTail(end) && board.End(end).Seated && !board.Tight(board.End(end).Terminal)) { Unhook(point); return true; }
+                if(WiringBoard.Lands(end) && board.End(end).Seated && !board.Tight(board.End(end).Terminal)) { Unhook(point); return true; }
             }
             bool wantsTurn=move.sqrMagnitude>.25f && !tail && (SelectedTool==(int)BoardTool.Screwdriver || SelectedTool==(int)BoardTool.Pliers && Carried!=null);
             bool wantsStrip=SelectedTool==(int)BoardTool.Stripper && tail && pullUp.WasPressedThisFrame() && !board.End(point).Seated;
             if(!wantsTurn && !wantsStrip) return false;
             if(SelectedTool==(int)BoardTool.Pliers && (board.Tight(point) || board.TailAt(point)!=null || Fitted(WiringBoard.OutletOf(point)))) return false;
-            if(SelectedTool==(int)BoardTool.Screwdriver && Fitted(WiringBoard.OutletOf(point))) return false;
+            if(SelectedTool==(int)BoardTool.Screwdriver && MountOutletOf(point)!='\0' && Fitted(MountOutletOf(point))) return false;
             var tool=(BoardTool)SelectedTool;
             if(!Touch(tool,point)) return true;
             StartGesture(tool==BoardTool.Screwdriver ? Gesture.Turn:tool==BoardTool.Pliers ? Gesture.Hook:Gesture.Strip,point,Vector2.zero);
@@ -522,11 +602,13 @@ namespace CircuiTrain.Training
         void PresentHouseGuidance()
         {
             var step=BoardCoach.Next(state);
-            string key=step.ToString();
+            // A meter step moves on to the red probe's place once the black one is on.
+            string key=step.ToString()+(step.Measures ? "|"+(BlackProbe==step.Point):"");
             if(key!=lastStepKey) {
                 lastStepKey=key;
-                Zone=step.UsesPoint ? HouseZoneOf(step.Kind==BoardStepKind.Hook ? step.Other:step.Point)
-                    : step.Measures ? HouseZoneOf(step.Point)
+                Zone=OnFactory && FactoryStepZone(step)==BoardZone.Panel ? BoardZone.Panel
+                    : step.UsesPoint ? HouseZoneOf(step.Kind==BoardStepKind.Hook ? step.Other:step.Point)
+                    : step.Measures ? HouseZoneOf(BlackProbe==step.Point ? step.Other:step.Point)
                     : step.Kind==BoardStepKind.FitOutlet || step.Kind==BoardStepKind.RemoveOutlet ? FrontZone(step.Outlet)
                     : step.Kind==BoardStepKind.BreakerOff || step.Kind==BoardStepKind.BreakerOn ? BoardZone.Panel:BoardZone.Overview;
             }
@@ -535,6 +617,7 @@ namespace CircuiTrain.Training
             practice.BoardRailHint=tool!=null && SelectedTool!=(int)tool.Value ? (int)tool.Value:-1;
             guidance.NoMovement();
             BoardPoint? point=null;
+            if(!(OnFactory && PresentFactoryStep(step,ref line,ref target,ref point)))
             switch(step.Kind) {
                 case BoardStepKind.BreakerOn when MeterMode==MeterMode.Ohms && (BlackProbe!=null || RedProbe!=null):
                     target=Meter.transform; line="Put the meter down before the power goes back on. (Right click)"; break;
@@ -545,23 +628,30 @@ namespace CircuiTrain.Training
                     // The arrow shows the screw straight away, so the learner sees where before picking up the tool.
                     PointAt(houseFixture.MountScrew(step.Outlet),PointerKind.Tool,step.Kind==BoardStepKind.FitOutlet ? "SCREW IN HERE":"UNSCREW HERE");
                     if(SelectedTool!=(int)BoardTool.Screwdriver) line+="\nPick up the screwdriver (1).";
+                    else if(OnFactory) line+=step.Kind==BoardStepKind.FitOutlet ? "\nPut it on the cover's screw and circle clockwise." : "\nPut it on the cover's screw and circle counter-clockwise.";
                     else line+=step.Kind==BoardStepKind.FitOutlet ? "\nPut it on the top screw and circle clockwise."
                         : "\nTwo screws hold the plate to the box. Put the screwdriver on the top one and circle counter-clockwise.";
                     break;
-                case BoardStepKind.ProveDead: case BoardStepKind.TestCircuit: case BoardStepKind.CheckOutlet: {
-                    var wanted=step.Kind==BoardStepKind.TestCircuit ? MeterMode.Ohms:MeterMode.AcVolts;
+                case BoardStepKind.ProveDead: case BoardStepKind.TestCircuit: case BoardStepKind.CheckOutlet: case BoardStepKind.TestBond: {
+                    var wanted=step.Kind==BoardStepKind.TestCircuit || step.Kind==BoardStepKind.TestBond ? MeterMode.Ohms:MeterMode.AcVolts;
                     if(SelectedTool!=(int)BoardTool.Meter) line+="\nPick up the meter (2).";
                     else if(MeterMode!=wanted) { target=Meter.Dial; line=DialLine(wanted); }
                     else if(BlackProbe!=step.Point) {
-                        point=step.Point; line=BlackLine("the "+ProbeName(step.Point));
+                        point=step.Point;
+                        line=step.Kind==BoardStepKind.TestBond ? "Black probe on the ground bar: ground itself, the reference every bond is measured from." : BlackLine("the "+ProbeName(step.Point));
                         PointAt(Fixture.TerminalPosition(step.Point),PointerKind.BlackProbe,"BLACK PROBE · "+ProbeTag(step.Point));
                     }
                     else if(RedProbe!=step.Other) {
-                        point=step.Other; line=RedLine("the "+ProbeName(step.Other));
+                        point=step.Other;
+                        line=step.Kind==BoardStepKind.TestBond ? "Red probe on the "+BoardCoach.PartName(step.Other)+": the metal being tested. If it is bonded, the meter beeps." : RedLine("the "+ProbeName(step.Other));
                         PointAt(Fixture.TerminalPosition(step.Other),PointerKind.RedProbe,"RED PROBE · "+ProbeTag(step.Other));
                     }
                     else line=step.Kind==BoardStepKind.ProveDead ? "Read the meter. It must say 0.0 V."
+                        : step.Kind==BoardStepKind.TestCircuit && OnFactory ? MeterDisplay==WiringBoard.OpenDisplay ? "OL: open. A wire is not making contact."
+                            : MeterDisplay.StartsWith("0") ? "About 0 Ω: a short. Find it before power." : "Read it: "+MeterDisplay+" Ω. The light's driver is there, and no short."
                         : step.Kind==BoardStepKind.TestCircuit ? MeterDisplay==WiringBoard.OpenDisplay ? "OL: no short between line and neutral." : "A beep means a short. Find it before power."
+                        : step.Kind==BoardStepKind.TestBond ? MeterDisplay==WiringBoard.OpenDisplay ? "OL: the "+BoardCoach.PartName(step.Other)+" floats. Nothing joins it to the ground bar."
+                            : "A beep and about 0 Ω: the "+BoardCoach.PartName(step.Other)+" is bonded to ground."
                         : "Read it: "+ExpectedReading(step)+".";
                     if(point!=null) target=Fixture.PointTarget(point.Value);
                     break;
@@ -584,7 +674,10 @@ namespace CircuiTrain.Training
             guideTarget=point;
             GuideLine=line;
         }
-        static string ProbeName(BoardPoint point) => WiringBoard.IsTail(point) ? WireName(point)
+        string ProbeName(BoardPoint point) => WiringBoard.Lands(point) ? WireName(point)
+            : point==BoardPoint.GroundBar ? "ground bar in the lab panel" : point==BoardPoint.Box1 ? "junction box's cover" : point==BoardPoint.Box2 ? "outlet box's bare metal"
+            : point==BoardPoint.BondScrew ? "box's green screw"
+            : OnFactory ? WiringBoard.RoleOf(point) switch { BoardRole.Line=>"L terminal (brass screw)", BoardRole.Neutral=>"N terminal (silver screw)", _=>"ground terminal (green screw)" }
             : WiringBoard.RoleOf(point) switch { BoardRole.Line=>"L (narrow slot, brass screw)", BoardRole.Neutral=>"N (wide slot, silver screw)", _=>"ground (round hole, green screw)" };
         static string ExpectedReading(BoardStep step)
         {
@@ -593,7 +686,8 @@ namespace CircuiTrain.Training
             return roles.Contains(BoardRole.Neutral) ? "230 V means right: power reaches the outlet"
                 :"230 V means right: line is on the narrow slot and the ground is connected";
         }
-        static string ProbeTag(BoardPoint point) => WiringBoard.IsTail(point) ? WiringBoard.RoleOf(point) switch { BoardRole.Line=>"RED WIRE", BoardRole.Neutral=>"WHITE WIRE", _=>"GREEN WIRE" }
+        static string ProbeTag(BoardPoint point) => WiringBoard.Lands(point) ? WiringBoard.RoleOf(point) switch { BoardRole.Line=>"RED WIRE", BoardRole.Neutral=>"WHITE WIRE", _=>"GREEN WIRE" }
+            : point==BoardPoint.GroundBar ? "GROUND BAR" : point==BoardPoint.Box1 ? "JUNCTION BOX" : point==BoardPoint.Box2 ? "OUTLET BOX" : point==BoardPoint.BondScrew ? "BOX GREEN SCREW"
             : WiringBoard.RoleOf(point) switch { BoardRole.Line=>"L", BoardRole.Neutral=>"N", _=>"GROUND" };
     }
 }
