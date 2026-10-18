@@ -19,7 +19,9 @@ namespace CircuiTrain.Training
         /// <summary>The job's wiring plan on the work wall (Locations 2 and 3), close up.</summary>
         Plan,
         /// <summary>Location 4: circuit 9's box for the machines, with the machines' cable.</summary>
-        MachineBox }
+        MachineBox,
+        /// <summary>Location 5, with the panel's dead-front off: its main, bus and branch row, and its two bars.</summary>
+        PanelBreakers, PanelBars }
 
     /// <summary>
     /// Location 1's wiring board on Main's real bench. Every hands-on action becomes a recorded
@@ -81,7 +83,7 @@ namespace CircuiTrain.Training
         float overrideLamp=-1;
         ResidentialHouse sala, labRoom;
         /// <summary>The room being worked in: Location 2's house, Location 3's computer lab or Location 4's factory bay.</summary>
-        ResidentialHouse house => session!=null && session.IsFactoryMission ? factoryRoom:session!=null && session.IsSchoolMission ? labRoom:sala;
+        ResidentialHouse house => session!=null && session.IsPowerMission ? powerRoom:session!=null && session.IsFactoryMission ? factoryRoom:session!=null && session.IsSchoolMission ? labRoom:sala;
         HouseOutletFixture houseFixture;
         string houseKey="";
         /// <summary>The fixture being worked on: Location 1's lamp board, or the outlets of the house or the lab.</summary>
@@ -89,17 +91,17 @@ namespace CircuiTrain.Training
         public HouseOutletFixture HouseFixture => houseFixture;
         public ResidentialHouse House => house;
         /// <summary>Working on a room's wall (Location 2's house or Location 3's lab) rather than Location 1's bench.</summary>
-        public bool OnHouse => houseFixture!=null && session!=null && (session.IsResidentialMission || session.IsSchoolMission || session.IsFactoryMission);
+        public bool OnHouse => houseFixture!=null && session!=null && (session.IsResidentialMission || session.IsSchoolMission || session.IsFactoryMission || session.IsPowerMission);
         /// <summary>Location 3's lab wall.</summary>
         public bool OnLab => OnHouse && houseFixture.IsLab;
-        string BreakerOffLine => OnFactory ? "Lighting breaker OFF first.":OnLab ? "Lab breaker OFF first.":"House breaker OFF first.";
+        string BreakerOffLine => OnPower ? "Main breaker OFF first.":OnFactory ? "Lighting breaker OFF first.":OnLab ? "Lab breaker OFF first.":"House breaker OFF first.";
 
         bool Interactive => Active && !CinematicOwned && !MenuPaused && !session.Paused && !session.SavePending &&
             (session.IsScoredBoard ? session.Stage==TrainingStage.Assessment
             : session.IsBasicsMission ? session.Stage==TrainingStage.BasicsPractice
             : session.Stage==TrainingStage.BoardGuided || session.Stage==TrainingStage.BoardGuidedFix);
         bool Guided => Active && (session.IsConnectMission && (session.Stage==TrainingStage.BoardGuided || session.Stage==TrainingStage.BoardGuidedFix)
-            || (session.IsResidentialIntro || session.IsSchoolIntro || session.IsFactoryIntro) && session.Stage==TrainingStage.BoardGuided
+            || (session.IsResidentialIntro || session.IsSchoolIntro || session.IsFactoryIntro || session.IsPowerIntro) && session.Stage==TrainingStage.BoardGuided
             || session.IsBasicsMission && session.Stage==TrainingStage.BasicsPractice);
         public bool SymbolPicking => Active && !CinematicOwned && !MenuPaused && session.IsConnectMission && session.Stage==TrainingStage.BoardSymbolPractice && !session.Paused;
         void RequestPause() => PauseRequested?.Invoke();
@@ -110,7 +112,7 @@ namespace CircuiTrain.Training
             toolRenderers=tools.Select(t=>t.GetComponentsInChildren<Renderer>(true)).ToArray();
             jaws=tools.Select(t=>t.GetComponentInChildren<PracticeToolArticulation>(true)).ToArray();
             root=new GameObject("Location 1 wiring board").transform; root.SetParent(transform,false);
-            sala=ResidentialHouse.Find(false); labRoom=ResidentialHouse.Find(true); factoryRoom=ResidentialHouse.FindFactory();
+            sala=ResidentialHouse.Find(false); labRoom=ResidentialHouse.Find(true); factoryRoom=ResidentialHouse.FindFactory(); powerRoom=ResidentialHouse.FindPower();
             var boardObject=new GameObject("Wiring board"); boardObject.transform.SetParent(root,false);
             var centre=new Vector3(bench.center.x,bench.max.y+WorkshopWiringBoard.BoardThickness,bench.center.z+.07f);
             boardObject.transform.position=centre;
@@ -153,7 +155,7 @@ namespace CircuiTrain.Training
             if(Active) {
                 // Location 2 works on the house's outlets; Location 1's board stays out of the way.
                 EnsureHouse();
-                Meter.FitClamp(OnFactory);
+                Meter.FitClamp(HasClamp);
                 if(Board.gameObject.activeSelf==OnHouse) Board.gameObject.SetActive(!OnHouse);
                 if(houseFixture!=null && houseFixture.gameObject.activeSelf!=OnHouse) houseFixture.gameObject.SetActive(OnHouse);
             }
@@ -172,7 +174,8 @@ namespace CircuiTrain.Training
                 : session.IsConnectMission ? (session.BoardLesson.Build.Complete && session.BoardLesson.Demonstrated ? "fix":"build")
                 : session.IsResidentialIntro ? "outlet-lesson"+(session.ReplayingOutlet ? "-again":"")
                 : session.IsSchoolIntro ? "bond-lesson"+(session.ReplayingBond ? "-again":"")
-                : session.IsFactoryIntro ? "light-lesson"+(session.ReplayingLight ? "-again":""):"ready"));
+                : session.IsFactoryIntro ? "light-lesson"+(session.ReplayingLight ? "-again":"")
+                : session.IsPowerIntro ? "panel-lesson"+(session.ReplayingPanel ? "-again":""):"ready"));
             bool sameRun=owner==effectOwner;
             if(!sameRun) {
                 // A different run or lesson phase: start from its board without replaying old effects.
@@ -222,6 +225,7 @@ namespace CircuiTrain.Training
             PresentBasics();
             Meter.RedrawLeads();
             UpdateCamera();
+            UpdateSeeThrough();
             UpdateOverlay();
             UpdateMeterInset();
             UpdatePointer();
@@ -461,7 +465,7 @@ namespace CircuiTrain.Training
         public void ShowMeter(MeterMode mode,BoardPoint? black,BoardPoint? red,WiringBoard board)
         {
             MeterMode=mode; Meter.SetMode(mode); BlackProbe=black; RedProbe=red; measureAt=-1;
-            if(mode==MeterMode.Amps && black!=null && black==red && OnFactory) {
+            if(mode==MeterMode.Amps && black!=null && black==red && HasClamp) {
                 // The guide's clamp round one conductor.
                 Meter.RestProbes(); ShowClamp(black.Value);
                 var clamp=board.Measure(mode,black,red); MeterDisplay=clamp.Display; Meter.Show(MeterDisplay,false);
@@ -471,8 +475,9 @@ namespace CircuiTrain.Training
             if(red!=null) { var at=Fixture.TerminalPosition(red.Value); var approach=Fixture.ProbeApproach(red.Value); Meter.PlaceProbe(true,at+approach*.003f,(view.transform.position-at).normalized+view.transform.right*.35f,approach); } else Meter.RestProbe(true);
             var reading=board.Measure(mode,black,red); MeterDisplay=mode==MeterMode.Off ? "":reading.Display; Meter.Show(MeterDisplay,reading.Beep);
         }
-        public void ResetPresentation() { ResetMeter(); SelectTool(-1); Zone=BoardZone.Overview; Inspecting=null; CancelGesture(); HideBubble(); HideCurrent(); ResetExplanationProps(); }
-        public void Focus(BoardZone zone) { Zone=zone; }
+        public void ResetPresentation() { ResetMeter(); SelectTool(-1); HeldBreaker=0; Zone=BoardZone.Overview; Inspecting=null; CancelGesture(); HideBubble(); HideCurrent(); ResetExplanationProps(); }
+        /// <summary>Frames a zone; a pending move to the guide's next step gives way to it.</summary>
+        public void Focus(BoardZone zone) { heldZone=null; Zone=zone; }
         public Vector3 ZonePoint(BoardZone zone) => ZoneCentre(zone);
 
         // ---------------------------------------------------------------- tools

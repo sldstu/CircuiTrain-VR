@@ -51,23 +51,23 @@ namespace CircuiTrain.Training
 
         void StartHouseDemo(HouseDemo demo)
         {
-            houseDemo=demo; houseDemoAt=Time.unscaledTime; houseDemoBeat=-1; houseDemoLine="";
+            houseDemo=demo; houseDemoAt=Time.unscaledTime; houseDemoBeat=-1; houseDemoLine=""; ResetDemoReading();
             boardStation.ResetPresentation();
         }
         void StopHouseDemo()
         {
             if(houseDemo==HouseDemo.None) return;
-            houseDemo=HouseDemo.None; houseDemoAt=-1; houseDemoBeat=-1; houseDemoLine="";
+            houseDemo=HouseDemo.None; houseDemoAt=-1; houseDemoBeat=-1; houseDemoLine=""; ResetDemoReading();
             boardStation.ClearOverride();
             boardStation.ShowMeter(MeterMode.Off,null,null,boardStation.State?.Board ?? WiringBoard.Completed(BoardLayout.Outlet));
         }
-        bool HouseBeat(int index,float at,float elapsed) { if(houseDemoBeat>=index || elapsed<at) return false; houseDemoBeat=index; return true; }
+        bool HouseBeat(int index,float at,float elapsed) => ReadBeat(ref houseDemoBeat,index,at,elapsed);
 
-        /// <summary>The two demonstrations, as timed beats. They pause with the pause menu and replay on Play again.</summary>
+        /// <summary>The two demonstrations, as timed beats. Each line waits for Next; they pause with the pause menu and replay on Play again.</summary>
         void UpdateHouseDemo()
         {
             if(houseDemo==HouseDemo.None) return;
-            if(menuOpen || session.Paused) { houseDemoAt+=Time.unscaledDeltaTime; return; }
+            if(DemoHeld) { houseDemoAt+=Time.unscaledDeltaTime; return; }
             float t=Time.unscaledTime-houseDemoAt;
             var learner=session.BoardState?.Board ?? WiringBoard.Completed(BoardLayout.Outlet);
             if(houseDemo==HouseDemo.Ground) {
@@ -79,7 +79,7 @@ namespace CircuiTrain.Training
                 if(HouseBeat(4,17f,t)) { boardStation.ShowOverride(learner.Copy().Termination(BoardPoint.AGround,StripLength.Good,WireWrap.Clockwise,true,false),0); houseDemoLine="Hook it clockwise round the green screw: the way the screw turns, so tightening pulls the hook in..."; WorkshopSoundPlayer.Play(WorkshopCue.Seat); }
                 if(HouseBeat(5,21f,t)) { boardStation.ShowOverride(learner.Copy().Terminated(BoardPoint.AGround),0); houseDemoLine="...and tighten. If anything ever goes wrong, the ground keeps the metal parts safe."; WorkshopSoundPlayer.Play(WorkshopCue.Done); }
                 if(HouseBeat(6,25f,t)) { boardStation.Focus(BoardZone.OutletALine); houseDemoLine="Now you: take the red and white wires off, strip them fresh, then red to the brass screw and white to the silver one."; }
-                if(t>=29f) { houseDemo=HouseDemo.None; boardStation.ClearOverride(); Command(session.BoardDemonstrationCompleted); }
+                if(ReadEnd(29f,t)) { houseDemo=HouseDemo.None; boardStation.ClearOverride(); Command(session.BoardDemonstrationCompleted); }
             } else {
                 // The practice outlet, with line and neutral swapped on purpose: a lamp would light, the meter tells the truth.
                 var demo=WiringBoard.Completed(BoardLayout.TwoOutlets)
@@ -89,7 +89,7 @@ namespace CircuiTrain.Training
                 if(HouseBeat(1,4f,t)) { boardStation.ShowMeter(MeterMode.AcVolts,BoardPoint.BN,BoardPoint.BL,demo); houseDemoLine="Between the slots: 230 V. A lamp would still light, so it looks fine."; WorkshopSoundPlayer.Play(WorkshopCue.Clip); }
                 if(HouseBeat(2,8.5f,t)) { boardStation.ShowMeter(MeterMode.AcVolts,BoardPoint.BG,BoardPoint.BL,demo); houseDemoLine="Line to ground: 0 V. That's wrong: the narrow slot should be the live one."; WorkshopSoundPlayer.Play(WorkshopCue.Clip); }
                 if(HouseBeat(3,13f,t)) { boardStation.ShowMeter(MeterMode.AcVolts,BoardPoint.BG,BoardPoint.BN,demo); houseDemoLine="Neutral to ground: 230 V. Reversed polarity. Only the meter shows it, so always do all three checks."; WorkshopSoundPlayer.Play(WorkshopCue.Clip); }
-                if(t>=18.5f) { houseDemo=HouseDemo.None; boardStation.ClearOverride(); boardStation.ShowMeter(MeterMode.Off,null,null,learner); Command(session.BoardDemonstrationCompleted); }
+                if(ReadEnd(18.5f,t)) { houseDemo=HouseDemo.None; boardStation.ClearOverride(); boardStation.ShowMeter(MeterMode.Off,null,null,learner); Command(session.BoardDemonstrationCompleted); }
             }
         }
 
@@ -132,7 +132,7 @@ namespace CircuiTrain.Training
                         speaker.text=session.OutletLesson.GroundShown ? "GUIDE · WIRE THE OUTLET":"GUIDE · MAKE IT SAFE";
                         Say(boardStation.GuideLine); return true;
                     case TrainingStage.BoardDemonstration:
-                        speaker.text=session.OutletLesson.GroundShown ? "WATCH · REVERSED POLARITY":"WATCH · THE GROUND"; Say(houseDemoLine); return true;
+                        speaker.text=session.OutletLesson.GroundShown ? "WATCH · REVERSED POLARITY":"WATCH · THE GROUND"; Say(houseDemoLine); DemoNext(); return true;
                     case TrainingStage.IntroductionComplete:
                         speaker.text="OUTLET BASICS COMPLETE"; Say("");
                         ShowHouseLessonResults(); return true;
@@ -175,6 +175,7 @@ namespace CircuiTrain.Training
             if(IsRevvy) { StartRevvy(); return; }
             if(IsFloater) { StartFloater(); return; }
             if(IsOverload) { StartOverload(); return; }
+            if(IsArchibald) { StartArchibald(); return; }
             if(session.Stage==TrainingStage.Result) session.SelectMission(session.MissionId);
             boardStation.ResetPresentation();
             lastBoardMistakes=lastBoardMilestones=-1; boardResultAt=-1;

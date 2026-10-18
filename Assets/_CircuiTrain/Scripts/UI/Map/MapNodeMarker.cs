@@ -22,6 +22,8 @@ namespace CircuiTrain.UI.Map
     {
         MapLocationNode node;
         Image art;
+        /// <summary>The numbered pin over the next location: big enough to read its number at a glance.</summary>
+        const float PinSize = 74f;
         RectTransform back, front, plate, pin, halo, ring, sparksRoot;
         Image plateFill, plateLine, haloImage, ringImage, pinImage, badge;
         Text kicker, title, pinNumber;
@@ -44,6 +46,20 @@ namespace CircuiTrain.UI.Map
         }
 
         public RectTransform Plate => plate;
+        /// <summary>The numbered pin and the name plate, in map units: the room a framing keeps above and below the art.</summary>
+        public const float PinRoom = PinSize + 30f, PlateRoom = 80f;
+
+        /// <summary>The painted part of the location's art, as a rectangle in <paramref name="space"/>'s local coordinates.</summary>
+        public Rect VisibleRectIn(Transform space)
+        {
+            if (!measured) Measure();
+            var corners = new Vector3[4];
+            art.rectTransform.GetWorldCorners(corners);
+            Vector2 min = space.InverseTransformPoint(corners[0]);
+            Vector2 max = space.InverseTransformPoint(corners[2]);
+            var size = max - min;
+            return new Rect(min + Vector2.Scale(size, visible.min), Vector2.Scale(size, visible.size));
+        }
 
         void Build(MapLocationNode owner, Image artwork)
         {
@@ -83,10 +99,13 @@ namespace CircuiTrain.UI.Map
             pinImage = GameUi.Image(front, "Pin", skin.mapPin, GameUi.Accent, false);
             pinImage.preserveAspect = true;
             pin = pinImage.rectTransform;
-            pin.pivot = new Vector2(.5f, 0f);
-            pin.sizeDelta = new Vector2(46, 58);
-            pinNumber = GameUi.Label(pin, "Number", "", 20, GameUi.AccentInk, FontStyle.Bold, TextAnchor.MiddleCenter);
-            GameUi.Stretch(pinNumber.rectTransform, 0, 16, 0, 2);
+            // The pin's tip is 6% up its square image; its round head is centred 57% up, 66% of its width across.
+            pin.pivot = new Vector2(.5f, .06f);
+            pin.sizeDelta = new Vector2(PinSize, PinSize);
+            pinNumber = GameUi.Label(pin, "Number", "", 34, GameUi.AccentInk, FontStyle.Bold, TextAnchor.MiddleCenter);
+            // Centred on the digit's own shape, not the font's line box, so it sits in the middle of the head.
+            pinNumber.alignByGeometry = true;
+            GameUi.Place(pinNumber.rectTransform, new Vector2(.5f, .57f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(PinSize * .66f, PinSize * .66f));
             sparksRoot = GameUi.Rect("Unlock sparks", front);
             Fill(sparksRoot);
             pin.gameObject.SetActive(false);

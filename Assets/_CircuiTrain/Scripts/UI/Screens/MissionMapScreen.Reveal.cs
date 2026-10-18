@@ -15,8 +15,9 @@ namespace CircuiTrain.UI.Screens
     /// <summary>
     /// The map's controller play and its reveals. The stick moves a highlight between locations,
     /// A opens one and B goes back; in a location's mission list the stick moves between the
-    /// cards. When a learner opens a new location (or a new mission in one), the map shows it
-    /// once: the camera flies to it, the padlock bursts and the place lights up.
+    /// cards. Right after the mission that opens a new location for the first time, the map shows
+    /// it opening: the camera flies to it, the padlock bursts and the place lights up. A boss beaten
+    /// again gets a short "defeated again" moment instead, and nothing already open is locked.
     /// </summary>
     public partial class MissionMapScreen
     {
@@ -185,21 +186,94 @@ namespace CircuiTrain.UI.Screens
             PlayerPrefs.Save();
         }
 
-        /// <summary>
-        /// The first location past the first that is open but has not been shown opening to this
-        /// learner. Location 1 is open from the start and never needs a reveal.
-        /// </summary>
-        MapLocation DueReveal(IList<MapWorldController.NodeBinding> bindings)
+        /// <summary>Results the map has already greeted in this run of the game, so each is greeted once.</summary>
+        static readonly HashSet<string> greetedResults = new HashSet<string>();
+
+        /// <summary>What the last arrival moment said, for checks ("" when none played).</summary>
+        public string LastMomentTitle { get; private set; } = "";
+
+        void GreetResult()
         {
-            var celebrated = Celebrated();
-            if (celebrated == null || locations == null) return null;
-            for (int i = 1; i < locations.Length && i < bindings.Count; i++)
+            if (!string.IsNullOrEmpty(arrivalResultId)) greetedResults.Add(arrivalResultId);
+        }
+
+        /// <summary>
+        /// What the map shows on arrival after a passed mission, once per result. A location's last
+        /// mission passed for the first time opens the next location: its reveal. A boss beaten again
+        /// gets "defeated again" instead, and nothing is locked for it. Nothing else gets a moment, so
+        /// a location already open (on a new device, after a reinstall) is never shown locked again.
+        /// </summary>
+        void PlanArrival(IList<MapWorldController.NodeBinding> bindings)
+        {
+            pendingReveal = null; pendingMoment = null; arrivalResultId = null;
+            var training = Services?.Training?.Training;
+            var result = training?.Result;
+            if (result == null || !result.IsValid || result.outcome != CircuiTrain.Training.AttemptOutcome.Passed
+                || greetedResults.Contains(result.id) || locations == null) return;
+            int index = Array.FindIndex(locations, l => PartsOf(l).Contains(result.missionId));
+            if (index < 0) return;
+            var location = locations[index];
+            var next = index + 1 < locations.Length ? locations[index + 1] : null;
+            string boss = CircuiTrain.Training.BoardAssessment.BossName(result.missionId);
+            bool cleared = LocationCleared(location);
+            if (training.ResultFirstPass)
             {
-                if (bindings[i].State == MapLocationNode.NodeState.Locked) continue;
-                if (!celebrated.Contains(locations[i].LocationId)) return locations[i];
+                if (!cleared) return;
+                arrivalResultId = result.id;
+                if (next != null && index + 1 < bindings.Count && bindings[index + 1].State != MapLocationNode.NodeState.Locked)
+                    pendingReveal = (next, bindings[index + 1], location);
+                else if (next == null)
+                    pendingMoment = (location, location.DisplayName.ToUpperInvariant(), "LOCATION " + (index + 1) + " CLEARED", "THE CAMPAIGN IS COMPLETE");
+            }
+            else if (boss != null)
+            {
+                arrivalResultId = result.id;
+                pendingMoment = (location, boss.ToUpperInvariant() + " DEFEATED AGAIN",
+                    "LOCATION " + (index + 1) + " · " + location.DisplayName.ToUpperInvariant(),
+                    "THIS RUN: " + Mathf.RoundToInt(result.score) + " HP" + (cleared && next != null ? "  ·  " + next.DisplayName.ToUpperInvariant() + " IS ALREADY OPEN" : ""));
+            }
+        }
+
+        void StartMoment(MapLocation location, string title, string subtitle, string kicker)
+        {
+            if (reveal != null) StopCoroutine(reveal);
+            reveal = StartCoroutine(MomentRoutine(location, title, subtitle, kicker));
+        }
+
+        /// <summary>A short moment on a location that opens nothing: the camera to it, a flare and a banner, then back.</summary>
+        IEnumerator MomentRoutine(MapLocation location, string title, string subtitle, string kicker)
+        {
+            var node = mapWorld.NodeFor(location.LocationId);
+            if (node == null)
+            {
+                reveal = null;
+                yield break;
             }
 
-            return null;
+            LastMomentTitle = title;
+            mapWorld.SetInteractionEnabled(false);
+            SetFocusPanel(null);
+            if (revealOverlay == null) BuildRevealOverlay();
+            revealOverlay.gameObject.SetActive(true);
+            ShowBanner("", "", "", GameUi.SuccessBright);
+            for (float t = 0; t < .45f; t += Time.unscaledDeltaTime) { SetBars(Mathf.SmoothStep(0, 1, t / .45f)); yield return null; }
+            SetBars(1);
+            bool arrived = false;
+            mapWorld.FrameNode(node, 1.35f, .9f, () => arrived = true);
+            while (!arrived) yield return null;
+            if (node.Marker != null) node.Marker.Flare();
+            CircuiTrain.Training.WorkshopSoundPlayer.Play(CircuiTrain.Training.WorkshopCue.MissionEnd);
+            ShowBanner(title, subtitle, kicker, GameUi.SuccessBright);
+            yield return new WaitForSecondsRealtime(2.8f);
+            ShowBanner("", "", "", GameUi.Accent);
+            mapWorld.ReturnToOverview();
+            for (float t = 0; t < .5f; t += Time.unscaledDeltaTime) { SetBars(1 - Mathf.SmoothStep(0, 1, t / .5f)); yield return null; }
+            SetBars(0);
+            revealOverlay.gameObject.SetActive(false);
+            reveal = null;
+            mapWorld.SetInteractionEnabled(true);
+            PushMapState();
+            if (PadInput.Active) mapWorld.SetPadFocus(node);
         }
 
         void StartReveal(MapLocation target, MapWorldController.NodeBinding opened, MapLocation previous)

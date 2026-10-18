@@ -8,7 +8,9 @@ namespace CircuiTrain.Training
     /// <summary>The symbols on a job's wiring plan that the guide points at.</summary>
     public enum PlanMark { OutletA, OutletB, Panel, HomeRun, Wires, Ground, Conduit, JunctionBox, BondDetail,
         /// <summary>Location 4: lights A and B, the row's switch, the machines' motor symbol and circuit 9's home run.</summary>
-        LightA, LightB, Switch, Machines, MachineRun }
+        LightA, LightB, Switch, Machines, MachineRun,
+        /// <summary>Location 5: outlet C, the exhaust fan, the room's lights, the panel schedule and the wire-size table.</summary>
+        OutletC, Fan, RoomLights, Schedule, WireTable }
 
     /// <summary>
     /// The job's wiring plan, taped to the work wall, drawn with the standard Philippine plan symbols
@@ -36,6 +38,7 @@ namespace CircuiTrain.Training
 
         public bool IsLab { get; private set; }
         public bool IsFactory { get; private set; }
+        public bool IsPlant { get; private set; }
         public Vector3 Centre => transform.position;
         /// <summary>Out of the wall, toward the room.</summary>
         public Vector3 Out => -transform.forward;
@@ -47,16 +50,16 @@ namespace CircuiTrain.Training
         Vector3 Local(Vector2 at) => sheet.TransformPoint(at-sheet.sizeDelta*.5f);
 
         /// <summary>The plan's root faces into the room from the wall; its sheet is drawn in front of <paramref name="paperSize"/> metres of backing.</summary>
-        public void Draw(bool lab,Vector2 paperSize,bool factory=false)
+        public void Draw(bool lab,Vector2 paperSize,bool factory=false,bool plant=false)
         {
-            IsLab=lab; IsFactory=factory; size=paperSize;
+            IsLab=lab; IsFactory=factory; IsPlant=plant; size=paperSize;
             var canvasObject=new GameObject("Sheet",typeof(RectTransform));
             sheet=canvasObject.GetComponent<RectTransform>(); sheet.SetParent(transform,false);
             var canvas=canvasObject.AddComponent<Canvas>(); canvas.renderMode=RenderMode.WorldSpace;
             sheet.sizeDelta=new Vector2(Units,Units*size.y/size.x); sheet.pivot=new Vector2(.5f,.5f);
             sheet.localPosition=new Vector3(0,0,-.0006f); sheet.localRotation=Quaternion.identity; sheet.localScale=Vector3.one*(size.x/Units);
             Img("Paper",null,Paper,sheet.sizeDelta*.5f,sheet.sizeDelta);
-            if(factory) DrawBay(); else if(lab) DrawLab(); else DrawSala();
+            if(plant) DrawPlant(); else if(factory) DrawBay(); else if(lab) DrawLab(); else DrawSala();
             glow=Img("Glow",RingShape,Glow,Vector2.zero,Vector2.one*150); glow.enabled=false;
         }
 
@@ -217,6 +220,66 @@ namespace CircuiTrain.Training
                 ("Homerun to panelboard; the number is the circuit",p=> { Line(p+new Vector2(-55,0),p+new Vector2(30,0),6,Ink); Arrow(p+new Vector2(50,0),Vector2.right,40); }),
                 ("Junction box",p=> { Ring(p,30,Ink); Write("J",p,34,Ink,TextAnchor.MiddleCenter,FontStyle.Bold); }),
                 ("Motor (the machines)",p=>Motor(p,28)),
+            },h);
+        }
+
+        // ---------------------------------------------------------------- the power room: the floor plan and DP-1's schedule
+        void DrawPlant()
+        {
+            float h=sheet.sizeDelta.y;
+            Write("ELECTRICAL PLAN · POWER AND PANEL SCHEDULE",new Vector2(70,h-80),48,Ink,TextAnchor.MiddleLeft,FontStyle.Bold);
+            Write("PLANT LOW-VOLTAGE DISTRIBUTION ROOM",new Vector2(70,h-140),32,Faint);
+            Frame(new Vector2(40,40),new Vector2(Units-40,h-40),4,Ink);
+            Line(new Vector2(40,210),new Vector2(Units-40,210),4,Ink);
+            Write("SHEET E-5   ·   DP-1 · 230 V · MAIN 60 A, 2P",new Vector2(70,125),30,Ink,TextAnchor.MiddleLeft,FontStyle.Bold);
+            // The room from above: the work wall at the back (top), the door on the right.
+            float left=140, right=1160, bottom=720, top=h-230;
+            Line(new Vector2(left,top),new Vector2(right,top),16,Ink); Line(new Vector2(left,bottom),new Vector2(left,top),16,Ink);
+            Line(new Vector2(left,bottom),new Vector2(right,bottom),16,Ink);
+            Line(new Vector2(right,bottom),new Vector2(right,bottom+70),16,Ink); Line(new Vector2(right,bottom+190),new Vector2(right,top),16,Ink);
+            Write("DOOR",new Vector2(1110,bottom+130),24,Faint,TextAnchor.MiddleRight);
+            // On the work wall: the panelboard, outlet C, the exhaust fan.
+            var panel=new Vector2(320,top-40); Panelboard(panel,new Vector2(120,44)); Write("DP-1",new Vector2(320,top-100),32,Ink,TextAnchor.MiddleCenter,FontStyle.Bold);
+            var c=new Vector2(720,top-44); Outlet(c,28,true); Write("C",new Vector2(720,top-130),36,Ink,TextAnchor.MiddleCenter,FontStyle.Bold);
+            var fan=new Vector2(980,top-60); Ring(fan,34,Ink); Write("EF",fan,30,Ink,TextAnchor.MiddleCenter,FontStyle.Bold);
+            marks[PlanMark.Panel]=panel; marks[PlanMark.OutletC]=c; marks[PlanMark.Fan]=fan;
+            // Home runs, the plan's way: from each load a short line and an arrow toward the panelboard, with its circuit number.
+            var tip3=new Vector2(560,top-120); Line(c+new Vector2(-20,-26),tip3+new Vector2(14,10),6,Ink); Arrow(tip3,new Vector2(-.8f,-.6f),34);
+            Write("3",new Vector2(600,top-150),34,Ink,TextAnchor.MiddleCenter,FontStyle.Bold); WireMarks(Vector2.Lerp(c+new Vector2(-20,-26),tip3,.5f),new Vector2(-.8f,-.6f),3);
+            var tip5=new Vector2(860,top-150); Line(fan+new Vector2(-24,-24),tip5+new Vector2(14,10),6,Ink); Arrow(tip5,new Vector2(-.75f,-.66f),34);
+            Write("5",new Vector2(900,top-180),34,Ink,TextAnchor.MiddleCenter,FontStyle.Bold); WireMarks(Vector2.Lerp(fan+new Vector2(-24,-24),tip5,.5f),new Vector2(-.75f,-.66f),3);
+            // The room's lights on circuit 1.
+            var lights=new Vector2(480,bottom+170); Fixture(lights,170); Fixture(new Vector2(840,bottom+170),170);
+            Line(lights+new Vector2(85,0),new Vector2(755,bottom+170),5,Ink);
+            var tip1=new Vector2(330,bottom+240); Line(lights+new Vector2(-85,0),tip1+new Vector2(10,-10),6,Ink); Arrow(tip1,new Vector2(-.7f,.7f),34);
+            Write("1",new Vector2(300,bottom+200),34,Ink,TextAnchor.MiddleCenter,FontStyle.Bold);
+            marks[PlanMark.RoomLights]=lights; marks[PlanMark.HomeRun]=tip3; marks[PlanMark.MachineRun]=tip5;
+            // The panel schedule.
+            float sx=80, sw=780, st=650, row=72;
+            Write("PANEL SCHEDULE · DP-1",new Vector2(sx,st+36),32,Ink,TextAnchor.MiddleLeft,FontStyle.Bold);
+            string[][] cells={new[]{"CKT","LOAD","BREAKER","WIRE"},new[]{"1","Room lights","15 A","2.0 mm²"},new[]{"3","Outlet C","20 A","3.5 mm²"},new[]{"5","Exhaust fan","20 A","3.5 mm²"}};
+            float[] cols={sx,sx+110,sx+430,sx+610};
+            for(int r=0;r<cells.Length;r++) {
+                float y=st-row*(r+.5f);
+                for(int k=0;k<4;k++) Write(cells[r][k],new Vector2(cols[k]+18,y),r==0 ? 26:30,r==0 ? Faint:Ink,TextAnchor.MiddleLeft,r==0 || k==2 ? FontStyle.Bold:FontStyle.Normal);
+                Line(new Vector2(sx,st-row*(r+1)),new Vector2(sx+sw,st-row*(r+1)),r==0 ? 4:2,r==0 ? Ink:Faint);
+            }
+            Frame(new Vector2(sx,st-row*cells.Length),new Vector2(sx+sw,st),4,Ink);
+            marks[PlanMark.Schedule]=new Vector2(sx+sw*.5f,st-row*2);
+            // The breaker protects the wire: each size and its breaker.
+            float wx=900, ww=340;
+            Write("BREAKER FOR THE WIRE",new Vector2(wx,st+36),28,Ink,TextAnchor.MiddleLeft,FontStyle.Bold);
+            string[] sizes={"2.0 mm² · AWG 14 → 15 A","3.5 mm² · AWG 12 → 20 A","5.5 mm² · AWG 10 → 30 A"};
+            for(int r=0;r<sizes.Length;r++) Write(sizes[r],new Vector2(wx+16,st-row*(r+.5f)-20),26,r==1 ? Green:Ink,TextAnchor.MiddleLeft,r==1 ? FontStyle.Bold:FontStyle.Normal);
+            Frame(new Vector2(wx,st-row*3.4f),new Vector2(wx+ww,st),3,Ink);
+            marks[PlanMark.WireTable]=new Vector2(wx+ww*.5f,st-row*1.5f);
+            Legend(new[]{
+                ("Panelboard (DP-1)",(System.Action<Vector2>)(p=>Panelboard(p,new Vector2(110,40)))),
+                ("Duplex convenience outlet, grounding type",p=>Outlet(p,24,false)),
+                ("Exhaust fan",p=> { Ring(p,30,Ink); Write("EF",p,28,Ink,TextAnchor.MiddleCenter,FontStyle.Bold); }),
+                ("Lighting fixture (LED batten)",p=>Fixture(p,120)),
+                ("Homerun to panelboard; the number is the circuit",p=> { Line(p+new Vector2(-55,0),p+new Vector2(30,0),6,Ink); Arrow(p+new Vector2(50,0),Vector2.right,40); }),
+                ("Each mark is one wire: line, neutral, ground",p=> { Line(p+new Vector2(-60,0),p+new Vector2(60,0),6,Ink); WireMarks(p,Vector2.right,3); }),
             },h);
         }
 

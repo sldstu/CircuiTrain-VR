@@ -89,24 +89,24 @@ namespace CircuiTrain.Training
         }
         void StartClampDemo()
         {
-            clampDemo=true; clampDemoAt=Time.unscaledTime; clampDemoBeat=-1; clampDemoLine="";
+            clampDemo=true; clampDemoAt=Time.unscaledTime; clampDemoBeat=-1; clampDemoLine=""; ResetDemoReading();
             boardStation.ResetPresentation();
         }
         void StopClampDemo()
         {
             if(!clampDemo) return;
-            clampDemo=false; clampDemoAt=-1; clampDemoBeat=-1; clampDemoLine="";
+            clampDemo=false; clampDemoAt=-1; clampDemoBeat=-1; clampDemoLine=""; ResetDemoReading();
             boardStation.PointOut(null,""); boardStation.HideCurrent();
             var board=boardStation.State?.Board;
             if(board!=null) boardStation.ShowMeter(MeterMode.Off,null,null,board);
         }
-        bool ClampBeat(int index,float at,float elapsed) { if(clampDemoBeat>=index || elapsed<at) return false; clampDemoBeat=index; return true; }
+        bool ClampBeat(int index,float at,float elapsed) => ReadBeat(ref clampDemoBeat,index,at,elapsed);
 
         /// <summary>The guide's clamp on the live row, as timed beats: the home run, then one light's own feed. It waits for the pause menu.</summary>
         void UpdateClampDemo()
         {
             if(!clampDemo) return;
-            if(menuOpen || session.Paused) { clampDemoAt+=Time.unscaledDeltaTime; return; }
+            if(DemoHeld) { clampDemoAt+=Time.unscaledDeltaTime; return; }
             float t=Time.unscaledTime-clampDemoAt;
             var board=session.BoardState?.Board ?? BoardScenarios.Start(BoardScenario.FactoryIntro);
             if(ClampBeat(0,0,t)) {
@@ -125,7 +125,7 @@ namespace CircuiTrain.Training
                 boardStation.PointOut(boardStation.HouseFixture.OutletCentre('A'),"THE NEW LIGHT A");
                 clampDemoLine="Your turn: wire the new light A into the row. Lighting breaker OFF, your lock and tag on it, prove it dead, then wire, test, close and power it. The clamp proves it last.";
             }
-            if(t>=20f) { StopClampDemo(); Command(session.BoardDemonstrationCompleted); }
+            if(ReadEnd(20f,t)) { StopClampDemo(); Command(session.BoardDemonstrationCompleted); }
         }
 
         void UpdateFactoryPresentation()
@@ -155,12 +155,13 @@ namespace CircuiTrain.Training
         bool DrawFactoryControls()
         {
             var stage=session.Stage;
-            if(stage!=TrainingStage.Result && stage!=TrainingStage.IntroductionComplete) HideResults();
+            if(stage!=TrainingStage.Result && stage!=TrainingStage.IntroductionComplete && !StepsCardVisible) HideResults();
             if(session.IsFactoryIntro) {
                 switch(stage) {
                     case TrainingStage.Orientation:
                         if(JouelFirst("Magandang hapon! We hung a new LED light over the machine table, but nobody has wired it. My people work the grinder and the drill under there, so they need good light. I run machines, not wiring. Can you hook it up properly?")) return true;
                         if(HouseExplanation()) return true;
+                        if(RememberFirst()) return true;
                         speaker.text="GUIDE";
                         Say("The row is live now. First the guide reads it with the clamp meter. Then it's your turn: lighting breaker OFF, your own lock and tag on it, prove light A dead, and wire it.");
                         Button("Start",session.OrientationCompleted).interactable=stageElapsed>=1f; return true;
@@ -168,7 +169,7 @@ namespace CircuiTrain.Training
                         speaker.text=session.LightLesson.Build.IsolationVerified ? "GUIDE · WIRE THE NEW LIGHT":"GUIDE · OFF, LOCK, PROVE IT DEAD";
                         Say(boardStation.GuideLine); return true;
                     case TrainingStage.BoardDemonstration:
-                        speaker.text="WATCH · THE CLAMP METER"; Say(clampDemoLine); return true;
+                        speaker.text="WATCH · THE CLAMP METER"; Say(clampDemoLine); DemoNext(); return true;
                     case TrainingStage.IntroductionComplete:
                         if(lightRecap) {
                             HideResults();
@@ -187,6 +188,7 @@ namespace CircuiTrain.Training
                     if(JouelFirst(overload ? "Every afternoon, when the grinder and the drill are running, ALL the lights go dark. We push the breaker back up, and an hour later, dark again. And I keep seeing a big round fellow in orange cables near the panel..."
                         :"Two lights over the machine table are acting up. One blinks on and off all day, and the other one never came on since it was put up. My people are squinting at their work.")) return true;
                     if(HouseExplanation()) return true;
+                    if(RememberFirst()) return true;
                     speaker.text="GUIDE";
                     Say(overload ? "That's Lord Overload. He loads circuits past what they can carry. Find it with the clamp, move the extra load to its own circuit, fix what else he left and prove it. No help this time: every mistake costs HP."
                         :"Same kind of job, no help this time. Off, locked, proved dead; find what's wrong in each light, fix it, test, close and power it, and prove it with the clamp. Every mistake costs HP, and under 60 you start over.");

@@ -50,16 +50,25 @@ namespace CircuiTrain.Training
         public bool IsLab => GetComponent<SchoolLab>()!=null;
         /// <summary>Location 4's factory bay, rather than the house or the lab.</summary>
         public bool IsFactory => GetComponent<FactoryBay>()!=null;
+        /// <summary>Location 5's power plant distribution room.</summary>
+        public bool IsPower => GetComponent<PowerRoom>()!=null;
         /// <summary>The house (<paramref name="lab"/> false) or the computer lab in the open scene, inactive ones included.</summary>
         public static ResidentialHouse Find(bool lab)
         {
-            foreach(var room in FindObjectsByType<ResidentialHouse>(FindObjectsInactive.Include,FindObjectsSortMode.None)) if(room.IsLab==lab && !room.IsFactory) return room;
+            foreach(var room in FindObjectsByType<ResidentialHouse>(FindObjectsInactive.Include,FindObjectsSortMode.None)) if(room.IsLab==lab && !room.IsFactory && !room.IsPower) return room;
             return null;
         }
         /// <summary>The factory bay in the open scene, inactive included.</summary>
         public static ResidentialHouse FindFactory()
         {
             foreach(var room in FindObjectsByType<ResidentialHouse>(FindObjectsInactive.Include,FindObjectsSortMode.None)) if(room.IsFactory) return room;
+            return null;
+        }
+
+        /// <summary>The power plant's distribution room in the open scene, inactive included.</summary>
+        public static ResidentialHouse FindPower()
+        {
+            foreach(var room in FindObjectsByType<ResidentialHouse>(FindObjectsInactive.Include,FindObjectsSortMode.None)) if(room.IsPower) return room;
             return null;
         }
 

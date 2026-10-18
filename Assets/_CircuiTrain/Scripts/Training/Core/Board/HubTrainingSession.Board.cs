@@ -19,8 +19,8 @@ namespace CircuiTrain.Training
         public bool IsBasicsMission => boardCampaign && MissionId==BoardAssessment.BasicsMissionId;
         public bool IsConnectMission => boardCampaign && MissionId==BoardAssessment.ConnectMissionId;
         public bool IsBoardBoss => boardCampaign && BoardAssessment.IsBoss(MissionId);
-        /// <summary>Every Location 1 to 4 mission happens on a wiring board, Tool basics included.</summary>
-        public bool IsBoardMission => IsBasicsMission || IsConnectMission || IsBoardBoss || IsResidentialMission || IsSchoolMission || IsFactoryMission;
+        /// <summary>Every Location 1 to 5 mission happens on a wiring board, Tool basics included.</summary>
+        public bool IsBoardMission => IsBasicsMission || IsConnectMission || IsBoardBoss || IsResidentialMission || IsSchoolMission || IsFactoryMission || IsPowerMission;
         public bool BasicsComplete => LearnerId!=null && repository.BasicsComplete(LearnerId);
         public BoardGuidedProgress BoardLesson => (connectReplay ?? boardLesson)?.Copy() ?? new BoardGuidedProgress();
         public bool ReplayingConnect => connectReplay!=null;
@@ -35,6 +35,7 @@ namespace CircuiTrain.Training
                 if(IsResidentialIntro) return (outletReplay ?? outletLesson ?? new OutletLessonProgress()).Build.Copy();
                 if(IsSchoolIntro) return (bondReplay ?? bondLesson ?? new BondLessonProgress()).Build.Copy();
                 if(IsFactoryIntro) return (lightReplay ?? lightLesson ?? new LightLessonProgress()).Build.Copy();
+                if(IsPowerIntro) return (panelReplay ?? panelLesson ?? new PanelLessonProgress()).Build.Copy();
                 if(!IsScoredBoard) return null;
                 object source=(object)run ?? (Stage==TrainingStage.Result ? result:null);
                 if(source==null) return new BoardMissionState(BoardAssessment.Scenario(MissionId));
@@ -62,12 +63,13 @@ namespace CircuiTrain.Training
             if(!boardCampaign || !BoardAssessment.IsBoardCampaign(missionId)) return false;
             if(run!=null || SavePending) throw new InvalidOperationException("End this attempt before changing missions.");
             if(LearnerId==null) throw new InvalidOperationException("Select a learner first.");
-            if(BoardAssessment.IsResidential(missionId) || BoardAssessment.IsSchool(missionId) || BoardAssessment.IsFactory(missionId)) {
+            if(BoardAssessment.IsResidential(missionId) || BoardAssessment.IsSchool(missionId) || BoardAssessment.IsFactory(missionId) || BoardAssessment.IsPower(missionId)) {
                 EndToolReview();
                 // Check the unlocks before anything changes, so a refused choice keeps the current mission.
                 var previous=MissionId; MissionId=missionId;
                 try {
-                    if(BoardAssessment.IsFactory(missionId)) SelectFactoryMission(missionId);
+                    if(BoardAssessment.IsPower(missionId)) SelectPowerMission(missionId);
+                    else if(BoardAssessment.IsFactory(missionId)) SelectFactoryMission(missionId);
                     else if(BoardAssessment.IsSchool(missionId)) SelectSchoolMission(missionId); else SelectResidentialMission(missionId);
                 }
                 catch { MissionId=previous; throw; }
@@ -175,7 +177,7 @@ namespace CircuiTrain.Training
             && BoardAct(TrainingAction.BoardSymbolMatch,BoardAssessment.SymbolIds[BoardSymbolIndex],BoardAssessment.SymbolIds[part]);
         public void BoardDemonstrationCompleted()
         {
-            if((IsConnectMission || IsResidentialIntro || IsSchoolIntro || IsFactoryIntro) && Stage==TrainingStage.BoardDemonstration) BoardAct(TrainingAction.BoardDemonstration,"","");
+            if((IsConnectMission || IsResidentialIntro || IsSchoolIntro || IsFactoryIntro || IsPowerIntro) && Stage==TrainingStage.BoardDemonstration) BoardAct(TrainingAction.BoardDemonstration,"","");
         }
         static bool SymbolAction(TrainingAction action) => action==TrainingAction.BoardSymbolShow || action==TrainingAction.BoardSymbolMatch;
 
@@ -187,6 +189,7 @@ namespace CircuiTrain.Training
             if(IsResidentialIntro) return OutletAct(action,target,value);
             if(IsSchoolIntro) return BondAct(action,target,value);
             if(IsFactoryIntro) return LightAct(action,target,value);
+            if(IsPowerIntro) return PanelAct(action,target,value);
             if(!BoardAssessment.Valid(action,target,value,BoardScenarios.LayoutOf(BoardAssessment.Scenario(MissionId)))) return false;
             if(IsBasicsMission) return BasicsAct(action,target,value);
             if(IsScoredBoard) {

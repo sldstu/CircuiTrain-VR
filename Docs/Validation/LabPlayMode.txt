@@ -1,4 +1,4 @@
-Started 2026-10-14T20:30:17.2685197Z
+Started 2026-10-18T14:11:01.1345828Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Location 3 is locked for a new learner
@@ -37,9 +37,20 @@ PASS In the open box: the jumper lies loose, the green line stops at the box
 PASS The jumper lands on the box's green screw: the outlet's ground is joined
 LOG Mission card picture rendered for SCH-INTRO-01
 PASS The drawing is put away and the lab's PCs run again
+PASS After the explanation, the job's steps in order: NOW REMEMBER · BONDING THE LAB (6 steps)
+PASS Nothing starts until the steps are read
+PASS Got it puts the steps away
 PASS Then the guide sets the lesson
 PASS Start: first make it safe
-LOG Lab overview: breaker (0.11, 0.72, 1.33) junction (0.47, 0.39, 1.54) outlet box (0.77, 0.41, 1.64) camera (26.91, 1.68, 3.12)
+PASS One step in: the lab breaker is off
+PASS The pause menu offers Retry in the introduction
+PASS Retry asks first
+PASS Retry: back to the beginning of the recorded lesson, the board as it started
+PASS After the explanation, the job's steps in order: NOW REMEMBER · BONDING THE LAB (6 steps)
+PASS Nothing starts until the steps are read
+PASS Got it puts the steps away
+PASS Start again: the lesson from its first step
+LOG Lab overview: breaker (0.19, 0.72, 1.33) junction (0.47, 0.39, 1.54) outlet box (0.70, 0.41, 1.64) camera (26.94, 1.68, 3.12)
 PASS The overview shows the panel, its ground bar, the junction box and the outlet box, clear of the HUD
 PASS Clicking the plan on the wall opens a close look at it
 PASS The plan fills the close look, above the dialogue ((0.50, 0.57, 1.16))
@@ -58,12 +69,12 @@ PASS The bond test is shown; the learner's turn
 PASS While the learner works, the green line shows how far the ground reaches (4)
 PASS The guide's next step: tighten Strap2
 PASS The camera turns to the run beside the outlet box
-LOG Strap2 in view at (0.45, 0.57, 0.93)
+LOG Strap2 in view at (0.45, 0.58, 0.73)
 PASS Its screw is in view, clear of the HUD
 PASS Circling the Strap2 screw clockwise tightens it
 PASS The guide's next step: tighten Coupling2
 PASS The camera turns to the run beside the outlet box
-LOG Coupling2 in view at (0.31, 0.53, 0.90)
+LOG Coupling2 in view at (0.31, 0.53, 0.70)
 PASS Its screw is in view, clear of the HUD
 PASS Circling the Coupling2 screw clockwise tightens it
 PASS Every coupling and strap is tight, no mistake
@@ -72,7 +83,7 @@ PASS Next: take the outlet out of its box
 PASS Circling the top plate screw counter-clockwise takes outlet A out
 PASS Next: strip the green jumper's free end
 PASS The camera looks into the open box
-LOG Box view: bond screw (0.50, 0.73, 0.69) outlet green (0.47, 0.29, 0.59)
+LOG Box view: bond screw (0.50, 0.73, 0.69) outlet green (0.48, 0.29, 0.59)
 PASS Both green screws and the jumper's end are in view
 PASS Nothing hides the box's green screw
 PASS Dragging the stripper strips the jumper's end
@@ -100,10 +111,17 @@ PASS The introduction is recorded as cleared
 PASS The solo job is now open, The Floater not yet
 PASS Next mission: the lab outlet
 PASS The teacher speaks first
+PASS After the explanation, the job's steps in order: NOW REMEMBER · BONDING THE LAB (6 steps)
+PASS Nothing starts until the steps are read
+PASS Got it puts the steps away
 PASS The solo job starts, no help
 LOG Mission card picture rendered for SCH-SOLO-01
 LOG ProveDead:AN-AL reads 0.0 (AcVolts)
-LOG TestBond:GroundBar-Box1 reads OL (Ohms)
+PASS In the panel, a click puts the black probe on the GroundBar
+PASS In a job, right click with a probe on steps back to the whole wall
+PASS The meter stays in hand and the black probe stays on the GroundBar
+PASS From the whole wall, a click on the Box1 across the room goes to it
+PASS Both probes on, across the room: the meter reads OL (Overview)
 PASS Circling the top plate screw counter-clockwise takes outlet A out
 PASS Circling the top screw clockwise fits outlet A in its box
 LOG TestBond:GroundBar-Box1 reads 0.2 (Ohms)
@@ -115,6 +133,9 @@ PASS Next mission: The Floater
 PASS Its first trick: the ground path stops at a coupling that looks tight
 PASS Its second trick: the green jumper on the neutral screw
 PASS The tingle: a hand on the box carries the current to the floor
+PASS After the explanation, the job's steps in order: NOW REMEMBER · THE FLOATER'S LAB (6 steps)
+PASS Nothing starts until the steps are read
+PASS Got it puts the steps away
 PASS The guide names The Floater and sets the job
 PASS Start plays The Floater's entrance before the fight
 PASS It seeps out of the floating outlet box
@@ -143,4 +164,4 @@ PASS SCH-INTRO-01 shows as completed
 PASS SCH-SOLO-01 shows as completed
 PASS SCH-BOSS-01 shows as completed
 PASS Back to the missions: The Floater is put away, its voice and sparks with it
-PASSED 2026-10-14T20:33:29.5856392Z
+PASSED 2026-10-18T14:14:27.9576229Z

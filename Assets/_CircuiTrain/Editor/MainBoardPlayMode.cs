@@ -31,8 +31,8 @@ namespace CircuiTrain.EditorTools
         const string ClearSettingsRequest="Temp/circuitrain-clear-settings.request";
         const string RoomDumpRequest="Temp/circuitrain-room-dump.request";
         // Location 1's walkthrough, or Location 2's (MainBoardPlayMode.House.cs) while its run is on.
-        static string Report => FactoryRun ? "Docs/Validation/FactoryPlayMode.txt":LabRun ? "Docs/Validation/LabPlayMode.txt":HouseRun ? "Docs/Validation/HousePlayMode.txt":"Docs/Validation/BoardPlayMode.txt";
-        static string Folder => FactoryRun ? "Docs/Validation/FactoryPlayMode":LabRun ? "Docs/Validation/LabPlayMode":HouseRun ? "Docs/Validation/HousePlayMode":"Docs/Validation/BoardPlayMode";
+        static string Report => PowerRun ? "Docs/Validation/PowerPlayMode.txt":FactoryRun ? "Docs/Validation/FactoryPlayMode.txt":LabRun ? "Docs/Validation/LabPlayMode.txt":HouseRun ? "Docs/Validation/HousePlayMode.txt":"Docs/Validation/BoardPlayMode.txt";
+        static string Folder => PowerRun ? "Docs/Validation/PowerPlayMode":FactoryRun ? "Docs/Validation/FactoryPlayMode":LabRun ? "Docs/Validation/LabPlayMode":HouseRun ? "Docs/Validation/HousePlayMode":"Docs/Validation/BoardPlayMode";
         const string Pending="CircuiTrain.BoardSmoke.Pending", Running="CircuiTrain.BoardSmoke.Running";
         static IEnumerator routine;
         static bool ticking, completed;
@@ -78,11 +78,11 @@ namespace CircuiTrain.EditorTools
                 smokeSettings.editorInputBehaviorInPlayMode=InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
                 InputSystem.settings=smokeSettings;
                 mouse=InputSystem.AddDevice<Mouse>(); keyboard=InputSystem.AddDevice<Keyboard>(); gamepad=InputSystem.AddDevice<Gamepad>();
-                completed=false; routine=FactoryRun ? ExerciseFactory():LabRun ? ExerciseLab():HouseRun ? ExerciseHouse():Exercise(); nextFrame=Time.frameCount+5; deadline=EditorApplication.timeSinceStartup+900;
+                completed=false; routine=PowerRun ? ExercisePower():FactoryRun ? ExerciseFactory():LabRun ? ExerciseLab():HouseRun ? ExerciseHouse():Exercise(); nextFrame=Time.frameCount+5; deadline=EditorApplication.timeSinceStartup+900;
                 try { EditorWindow.GetWindow(typeof(EditorWindow).Assembly.GetType("UnityEditor.GameView",true)).Focus(); } catch { }
             }
             if(state==PlayModeStateChange.ExitingPlayMode) Cleanup();
-            if(state==PlayModeStateChange.EnteredEditMode) { SessionState.SetBool(Pending,false); SessionState.SetBool(HouseFlag,false); SessionState.SetBool(LabFlag,false); SessionState.SetBool(FactoryFlag,false); }
+            if(state==PlayModeStateChange.EnteredEditMode) { SessionState.SetBool(Pending,false); SessionState.SetBool(HouseFlag,false); SessionState.SetBool(LabFlag,false); SessionState.SetBool(FactoryFlag,false); SessionState.SetBool(PowerFlag,false); }
         }
         static void Update()
         {
@@ -123,6 +123,10 @@ namespace CircuiTrain.EditorTools
             if(File.Exists(FactoryRequest) && !EditorApplication.isCompiling && !EditorApplication.isUpdating && !EditorApplication.isPlayingOrWillChangePlaymode) {
                 File.Delete(FactoryRequest);
                 try { RunFactory(); } catch(Exception ex) { File.WriteAllText("Docs/Validation/FactoryPlayMode.txt","FAILED TO START: "+ex); }
+            }
+            if(File.Exists(PowerRequest) && !EditorApplication.isCompiling && !EditorApplication.isUpdating && !EditorApplication.isPlayingOrWillChangePlaymode) {
+                File.Delete(PowerRequest);
+                try { RunPower(); } catch(Exception ex) { File.WriteAllText("Docs/Validation/PowerPlayMode.txt","FAILED TO START: "+ex); }
             }
             if(routine==null || !EditorApplication.isPlaying) return;
             EditorApplication.QueuePlayerLoopUpdate();
@@ -216,7 +220,15 @@ namespace CircuiTrain.EditorTools
             yield return null; yield return null;
         }
         static IEnumerator Frames(int count) { for(int i=0;i<count;i++) yield return null; }
-        static IEnumerator Seconds(float seconds) { float end=Time.unscaledTime+seconds; while(Time.unscaledTime<end) yield return null; }
+        static IEnumerator Seconds(float seconds) { float end=Time.unscaledTime+seconds; while(Time.unscaledTime<end) { ReadDemo(); yield return null; } }
+        static MainWorkshopExperience readingRoom;
+        /// <summary>Presses a demonstration's Next as soon as its line has played, as a reader who keeps up would.</summary>
+        static void ReadDemo()
+        {
+            if(readingRoom==null) readingRoom=UnityEngine.Object.FindAnyObjectByType<MainWorkshopExperience>();
+            if(readingRoom==null || !readingRoom.DemoWaitingForNext) return;
+            FindButton(readingRoom,"Next")?.onClick.Invoke();
+        }
 
         // ---------------------------------------------------------------- synthetic mouse
         static void Pointer(Vector2 position,bool left=false,bool right=false)
@@ -281,12 +293,17 @@ namespace CircuiTrain.EditorTools
             yield return null;
             Pointer(to); yield return null; yield return null;
         }
+        /// <summary>A screwdriver circle a little past the station's full turn, in steps under its 60° limit.</summary>
+        const float ScrewCircle=MainBoardStation.TurnDegrees+40;
+        const int ScrewSteps=(int)(ScrewCircle/18), ScrewPadSteps=(int)(ScrewCircle/16);
         static IEnumerator Circle(Vector2 centre,float radius,float degrees,int steps,string midShot=null) => Circle(()=>centre,radius,degrees,steps,midShot);
         /// <summary>The same circle around a centre that may move on screen (the camera still easing in): it follows it.</summary>
         static IEnumerator Circle(Func<Vector2> centre,float radius,float degrees,int steps,string midShot=null)
         {
             // Clockwise on screen is a decreasing angle; the board's camera looks down at the screws.
             float start=180;
+            // Radii are for a 1080-pixel-tall view, like the station's own pick distances.
+            radius*=Mathf.Max(.4f,UnityEngine.Screen.height/1080f);
             Vector2 At(float a) => centre()+new Vector2(Mathf.Cos(a*Mathf.Deg2Rad),Mathf.Sin(a*Mathf.Deg2Rad))*radius;
             var settle=Settle(At(start)); while(settle.MoveNext()) yield return null;
             Pointer(At(start)); yield return null;
@@ -482,6 +499,45 @@ namespace CircuiTrain.EditorTools
             : point==BoardPoint.SwIn || point==BoardPoint.SwOut ? BoardZone.Switch:BoardZone.Lamp;
         static Button FindButton(MainWorkshopExperience room,string label) =>
             room.GetComponentsInChildren<Button>().FirstOrDefault(b=>b.name==label && b.IsInteractable() && b.gameObject.activeInHierarchy);
+        /// <summary>The "now remember" card after the explanation: the job's steps in order, then Got it.</summary>
+        static IEnumerator Remember(MainWorkshopExperience room,string shot)
+        {
+            for(int i=0;i<120 && !room.StepsCardVisible;i++) yield return null;
+            var session=UnityEngine.Object.FindAnyObjectByType<ProductionTrainingProvider>().Training;
+            var steps=JobSteps.For(session.MissionId);
+            Check(room.StepsCardVisible && steps!=null && room.ResultsHeadline==JobSteps.Title(session.MissionId) && room.ResultsRows.SequenceEqual(steps.Select(s=>s.Do)),
+                "After the explanation, the job's steps in order: "+room.ResultsHeadline+" ("+room.ResultsRows.Length+" steps)");
+            var e=Shot(shot); while(e.MoveNext()) yield return null;
+            Check(FindButton(room,"Start")==null,"Nothing starts until the steps are read");
+            e=Press(room,"Got it"); while(e.MoveNext()) yield return null;
+            e=Seconds(.5f); while(e.MoveNext()) yield return null;
+            Check(!room.StepsCardVisible,"Got it puts the steps away");
+        }
+        /// <summary>
+        /// A box put between the camera and the work in a close-up turns part-transparent, keeps its
+        /// place, and gets its own material back once it is gone from in front.
+        /// </summary>
+        static IEnumerator SeeThrough(MainBoardStation station,MainWorkshopExperience room,string shot)
+        {
+            // Once the camera has moved on to the next step and settled.
+            for(float until=Time.unscaledTime+4;Time.unscaledTime<until && station.CameraHolding;) yield return null;
+            var settle=Seconds(1.2f); while(settle.MoveNext()) yield return null;
+            Check(station.SeeThroughPoint!=null,"The camera is zoomed in on the work");
+            var work=station.SeeThroughPoint ?? Vector3.zero;
+            var cam=room.ViewCamera; var eye=cam.transform.position; var to=work-eye;
+            var box=GameObject.CreatePrimitive(PrimitiveType.Cube); box.name="See-through test box";
+            UnityEngine.Object.DestroyImmediate(box.GetComponent<Collider>());
+            box.transform.position=eye+to*.5f; box.transform.localScale=Vector3.one*Mathf.Clamp(to.magnitude*.15f,.03f,.3f);
+            var renderer=box.GetComponent<Renderer>(); var own=renderer.sharedMaterial;
+            var e=Seconds(2.2f); while(e.MoveNext()) yield return null;
+            Check(station.IsSeeThrough(renderer) && renderer.sharedMaterial!=own && renderer.sharedMaterial.shader.name=="Hidden/CircuiTrain/SeeThrough",
+                "Something between the camera and the work turns part-transparent ("+station.SeeThroughCount+" faded; "+station.SeeThroughReport+")");
+            e=Shot(shot); while(e.MoveNext()) yield return null;
+            box.transform.position=work+(work-eye).normalized*3f;
+            e=Seconds(.8f); while(e.MoveNext()) yield return null;
+            Check(!station.IsSeeThrough(renderer) && renderer.sharedMaterial==own,"Out of the way, it has its own material back");
+            UnityEngine.Object.Destroy(box);
+        }
         static IEnumerator Press(MainWorkshopExperience room,string label)
         {
             Button button=null;
@@ -590,7 +646,7 @@ namespace CircuiTrain.EditorTools
             Check(station.PadPoint==mine,"The controller highlight starts on the learner's screw, where Ohmar points");
             e=Until(()=>PadPush(Vector2.right),()=>station.PadPoint==ohmars,"Pushing the stick right moves the highlight to the next screw"); while(e.MoveNext()) yield return null;
             e=Until(()=>PadPush(Vector2.left),()=>station.PadPoint==mine,"Pushing it left moves it back"); while(e.MoveNext()) yield return null;
-            e=Until(()=>PadCircle(400,24,"02g-m1-controller-tighten"),()=>session.BasicsLesson.Lesson==3,"Controller: holding A and circling the stick clockwise tightens the screw"); while(e.MoveNext()) yield return null;
+            e=Until(()=>PadCircle(ScrewCircle,ScrewPadSteps,"02g-m1-controller-tighten"),()=>session.BasicsLesson.Lesson==3,"Controller: holding A and circling the stick clockwise tightens the screw"); while(e.MoveNext()) yield return null;
             Check(session.BoardState.Board.Tight(mine),"The learner's screw is tight");
             // 4. Multimeter, with the controller: Y on to the meter, X turns the dial, A places each probe.
             e=WatchBasics(session,"02h-m1-ohmar-tests",4.0f); while(e.MoveNext()) yield return null;
@@ -627,8 +683,8 @@ namespace CircuiTrain.EditorTools
             // The pause menu, as in any game.
             e=Tap(Key.Escape); while(e.MoveNext()) yield return null;
             Check(room.PauseMenuOpen && Time.timeScale==0,"Esc opens the pause menu and stops the world");
-            Check(new[]{"Resume","Restart","Controls","Settings","Mission select","Main menu"}.All(label=>FindButton(room,label)!=null),
-                "The pause menu offers Resume, Restart, Controls, Settings, Mission select and Main menu");
+            Check(new[]{"Resume","Retry","Controls","Settings","Mission select","Main menu"}.All(label=>FindButton(room,label)!=null),
+                "The pause menu offers Resume, Retry, Controls, Settings, Mission select and Main menu");
             e=Shot("03c-pause-menu"); while(e.MoveNext()) yield return null;
             e=Press(room,"Controls"); while(e.MoveNext()) yield return null;
             Check(room.PausePage=="controls","Controls lists the controller and the mouse controls");
@@ -742,7 +798,7 @@ namespace CircuiTrain.EditorTools
             e=ClickUntil(()=>room.PracticeController.ToolRailSlotPosition(0),()=>station.SelectedTool==(int)BoardTool.Screwdriver,"The screwdriver is picked up from the rack"); while(e.MoveNext()) yield return null;
             e=Until(()=>Circle(screw,40,-120,8),()=>station.Confirmation.Contains("Already loose"),"Turning a loose screw the wrong way says which way tightens"); while(e.MoveNext()) yield return null;
             Check(!station.State.Board.Tight(BoardPoint.SwIn),"The wrong way does not tighten it");
-            e=Until(()=>Circle(screw,40,390,20,"10g-m2-screwdriver-turn"),()=>station.State.Board.Tight(BoardPoint.SwIn),"Circling clockwise with the screwdriver tightens the terminal"); while(e.MoveNext()) yield return null;
+            e=Until(()=>Circle(screw,40,ScrewCircle,ScrewSteps,"10g-m2-screwdriver-turn"),()=>station.State.Board.Tight(BoardPoint.SwIn),"Circling clockwise with the screwdriver tightens the terminal"); while(e.MoveNext()) yield return null;
             Check(station.State.Board.Contact(BoardPoint.SwIn),"The terminal makes contact");
             Check(station.Confirmation.Contains("Tightened"),"The screwdriver confirms it: "+station.Confirmation);
             e=Shot("11-m2-switch-terminal-done"); while(e.MoveNext()) yield return null;

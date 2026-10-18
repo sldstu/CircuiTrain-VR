@@ -67,7 +67,7 @@ namespace CircuiTrain.Training
             switch(BoardBasicsProgress.Tools[demoLesson]) {
                 case BoardTool.Stripper: DemoStrip(end); break;
                 case BoardTool.Pliers: DemoCircle(end,Gesture.Hook,HookDegrees,2.2f); break;
-                case BoardTool.Screwdriver: DemoCircle(end,Gesture.Turn,TurnDegrees,2.5f); break;
+                case BoardTool.Screwdriver: DemoCircle(end,Gesture.Turn,TurnDegrees,4.5f); break;
                 default: DemoMeter(); break;
             }
             if(demoLesson>=0 && SelectedTool>=0 && SelectedTool!=(int)BoardTool.Meter) ShowHover();

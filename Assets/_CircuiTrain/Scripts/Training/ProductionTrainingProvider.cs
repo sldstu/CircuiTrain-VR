@@ -185,6 +185,10 @@ namespace CircuiTrain.Training
                         var lesson=training.LightLesson;
                         complete=new[]{lesson.ClampShown,lesson.Build.EverIsolated && lesson.Build.EverLocked,
                             lesson.Build.Analysis.DarkLights.Count==0 && lesson.Build.Board.Fitted('A'),lesson.Complete};
+                    } else if(training.IsPowerIntro) {
+                        var lesson=training.PanelLesson;
+                        complete=new[]{lesson.ClampShown,lesson.Build.EverIsolated && lesson.Build.EverLocked,
+                            lesson.Build.Board.SlotRating('A')==WiringBoard.ScheduleAmps && lesson.Build.Analysis.DarkLoads.Count==0 && lesson.Build.Board.DeadFrontOn,lesson.Complete};
                     } else {
                         var state=training.BoardState; var milestones=state.Milestones;
                         complete=new[]{state.EverIsolated,milestones.Length>1 && milestones[milestones.Length-2],state.Complete};

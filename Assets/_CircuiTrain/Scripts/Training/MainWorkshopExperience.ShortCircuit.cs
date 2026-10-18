@@ -104,6 +104,7 @@ namespace CircuiTrain.Training
             if(IsRevvy) { ReactRevvy(reaction); return; }
             if(IsFloater) { ReactFloater(reaction); return; }
             if(IsOverload) { ReactOverload(reaction); return; }
+            if(IsArchibald) { ReactArchibald(reaction); return; }
             bossPerformance?.SetPresentation(reaction,true); portraitPerformance?.SetPresentation(reaction,true);
             // Her electricity answers: a laugh crackles, a hit throws sparks.
             if(reaction==BossReaction.Laugh) { bossEffects?.Crackle(1.5f); portraitEffects?.Crackle(1.5f); }

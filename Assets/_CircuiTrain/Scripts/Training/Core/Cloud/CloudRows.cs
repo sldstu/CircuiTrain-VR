@@ -121,6 +121,7 @@ namespace CircuiTrain.Training
             (BoardAssessment.ConnectMissionId,"board-lesson-started","board-lesson-completed"),
             (BoardAssessment.ResIntroMissionId,"res-lesson-started","res-lesson-completed"),
             (BoardAssessment.SchIntroMissionId,"sch-lesson-started","sch-lesson-completed"),
-            (BoardAssessment.FacIntroMissionId,"fac-lesson-started","fac-lesson-completed") };
+            (BoardAssessment.FacIntroMissionId,"fac-lesson-started","fac-lesson-completed"),
+            (BoardAssessment.PwrIntroMissionId,"pwr-lesson-started","pwr-lesson-completed") };
     }
 }

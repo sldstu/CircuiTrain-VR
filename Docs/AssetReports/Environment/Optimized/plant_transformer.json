@@ -1,0 +1,15 @@
+{
+  "source": "Assets/_CircuiTrain/Art/Environment/PowerPlant/Background transformer prop.glb",
+  "output": "plant_transformer.glb",
+  "triangles_before": 1639904,
+  "triangles_after": 40000,
+  "texture_size": 1024,
+  "height_m": 2.6,
+  "dimensions_m": [
+    3.4569,
+    2.694,
+    2.5983
+  ],
+  "method": "Voxel surface rebuild, edge-collapse reduction, smart UV unwrap, selected-to-active base colour, roughness/metal and normal bake",
+  "seconds": 67.9
+}

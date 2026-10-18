@@ -121,7 +121,9 @@ namespace CircuiTrain.Training
             if(toolRail==null) return;
             LayoutToolRail();
             // A boss's portrait hangs under the bars at top right, so the rail sits lower.
-            bool boss=session.IsShortCircuitMission || session.IsBoardBoss || session.MissionId==BoardAssessment.RevvyMissionId;
+            string mission=session.MissionId;
+            bool boss=session.IsShortCircuitMission || session.IsBoardBoss || mission==BoardAssessment.RevvyMissionId
+                || mission==BoardAssessment.FloaterMissionId || mission==BoardAssessment.OverloadMissionId || mission==BoardAssessment.ArchibaldMissionId;
             toolRail.anchorMin=toolRail.anchorMax=new Vector2(1,boss ? .46f:.64f);
             bool visible=!CinematicInputBlocked && (ShortControlsActive || LampActive || BridgeVisible || ToolLesson || BoardRailVisible);
             visible&=!session.Paused && !session.SavePending;

@@ -33,12 +33,17 @@ namespace CircuiTrain.Training
         public const string FacIntroMissionId="FAC-INTRO-01", FacSoloMissionId="FAC-SOLO-01", OverloadMissionId="FAC-BOSS-01";
         public const string FacIntroVersion="fac-lighting-intro-1", FacSoloVersion="fac-lighting-solo-1", OverloadVersion="fac-overload-1";
         public const string FacRubricVersion="gdd-0.13-fac-hp-1", FacFixtureVersion="bay-led-lighting-230v-1", FacFeedbackVersion="fac-coaching-1";
+        // Location 5, the power plant: Engr. Volt's introduction, the solo panel job, Archibald the Arc.
+        public const string PwrIntroMissionId="PWR-INTRO-01", PwrSoloMissionId="PWR-SOLO-01", ArchibaldMissionId="PWR-BOSS-01";
+        public const string PwrIntroVersion="pwr-panel-intro-1", PwrSoloVersion="pwr-panel-solo-1", ArchibaldVersion="pwr-archibald-1";
+        public const string PwrRubricVersion="gdd-0.14-pwr-hp-1", PwrFixtureVersion="plant-dp1-230v-1", PwrFeedbackVersion="pwr-coaching-1";
         public const int PassHP=60;
         public static readonly string[] SymbolIds={"supply","switch","lamp","wire"};
         static readonly string[] InspectTargets={"switch","lamp","supply","panel"};
         static readonly string[] OutletInspectTargets={"panel","outlet-A","outlet-B"};
         static readonly string[] SchoolInspectTargets={"panel","outlet-A","conduit"};
         static readonly string[] FactoryInspectTargets={"panel","outlet-A","outlet-B","machines"};
+        static readonly string[] PanelInspectTargets={"panel","breaker-A","breaker-B","outlet-C","fan","schedule"};
 
         public static bool IsBoss(string missionId) => missionId==MadameMissionId || missionId==RevengeMissionId;
         /// <summary>Boss fights show no pop-up for a mistake (no notice, no red flash, no bubble) until the fight
@@ -53,27 +58,31 @@ namespace CircuiTrain.Training
         public static bool IsSchoolScored(string missionId) => missionId==SchSoloMissionId || missionId==FloaterMissionId;
         public static bool IsFactory(string missionId) => missionId==FacIntroMissionId || missionId==FacSoloMissionId || missionId==OverloadMissionId;
         public static bool IsFactoryScored(string missionId) => missionId==FacSoloMissionId || missionId==OverloadMissionId;
+        public static bool IsPower(string missionId) => missionId==PwrIntroMissionId || missionId==PwrSoloMissionId || missionId==ArchibaldMissionId;
+        public static bool IsPowerScored(string missionId) => missionId==PwrSoloMissionId || missionId==ArchibaldMissionId;
         /// <summary>A scored wiring-board mission: HP is the score and an attempt is saved.</summary>
-        public static bool IsScored(string missionId) => IsBoss(missionId) || IsResidentialScored(missionId) || IsSchoolScored(missionId) || IsFactoryScored(missionId);
-        /// <summary>Any mission played on a wiring board, Location 1 to 4.</summary>
-        public static bool IsBoardCampaign(string missionId) => IsLocationOne(missionId) || IsResidential(missionId) || IsSchool(missionId) || IsFactory(missionId);
+        public static bool IsScored(string missionId) => IsBoss(missionId) || IsResidentialScored(missionId) || IsSchoolScored(missionId) || IsFactoryScored(missionId) || IsPowerScored(missionId);
+        /// <summary>Any mission played on a wiring board, Location 1 to 5.</summary>
+        public static bool IsBoardCampaign(string missionId) => IsLocationOne(missionId) || IsResidential(missionId) || IsSchool(missionId) || IsFactory(missionId) || IsPower(missionId);
         public static BoardScenario Scenario(string missionId) => missionId switch {
             RevengeMissionId => BoardScenario.MadameRevenge, ResSoloMissionId => BoardScenario.ResidentialSolo,
             RevvyMissionId => BoardScenario.Revvy, ResIntroMissionId => BoardScenario.ResidentialIntro,
             SchIntroMissionId => BoardScenario.SchoolIntro, SchSoloMissionId => BoardScenario.SchoolSolo, FloaterMissionId => BoardScenario.Floater,
             FacIntroMissionId => BoardScenario.FactoryIntro, FacSoloMissionId => BoardScenario.FactorySolo, OverloadMissionId => BoardScenario.LordOverload,
+            PwrIntroMissionId => BoardScenario.PowerIntro, PwrSoloMissionId => BoardScenario.PowerSolo, ArchibaldMissionId => BoardScenario.Archibald,
             _ => BoardScenario.MadameShort };
         public static string Version(string missionId) => missionId switch {
             MadameMissionId => MadameVersion, RevengeMissionId => RevengeVersion, ConnectMissionId => ConnectVersion, BasicsMissionId => BasicsVersion,
             ResIntroMissionId => ResIntroVersion, ResSoloMissionId => ResSoloVersion, RevvyMissionId => RevvyVersion,
             SchIntroMissionId => SchIntroVersion, SchSoloMissionId => SchSoloVersion, FloaterMissionId => FloaterVersion,
-            FacIntroMissionId => FacIntroVersion, FacSoloMissionId => FacSoloVersion, OverloadMissionId => OverloadVersion, _ => null };
-        public static string RubricOf(string missionId) => IsFactory(missionId) ? FacRubricVersion:IsSchool(missionId) ? SchRubricVersion:IsResidential(missionId) ? ResRubricVersion:RubricVersion;
-        public static string FixtureOf(string missionId) => IsFactory(missionId) ? FacFixtureVersion:IsSchool(missionId) ? SchFixtureVersion:IsResidential(missionId) ? ResFixtureVersion:FixtureVersion;
-        public static string FeedbackOf(string missionId) => IsFactory(missionId) ? FacFeedbackVersion:IsSchool(missionId) ? SchFeedbackVersion:IsResidential(missionId) ? ResFeedbackVersion:FeedbackVersion;
+            FacIntroMissionId => FacIntroVersion, FacSoloMissionId => FacSoloVersion, OverloadMissionId => OverloadVersion,
+            PwrIntroMissionId => PwrIntroVersion, PwrSoloMissionId => PwrSoloVersion, ArchibaldMissionId => ArchibaldVersion, _ => null };
+        public static string RubricOf(string missionId) => IsPower(missionId) ? PwrRubricVersion:IsFactory(missionId) ? FacRubricVersion:IsSchool(missionId) ? SchRubricVersion:IsResidential(missionId) ? ResRubricVersion:RubricVersion;
+        public static string FixtureOf(string missionId) => IsPower(missionId) ? PwrFixtureVersion:IsFactory(missionId) ? FacFixtureVersion:IsSchool(missionId) ? SchFixtureVersion:IsResidential(missionId) ? ResFixtureVersion:FixtureVersion;
+        public static string FeedbackOf(string missionId) => IsPower(missionId) ? PwrFeedbackVersion:IsFactory(missionId) ? FacFeedbackVersion:IsSchool(missionId) ? SchFeedbackVersion:IsResidential(missionId) ? ResFeedbackVersion:FeedbackVersion;
         /// <summary>Who wins when HP falls below 60, if anyone does.</summary>
         public static string BossName(string missionId) => IsBoss(missionId) ? "Madame Short":missionId==RevvyMissionId ? "Revvy":missionId==FloaterMissionId ? "The Floater"
-            : missionId==OverloadMissionId ? "Lord Overload":null;
+            : missionId==OverloadMissionId ? "Lord Overload":missionId==ArchibaldMissionId ? "Archibald the Arc":null;
 
         // ---------------------------------------------------------------- evidence vocabulary
         /// <summary>Location 1's vocabulary, exactly as recorded before Location 2 existed.</summary>
@@ -82,7 +91,7 @@ namespace CircuiTrain.Training
         public static bool Valid(TrainingAction action,string target,string value,BoardLayout layout)
         {
             target??=""; value??="";
-            bool lamp=layout==BoardLayout.LampTrainer, factory=layout==BoardLayout.FactoryLighting;
+            bool lamp=layout==BoardLayout.LampTrainer, factory=layout==BoardLayout.FactoryLighting, panel=layout==BoardLayout.PowerPanel;
             bool Point(string text,out BoardPoint point) => WiringBoard.TryParsePoint(text,out point) && On(point,layout);
             bool End(string text) => Point(text,out var p) && WiringBoard.EndsOf(layout).Contains(p);
             bool Screw(string text) => Point(text,out var p) && WiringBoard.ScrewsOf(layout).Contains(p);
@@ -97,20 +106,22 @@ namespace CircuiTrain.Training
                     return End(target) && TrySeat(value,out var onto,out _) && onto!=null && Screw(onto.Value.ToString());
                 case TrainingAction.BoardTurn: return Screw(target) && (value=="tighten" || value=="loosen");
                 case TrainingAction.BoardRemove: return End(target) && value=="";
-                case TrainingAction.BoardBreaker: return (target=="breaker" || factory && target=="breaker-m") && (value=="on" || value=="off");
-                case TrainingAction.BoardLock: return factory && target=="breaker" && (value=="lock" || value=="unlock");
+                case TrainingAction.BoardBreaker: return (target=="breaker" || factory && target=="breaker-m" || panel && (target=="breaker-A" || target=="breaker-B")) && (value=="on" || value=="off");
+                case TrainingAction.BoardLock: return (factory || panel) && target=="breaker" && (value=="lock" || value=="unlock");
+                case TrainingAction.BoardSlot:
+                    return panel && (target=="A" || target=="B") && (value=="remove" || WiringBoard.BreakerSizes.Any(r=>r.ToString(CultureInfo.InvariantCulture)==value));
                 case TrainingAction.BoardSwitch: return (lamp || factory) && target=="switch" && (value=="on" || value=="off");
                 case TrainingAction.BoardMount:
                     return !lamp && WiringBoard.TryParseOutlet(target,out char outlet) && WiringBoard.OutletsOf(layout).Contains(outlet) && (value=="fit" || value=="remove");
                 case TrainingAction.BoardMeasure: {
                     if(!TryPair(target,out var black,out var red) || !Enum.TryParse(value,out MeterMode mode) || value!=mode.ToString() || mode==MeterMode.Off) return false;
                     // The clamp goes round one conductor: recorded as that conductor twice.
-                    if(mode==MeterMode.Amps) return factory && black==red && WiringBoard.ClampTargetsOf(layout).Contains(black);
+                    if(mode==MeterMode.Amps) return (factory || panel) && black==red && WiringBoard.ClampTargetsOf(layout).Contains(black);
                     return Probe(black) && Probe(red);
                 }
                 case TrainingAction.BoardInspect:
                     return (Point(target,out _) || WiringBoard.TryParsePoint(target,out var metal) && WiringBoard.MetalOf(layout).Contains(metal)
-                        || (lamp ? InspectTargets:layout==BoardLayout.SchoolBond ? SchoolInspectTargets:factory ? FactoryInspectTargets:OutletInspectTargets).Contains(target)) && value=="";
+                        || (lamp ? InspectTargets:layout==BoardLayout.SchoolBond ? SchoolInspectTargets:factory ? FactoryInspectTargets:panel ? PanelInspectTargets:OutletInspectTargets).Contains(target)) && value=="";
                 case TrainingAction.BoardDemonstration: return target=="" && value=="";
                 case TrainingAction.BoardSymbolShow: return lamp && SymbolIds.Contains(target) && value=="";
                 case TrainingAction.BoardSymbolMatch: return lamp && SymbolIds.Contains(target) && SymbolIds.Contains(value);
@@ -212,6 +223,12 @@ namespace CircuiTrain.Training
             new[]{"Strip the right length","Hook clockwise under the screw","Tighten every terminal","Use the right meter setting","Leave no bare copper"},
             new[]{"Never work on a live circuit","Never power a live metal body","Keep the machines on their own circuit","Power only a tested circuit","Leave the circuit under its breaker's rating"}};
         static readonly string[] FactoryTags={"LIGHT.BRANCH","SAFE.LOCKOUT","TOOL.USE","LOAD.PROTECT"};
+        static readonly string[][] PanelItemNames={
+            new[]{"Land every wire on its own screw","Give each circuit its own breaker","Bond the panel's enclosure","Put the dead-front back","Leave every circuit working"},
+            new[]{"Switch the main OFF before work","Lock and tag the main","Prove the panel dead with the meter","Test before switching on","Measure each circuit at its breaker"},
+            new[]{"Strip the right length","Hook clockwise under the screw","Tighten every terminal","Use the right meter setting","Leave no bare copper"},
+            new[]{"Never work inside a live panel","Size each breaker to its wire","Keep every circuit under its wire's rating","Power only a tested circuit","Finish with no hazard"}};
+        static readonly string[] PanelTags={"PROTECT.INSTALL","SAFE.LOCKOUT","TOOL.USE","LOAD.PROTECT"};
 
         public static AttemptRecord Evaluate(ActiveRun source,EndReason reason)
         {
@@ -219,10 +236,10 @@ namespace CircuiTrain.Training
             var run=TrainingJson.Copy(source);
             var state=State(run.missionId,run.events);
             var categories=Ledger(state);
-            bool complete=state.Complete, outlets=state.IsOutletJob, school=state.IsBondJob, factory=state.IsLightingJob;
-            var names=factory ? FactoryItemNames:school ? SchoolItemNames:outlets ? OutletItemNames:ItemNames;
-            var tags=factory ? FactoryTags:school ? SchoolTags:outlets ? OutletTags:Tags;
-            string prefix=factory ? "FB-FAC-":school ? "FB-SCH-":outlets ? "FB-RES-":"FB-BOARD-";
+            bool complete=state.Complete, outlets=state.IsOutletJob, school=state.IsBondJob, factory=state.IsLightingJob, panel=state.IsPanelJob;
+            var names=panel ? PanelItemNames:factory ? FactoryItemNames:school ? SchoolItemNames:outlets ? OutletItemNames:ItemNames;
+            var tags=panel ? PanelTags:factory ? FactoryTags:school ? SchoolTags:outlets ? OutletTags:Tags;
+            string prefix=panel ? "FB-PWR-":factory ? "FB-FAC-":school ? "FB-SCH-":outlets ? "FB-RES-":"FB-BOARD-";
             if(!complete && !state.GameOver && reason!=EndReason.Interrupted) {
                 // An unfinished job keeps only the share of the task it actually achieved.
                 float share=state.Milestones.Length==0 ? 0:state.MilestonesReached/(float)state.Milestones.Length;
@@ -238,14 +255,16 @@ namespace CircuiTrain.Training
                         knowledgeTag=tags[c],feedbackId=prefix+"TPAS"[c]+(n+1),evidenceIds=evidence});
                 }
             }
-            string rule=factory ? "Internal Location 4 game rule":school ? "Internal Location 3 game rule":outlets ? "Internal Location 2 game rule":"Internal Location 1 game rule";
+            string rule=panel ? "Internal Location 5 game rule":factory ? "Internal Location 4 game rule":school ? "Internal Location 3 game rule":outlets ? "Internal Location 2 game rule":"Internal Location 1 game rule";
             string boss=BossName(run.missionId);
             var gates=new List<GateEvidence>();
             if(state.GameOver) gates.Add(new GateEvidence {id="BOARD-HP",sourceStatus=rule,
                 eventId=run.events.Count==0 ? "":run.events[run.events.Count-1].id,
-                reason="Your HP dropped below "+PassHP+"."+(boss!=null ? " "+boss+" won this round.":" Try the job again.")});
+                reason=state.ArcFlashed ? "You worked inside the live panel. That is how the accident happened. "+boss+" won this round."
+                    : "Your HP dropped below "+PassHP+"."+(boss!=null ? " "+boss+" won this round.":" Try the job again.")});
             else if(!complete && reason!=EndReason.Interrupted) gates.Add(new GateEvidence {id="BOARD-INCOMPLETE",sourceStatus=rule,
-                reason=factory ? "The lighting circuit was not left wired, under its rating, measured and powered."
+                reason=panel ? "The panel was not left with the right breakers, wired, bonded, measured and powered."
+                    : factory ? "The lighting circuit was not left wired, under its rating, measured and powered."
                     : school ? "The lab was not left bonded, tested and powered."
                     : outlets ? "The outlets were not left wired right, fitted and checked live.":"The lamp was not restored with clean, tested wiring."});
             var result=HubToolsAssessment.Finalize(run,items.ToArray(),gates.ToArray(),reason);
@@ -286,6 +305,10 @@ namespace CircuiTrain.Training
             BoardMistakeKind.NoLockout => "Breaker OFF, then your own lock and tag on it, so nobody can switch it on while you work.",
             BoardMistakeKind.EnergizedLiveLuminaire => "Green wire on the green terminal. Line on the ground makes the light's metal body live.",
             BoardMistakeKind.EnergizedLightMiswired => "Line to L, neutral to N, ground to the green screw: each light sits across line and neutral.",
+            BoardMistakeKind.EnergizedOversizedBreaker => "A breaker protects its wire: 3.5 mm² gets 20 A. A bigger one never trips before the wire cooks.",
+            BoardMistakeKind.EnergizedWrongBreaker => "Read the panel schedule: it gives each circuit its breaker. Fit that one.",
+            BoardMistakeKind.EnergizedDoubleTap => "One wire under each breaker screw and each bar screw. Give a second circuit its own breaker.",
+            BoardMistakeKind.ArcFlash => "Main OFF, lock and tag it, prove it dead. Nothing goes inside a panel before that, ever.",
             _ => "Hook the copper clockwise, the same way the screw tightens." };
     }
 }

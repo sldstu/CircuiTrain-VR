@@ -121,20 +121,24 @@ namespace CircuiTrain.Training
             bool passed = result.IsValid && result.outcome == AttemptOutcome.Passed;
             bool gameOver = result.failedGates.Any(g => g.id == "BOARD-HP");
             bool revenge = session.MissionId == BoardAssessment.RevengeMissionId;
-            bool houseJob = BoardAssessment.IsResidential(session.MissionId) || BoardAssessment.IsSchool(session.MissionId) || BoardAssessment.IsFactory(session.MissionId);
+            bool houseJob = BoardAssessment.IsResidential(session.MissionId) || BoardAssessment.IsSchool(session.MissionId) || BoardAssessment.IsFactory(session.MissionId) || BoardAssessment.IsPower(session.MissionId);
+            bool powerJob = BoardAssessment.IsPower(session.MissionId);
+            bool campaignDone = passed && session.MissionId == BoardAssessment.ArchibaldMissionId;
             bool labJob = BoardAssessment.IsSchool(session.MissionId);
             bool bayJob = BoardAssessment.IsFactory(session.MissionId);
             string boss = BoardAssessment.BossName(session.MissionId);
             // The last mission of a location: its result points back to the map, where the next location opens.
-            bool lastOfLocation = revenge || session.MissionId == BoardAssessment.RevvyMissionId || session.MissionId == BoardAssessment.FloaterMissionId || session.MissionId == BoardAssessment.OverloadMissionId;
+            bool lastOfLocation = revenge || session.MissionId == BoardAssessment.RevvyMissionId || session.MissionId == BoardAssessment.FloaterMissionId || session.MissionId == BoardAssessment.OverloadMissionId
+                || session.MissionId == BoardAssessment.ArchibaldMissionId;
             string nextMission = session.MissionId == BoardAssessment.MadameMissionId ? BoardAssessment.RevengeMissionId
                 : session.MissionId == BoardAssessment.ResSoloMissionId ? BoardAssessment.RevvyMissionId
                 : session.MissionId == BoardAssessment.SchSoloMissionId ? BoardAssessment.FloaterMissionId
-                : session.MissionId == BoardAssessment.FacSoloMissionId ? BoardAssessment.OverloadMissionId : null;
+                : session.MissionId == BoardAssessment.FacSoloMissionId ? BoardAssessment.OverloadMissionId
+                : session.MissionId == BoardAssessment.PwrSoloMissionId ? BoardAssessment.ArchibaldMissionId : null;
             var colour = passed ? GameUi.SuccessBright : gameOver ? GameUi.Danger : GameUi.Accent;
             var state = BoardAssessment.State(result.missionId, result.events);
             bool evidence = resultDisclosure == "evidence";
-            var rows = ResultRows(state, evidence, passed, labJob, houseJob, bayJob);
+            var rows = ResultRows(state, evidence, passed, labJob, houseJob, bayJob, powerJob);
             float rowHeight = evidence ? 78 : 62, rowsTop = 434;
             float nextY = rowsTop + rows.Count * (rowHeight + 8) + 6;
             NewCard(1200, Mathf.Max(660, nextY + 30 + 120), colour);
@@ -175,7 +179,9 @@ namespace CircuiTrain.Training
             ResultsRows = rows.Select(r => r.Tag + " | " + r.Title + (string.IsNullOrEmpty(r.Sub) ? "" : " | " + r.Sub) + " | " + r.Cost).ToArray();
 
             string next = passed && revenge ? "Location 1 complete. Location 2 is now open on the map."
-                : passed && lastOfLocation ? (bayJob ? "Location 4 complete. Location 5 is coming soon." : labJob ? "Location 3 complete. Location 4 opens on the map." : "Location 2 complete. Location 3 opens on the map.")
+                : campaignDone ? "Location 5 complete. Every location is done: the campaign is complete."
+                : passed && lastOfLocation ? (bayJob ? "Location 4 complete. Location 5 opens on the map." : labJob ? "Location 3 complete. Location 4 opens on the map." : "Location 2 complete. Location 3 opens on the map.")
+                : passed && nextMission == BoardAssessment.ArchibaldMissionId ? "Archibald the Arc is now open."
                 : passed && nextMission == BoardAssessment.OverloadMissionId ? "Lord Overload is now open."
                 : passed && nextMission == BoardAssessment.RevvyMissionId ? "Revvy is now open."
                 : passed && nextMission == BoardAssessment.FloaterMissionId ? "The Floater is now open."
@@ -186,6 +192,7 @@ namespace CircuiTrain.Training
             var card = result.feedback.FirstOrDefault();
             PrimaryName = "";
             if (passed && nextMission != null) { CardButton("Next mission", () => session.SelectMission(nextMission), GameButtonKind.Primary); PrimaryName = "Next mission"; }
+            if (campaignDone) CardButton("Watch the ending", PlayEnding);
             CardButton(passed ? "Replay" : "Retry", houseJob ? StartHouseJob : StartBoardBoss, passed ? GameButtonKind.Secondary : GameButtonKind.Primary);
             if (!passed) PrimaryName = "Retry";
             CardButton("Back to missions", () => MissionsRequested?.Invoke(), passed && lastOfLocation ? GameButtonKind.Primary : GameButtonKind.Secondary);
@@ -211,13 +218,13 @@ namespace CircuiTrain.Training
         /// The end card's list: each kind of mistake once, the most serious first, with how often, where
         /// and the HP it cost in all (with Details, how to do it right instead of where). A clean run is one line.
         /// </summary>
-        static List<ResultRow> ResultRows(BoardMissionState state, bool evidence, bool passed, bool labJob, bool houseJob, bool bayJob = false)
+        static List<ResultRow> ResultRows(BoardMissionState state, bool evidence, bool passed, bool labJob, bool houseJob, bool bayJob = false, bool powerJob = false)
         {
             var rows = new List<ResultRow>();
             if (state.Mistakes.Count == 0)
             {
                 rows.Add(new ResultRow { Tag = passed ? "CLEAN RUN" : "NO MISTAKES", Colour = GameUi.SuccessBright, Cost = passed ? "100 HP" : "",
-                    Title = passed ? "Every step safe and right first time." : bayJob ? "But the lights are not wired, tested and proved yet." : labJob ? "But the lab is not bonded, tested and powered yet."
+                    Title = passed ? "Every step safe and right first time." : powerJob ? "But the panel is not fixed, tested and proved yet." : bayJob ? "But the lights are not wired, tested and proved yet." : labJob ? "But the lab is not bonded, tested and powered yet."
                         : houseJob ? "But the outlets are not finished and checked yet." : "But the lamp is not safely lit yet." });
                 return rows;
             }

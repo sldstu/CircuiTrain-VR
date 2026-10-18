@@ -1,4 +1,4 @@
-Started 2026-10-14T20:22:56.0736326Z
+Started 2026-10-18T14:06:58.0753907Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Main runs the wiring-board campaign
@@ -53,7 +53,7 @@ PASS Play again replays Tool basics
 PASS On a replay, Ohmar's explanation shows a hold-to-skip prompt
 PASS Holding A skips the explanation and the demonstration on a replay
 PASS Esc opens the pause menu and stops the world
-PASS The pause menu offers Resume, Restart, Controls, Settings, Mission select and Main menu
+PASS The pause menu offers Resume, Retry, Controls, Settings, Mission select and Main menu
 PASS Controls lists the controller and the mouse controls
 PASS B steps back to the pause menu
 LOG Volume setting before the test: stored=False value=10
@@ -89,7 +89,10 @@ PASS Ohmar's first advice is to switch the breaker off
 PASS Clicking the breaker switches it OFF
 PASS Clicking the rack picks up the meter
 PASS Clicking the meter turns its dial to V~
+LOG Click repeated: Clicking N places the black probe
 PASS Clicking N places the black probe
+LOG Click repeated: Clicking L places the red probe
+LOG Click repeated: Clicking L places the red probe
 PASS Clicking L places the red probe
 PASS The meter reads 0.0 V and the board is proven dead
 PASS Right click puts the meter down
@@ -127,7 +130,7 @@ LOG 12-m2-short-demo shot 3 at 11.7s: ...and the extra bare copper now touches t
 LOG 12-m2-short-demo shot 4 at 14.0s: SHORT CIRCUIT! The current skips the lamp and rushes through the bare copper. |  | current: short
 LOG 12-m2-short-demo shot 5 at 16.9s: The breaker trips and the current stops. That's its job: it saves the wire from overheating. |  | current: none
 LOG 12-m2-short-demo shot 6 at 20.1s: Look again, slowly. The lamp is skipped, so nothing holds the current back: it rushes, heats the wire and sparks. |  | current: short
-LOG 12-m2-short-demo shot 7 at 23.2s: The right way, through the lamp: the lamp holds the current to a small, safe flow. |  | current: flow
+LOG 12-m2-short-demo shot 7 at 23.1s: The right way, through the lamp: the lamp holds the current to a small, safe flow. |  | current: flow
 LOG 12-m2-short-demo shot 8 at 25.6s: Never switch on before you test. Your turn: make it safe and fix it. |  | current: none
 PASS The short demonstration shows the current: the right path, the shortcut through bare copper, stopped by the trip, again slowly, then the right path (flow,none,none,short,none,short,flow,none)
 PASS After the short-circuit cinematic the learner fixes it
@@ -231,5 +234,5 @@ PASS Location 1 shows as cleared and Location 2 as open
 PASS Four scored attempts saved: 60, 100, game over, 100
 LOG Scores: HUB-MADAME-01=60 Passed, HUB-MADAME-01=100 Passed, HUB-MADAME-02=20 Failed, HUB-MADAME-02=100 Passed
 PASS Instructor import replays and accepts every board attempt and lesson
-LOG Retained internal learner: BOARD-SMOKE-20261014-202308
-PASSED 2026-10-14T20:26:56.6271854Z
+LOG Retained internal learner: BOARD-SMOKE-20261018-140708
+PASSED 2026-10-18T14:10:58.8437904Z

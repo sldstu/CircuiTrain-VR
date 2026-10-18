@@ -41,6 +41,17 @@ namespace CircuiTrain.Training
             db.RunInTransaction(()=>AppendLearning(p,"basics-lesson-demonstrated",missionId:BoardAssessment.BasicsMissionId,contentVersion:BoardAssessment.BasicsBoardVersion));
             basicsBoards[learnerId]=state; return true;
         }
+        /// <summary>
+        /// Starts the unfinished Tool basics lesson again from its beginning. The steps already done stay in the
+        /// record, followed by the restart, so a teacher still sees them.
+        /// </summary>
+        public bool RestartBasicsBoard(string learnerId)
+        {
+            var p=RequiredProfile(learnerId); var state=BasicsBoard(learnerId);
+            if(Active(learnerId)!=null || !state.Started || state.Complete) return false;
+            db.RunInTransaction(()=>AppendLearning(p,"basics-lesson-restarted",missionId:BoardAssessment.BasicsMissionId,contentVersion:BoardAssessment.BasicsBoardVersion));
+            basicsBoards[learnerId]=BoardBasicsProgress.Practice(); return true;
+        }
         public bool PracticeBasicsBoard(string learnerId,TrainingAction action,string target,string value)
         {
             var p=RequiredProfile(learnerId); var state=BasicsBoard(learnerId);
@@ -61,7 +72,7 @@ namespace CircuiTrain.Training
             if(r.kind=="basics-lesson-action") {
                 if(!BoardAssessment.Valid(r.action,r.actionTarget,r.actionValue) || r.outcome!="correct" && r.outcome!="retry")
                     throw new InvalidDataException("Invalid Tool basics observation.");
-            } else if((r.kind!="basics-lesson-started" && r.kind!="basics-lesson-demonstrated" && r.kind!="basics-lesson-completed") || r.action!=default
+            } else if((r.kind!="basics-lesson-started" && r.kind!="basics-lesson-demonstrated" && r.kind!="basics-lesson-completed" && r.kind!="basics-lesson-restarted") || r.action!=default
                 || !string.IsNullOrEmpty(r.outcome) || !string.IsNullOrEmpty(r.actionTarget) || !string.IsNullOrEmpty(r.actionValue))
                 throw new InvalidDataException("Invalid Tool basics milestone.");
         }
@@ -71,6 +82,7 @@ namespace CircuiTrain.Training
             foreach(var r in records.Where(r=>r.missionId==BoardAssessment.BasicsMissionId && BasicsBoardRecord(r)).OrderBy(r=>r.sequence)) {
                 ValidateBasicsBoardLearning(r);
                 if(r.kind=="basics-lesson-started") { if(state.Started) throw new InvalidDataException("Tool basics lesson was replaced."); state.Started=true; }
+                else if(r.kind=="basics-lesson-restarted") { if(!state.Started || state.Complete) throw new InvalidDataException("Tool basics lesson was restarted out of order."); state=BoardBasicsProgress.Practice(); }
                 else if(r.kind=="basics-lesson-demonstrated") { if(!state.Demonstrate()) throw new InvalidDataException("Tool basics demonstration is out of order."); }
                 else if(r.kind=="basics-lesson-action") {
                     if(!state.Started || state.Complete || r.outcome!=(state.Apply(r.action,r.actionTarget,r.actionValue) ? "correct":"retry"))
@@ -120,6 +132,17 @@ namespace CircuiTrain.Training
             db.RunInTransaction(()=>AppendLearning(p,"board-lesson-started",missionId:BoardAssessment.ConnectMissionId,contentVersion:BoardAssessment.ConnectVersion));
             state.Started=true; boardLessons[learnerId]=state;
         }
+        /// <summary>
+        /// Starts the unfinished first connection lesson again from its beginning. The steps already done stay in the
+        /// record, followed by the restart, so a teacher still sees them.
+        /// </summary>
+        public bool RestartBoardLesson(string learnerId)
+        {
+            var p=RequiredProfile(learnerId); var state=BoardLesson(learnerId);
+            if(Active(learnerId)!=null || !state.Started || state.Complete) return false;
+            db.RunInTransaction(()=>AppendLearning(p,"board-lesson-restarted",missionId:BoardAssessment.ConnectMissionId,contentVersion:BoardAssessment.ConnectVersion));
+            boardLessons[learnerId]=new BoardGuidedProgress {Started=true}; return true;
+        }
         public bool PracticeBoardLesson(string learnerId,TrainingAction action,string target,string value)
         {
             var p=RequiredProfile(learnerId); var state=BoardLesson(learnerId);
@@ -139,6 +162,7 @@ namespace CircuiTrain.Training
             : BoardAssessment.IsResidential(missionId) ? ResidentialCleared(learnerId,missionId)
             : BoardAssessment.IsSchool(missionId) ? SchoolCleared(learnerId,missionId)
             : BoardAssessment.IsFactory(missionId) ? FactoryCleared(learnerId,missionId)
+            : BoardAssessment.IsPower(missionId) ? PowerCleared(learnerId,missionId)
             : HasPassed(learnerId,missionId);
 
         static void ValidateBoardLearning(LearningRecord r)
@@ -148,7 +172,7 @@ namespace CircuiTrain.Training
             if(r.kind=="board-lesson-action") {
                 if(!BoardAssessment.Valid(r.action,r.actionTarget,r.actionValue) || r.outcome!="correct" && r.outcome!="retry")
                     throw new InvalidDataException("Invalid first-connection observation.");
-            } else if((r.kind!="board-lesson-started" && r.kind!="board-lesson-completed") || r.action!=default || !string.IsNullOrEmpty(r.outcome)
+            } else if((r.kind!="board-lesson-started" && r.kind!="board-lesson-completed" && r.kind!="board-lesson-restarted") || r.action!=default || !string.IsNullOrEmpty(r.outcome)
                 || !string.IsNullOrEmpty(r.actionTarget) || !string.IsNullOrEmpty(r.actionValue))
                 throw new InvalidDataException("Invalid first-connection milestone.");
         }
@@ -158,6 +182,7 @@ namespace CircuiTrain.Training
             foreach(var r in records.Where(r=>r.missionId==BoardAssessment.ConnectMissionId).OrderBy(r=>r.sequence)) {
                 ValidateBoardLearning(r);
                 if(r.kind=="board-lesson-started") { if(state.Started) throw new InvalidDataException("First connection lesson was replaced."); state.Started=true; }
+                else if(r.kind=="board-lesson-restarted") { if(!state.Started || state.Complete) throw new InvalidDataException("First connection lesson was restarted out of order."); state=new BoardGuidedProgress {Started=true}; }
                 else if(r.kind=="board-lesson-action") {
                     if(!state.Started || state.Complete || r.outcome!=(state.Apply(r.action,r.actionTarget,r.actionValue) ? "correct":"retry"))
                         throw new InvalidDataException("First connection lesson does not match its observations.");

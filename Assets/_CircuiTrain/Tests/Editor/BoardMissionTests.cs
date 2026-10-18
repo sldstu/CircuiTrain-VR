@@ -77,6 +77,10 @@ namespace CircuiTrain.Tests
                 case BoardStepKind.MachineOn: Do(TrainingAction.BoardBreaker,"breaker-m","on"); break;
                 case BoardStepKind.MachineOff: Do(TrainingAction.BoardBreaker,"breaker-m","off"); break;
                 case BoardStepKind.Clamp: Do(TrainingAction.BoardMeasure,BoardAssessment.Pair(step.Point,step.Point),"Amps"); break;
+                case BoardStepKind.MountBreaker: Do(TrainingAction.BoardSlot,step.Slot.ToString(),WiringBoard.ScheduleAmps.ToString()); break;
+                case BoardStepKind.RemoveBreaker: Do(TrainingAction.BoardSlot,step.Slot.ToString(),"remove"); break;
+                case BoardStepKind.BranchOn: Do(TrainingAction.BoardBreaker,"breaker-"+step.Slot,"on"); break;
+                case BoardStepKind.BranchOff: Do(TrainingAction.BoardBreaker,"breaker-"+step.Slot,"off"); break;
             }
             return list;
         }

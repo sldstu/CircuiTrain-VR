@@ -32,6 +32,17 @@ namespace CircuiTrain.Training
             db.RunInTransaction(()=>AppendLearning(p,"res-lesson-started",missionId:BoardAssessment.ResIntroMissionId,contentVersion:BoardAssessment.ResIntroVersion));
             state.Started=true; outletLessons[learnerId]=state;
         }
+        /// <summary>
+        /// Starts the unfinished outlet introduction again from its beginning. The steps already done stay in the
+        /// record, followed by the restart, so a teacher still sees them.
+        /// </summary>
+        public bool RestartOutletLesson(string learnerId)
+        {
+            var p=RequiredProfile(learnerId); var state=OutletLesson(learnerId);
+            if(Active(learnerId)!=null || !state.Started || state.Complete) return false;
+            db.RunInTransaction(()=>AppendLearning(p,"res-lesson-restarted",missionId:BoardAssessment.ResIntroMissionId,contentVersion:BoardAssessment.ResIntroVersion));
+            outletLessons[learnerId]=new OutletLessonProgress {Started=true}; return true;
+        }
         public bool PracticeOutletLesson(string learnerId,TrainingAction action,string target,string value)
         {
             var p=RequiredProfile(learnerId); var state=OutletLesson(learnerId);
@@ -55,7 +66,7 @@ namespace CircuiTrain.Training
             if(r.kind=="res-lesson-action") {
                 if(!BoardAssessment.Valid(r.action,r.actionTarget,r.actionValue,BoardLayout.Outlet) || r.outcome!="correct" && r.outcome!="retry")
                     throw new InvalidDataException("Invalid residential introduction observation.");
-            } else if((r.kind!="res-lesson-started" && r.kind!="res-lesson-completed") || r.action!=default || !string.IsNullOrEmpty(r.outcome)
+            } else if((r.kind!="res-lesson-started" && r.kind!="res-lesson-completed" && r.kind!="res-lesson-restarted") || r.action!=default || !string.IsNullOrEmpty(r.outcome)
                 || !string.IsNullOrEmpty(r.actionTarget) || !string.IsNullOrEmpty(r.actionValue))
                 throw new InvalidDataException("Invalid residential introduction milestone.");
         }
@@ -66,6 +77,7 @@ namespace CircuiTrain.Training
             foreach(var r in records.Where(r=>r.missionId==BoardAssessment.ResIntroMissionId && r.contentVersion==BoardAssessment.ResIntroVersion).OrderBy(r=>r.sequence)) {
                 ValidateOutletLearning(r);
                 if(r.kind=="res-lesson-started") { if(state.Started) throw new InvalidDataException("Residential introduction was replaced."); state.Started=true; }
+                else if(r.kind=="res-lesson-restarted") { if(!state.Started || state.Complete) throw new InvalidDataException("Residential introduction was restarted out of order."); state=new OutletLessonProgress {Started=true}; }
                 else if(r.kind=="res-lesson-action") {
                     if(!state.Started || state.Complete || r.outcome!=(state.Apply(r.action,r.actionTarget,r.actionValue) ? "correct":"retry"))
                         throw new InvalidDataException("Residential introduction does not match its observations.");

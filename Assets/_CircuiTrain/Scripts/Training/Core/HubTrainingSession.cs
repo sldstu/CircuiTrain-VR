@@ -19,6 +19,8 @@ namespace CircuiTrain.Training
         string MissionId { get; } int SafetyLearningIndex { get; } bool SafetyRefresher { get; } ToolSafetyState SafetyState { get; }
         int SelectedTool { get; } int SelectedJob { get; } bool Paused { get; } bool SavePending { get; } string Message { get; }
         AttemptRecord Result { get; } ActiveRun Snapshot { get; } bool NeedsRefresher { get; }
+        /// <summary>The result is this learner's first pass of its mission: whatever it opens is new.</summary>
+        bool ResultFirstPass { get; }
         bool ReviewingTools { get; }
         bool IsLocationOne { get; } bool IntroductionComplete { get; } int LocationSymbolIndex { get; }
         LocationOneState LocationState { get; } ToolUsePractice BridgeState { get; } bool IsBridgePractice { get; }
@@ -40,12 +42,16 @@ namespace CircuiTrain.Training
         /// <summary>Location 4: the factory bay's missions and its lighting introduction.</summary>
         bool IsFactoryMission { get; } bool IsFactoryIntro { get; }
         LightLessonProgress LightLesson { get; } bool ReplayingLight { get; } bool ReplayLight();
+        bool IsPowerMission { get; } bool IsPowerIntro { get; } bool IsArchibald { get; } bool CampaignComplete { get; }
+        PanelLessonProgress PanelLesson { get; } bool ReplayingPanel { get; } bool ReplayPanel();
         bool BasicsComplete { get; } BoardGuidedProgress BoardLesson { get; } BoardMissionState BoardState { get; } int BoardSymbolIndex { get; }
         BoardBasicsProgress BasicsLesson { get; } bool ReplayingBasics { get; }
         void BeginBasicsDemonstration(); void BasicsDemonstrationCompleted(); bool ReplayBasics();
         /// <summary>True while First connection is being played again, unrecorded.</summary>
         bool ReplayingConnect { get; }
         bool ReplayConnect();
+        /// <summary>Retry from the start in a guided introduction: a practice run starts over, an unfinished first run is recorded as restarted.</summary>
+        bool CanRestartLesson { get; } bool RestartLesson();
         bool BoardMissionCleared(string missionId);
         void EnableBoardCampaign(); bool BoardAct(TrainingAction action,string target="",string value="");
         void BoardSymbolDemonstrated(); bool ConfirmBoardSymbol(int part); void BoardDemonstrationCompleted();
@@ -100,6 +106,8 @@ namespace CircuiTrain.Training
         public event Action Changed;
         public event Action<AttemptRecord> Finished;
         public AttemptRecord Result => result == null ? null : TrainingJson.Copy(result);
+        public bool ResultFirstPass => result != null && result.IsValid && result.outcome == AttemptOutcome.Passed && LearnerId != null
+            && !repository.History(LearnerId).TakeWhile(a => a.id != result.id).Any(a => a.missionId == result.missionId && a.IsValid && a.outcome == AttemptOutcome.Passed);
         public ActiveRun Snapshot => run == null ? null : TrainingJson.Copy(run);
         public bool NeedsRefresher => LearnerId != null && repository.RefresherRequired(LearnerId,MissionId);
         public HubTrainingSession(TrainingRepository repository) { this.repository=repository; }
@@ -137,6 +145,7 @@ namespace CircuiTrain.Training
             else if(IsResidentialIntro) StartOutlet();
             else if(IsSchoolIntro) StartBond();
             else if(IsFactoryIntro) StartLight();
+            else if(IsPowerIntro) StartPanel();
             else if(IsLocationOne) ContinueLocationIntroduction();
             Notify();
         }

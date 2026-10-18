@@ -9,7 +9,9 @@ namespace CircuiTrain.Training
         // Location 3: continuity on Ω from the ground bar (Point) to a part that must be bonded (Other).
         TestBond,
         // Location 4: the worker's lock on the breaker, circuit 9's breaker, and the clamp round a conductor (Point).
-        Lock, Unlock, MachineOn, MachineOff, Clamp }
+        Lock, Unlock, MachineOn, MachineOff, Clamp,
+        // Location 5: a breaker into its slot or out of it, and a branch breaker's handle (Point: the slot's screw, AL or BL).
+        MountBreaker, RemoveBreaker, BranchOn, BranchOff }
 
     /// <summary>
     /// One recommended next action on the board, with the tool and terminal it needs. For a hook,
@@ -29,10 +31,14 @@ namespace CircuiTrain.Training
             BoardStepKind.ProveDead or BoardStepKind.TestCircuit or BoardStepKind.CheckOutlet or BoardStepKind.TestBond or BoardStepKind.Clamp => BoardTool.Meter,
             _ => (BoardTool?)null };
         public bool UsesPoint => Kind==BoardStepKind.Strip || Kind==BoardStepKind.Hook || Kind==BoardStepKind.Tighten || Kind==BoardStepKind.Loosen || Kind==BoardStepKind.Unhook;
+        /// <summary>Location 5: a step about one panel slot (its breaker or its handle).</summary>
+        public bool UsesSlot => Kind==BoardStepKind.MountBreaker || Kind==BoardStepKind.RemoveBreaker || Kind==BoardStepKind.BranchOn || Kind==BoardStepKind.BranchOff;
+        /// <summary>The slot a slot step is about: 'A' (circuit 5) or 'B' (circuit 3).</summary>
+        public char Slot => Point==BoardPoint.BL ? 'B':'A';
         public bool Measures => Kind==BoardStepKind.ProveDead || Kind==BoardStepKind.TestCircuit || Kind==BoardStepKind.CheckOutlet || Kind==BoardStepKind.TestBond || Kind==BoardStepKind.Clamp;
         /// <summary>The outlet a fit, remove or check step is about.</summary>
         public char Outlet => WiringBoard.OutletOf(Point);
-        public override string ToString() => UsesPoint ? Kind+":"+Point+(Kind==BoardStepKind.Hook && WiringBoard.Lands(Point) ? ">"+Other:"")
+        public override string ToString() => UsesSlot ? Kind+":"+Slot : UsesPoint ? Kind+":"+Point+(Kind==BoardStepKind.Hook && WiringBoard.Lands(Point) ? ">"+Other:"")
             : Kind==BoardStepKind.Clamp ? Kind+":"+Point : Measures ? Kind+":"+Point+"-"+Other : Kind==BoardStepKind.FitOutlet || Kind==BoardStepKind.RemoveOutlet ? Kind+":"+Outlet : Kind.ToString();
     }
 
@@ -98,6 +104,7 @@ namespace CircuiTrain.Training
         /// </summary>
         static BoardStep NextOutlet(BoardMissionState state)
         {
+            if(state.IsPanelJob) return NextPanel(state);
             if(state.IsBondJob) return NextBond(state);
             if(state.IsLightingJob) return NextLighting(state);
             var board=state.Board;
@@ -247,6 +254,88 @@ namespace CircuiTrain.Training
             return new BoardStep(BoardStepKind.Done);
         }
 
+        /// <summary>
+        /// Location 5's panel job. With a circuit overloaded on the live panel, the clamp at its breaker finds
+        /// it first. Then the main OFF and locked, the dead-front off, the bus proved dead; every breaker that is
+        /// not the schedule's comes out (its wire off first) and the right one goes in; every wire in the panel
+        /// and in outlet C goes on its own screw, made well and tight; the enclosure's bond is tightened and
+        /// proved; then test, the dead-front and outlet C back, the lock off, the main and each branch ON,
+        /// outlet C checked live where it was miswired, and each circuit proved with the clamp at its breaker.
+        /// </summary>
+        static BoardStep NextPanel(BoardMissionState state)
+        {
+            var board=state.Board; var a=state.Analysis;
+            if(state.Complete) return new BoardStep(BoardStepKind.Done);
+            if(board.BreakerState==BreakerState.Tripped) return new BoardStep(BoardStepKind.BreakerOff);
+            foreach(var slot in WiringBoard.Slots)
+                if(board.Energized && board.BranchOn(slot) && a.SlotAmps[WiringBoard.SlotIndex(slot)]>WiringBoard.PanelWireAmps && !state.FoundOverload)
+                    return new BoardStep(BoardStepKind.Clamp,WiringBoard.SlotScrew(slot));
+            bool breakers=WiringBoard.Slots.All(s=>board.SlotRating(s)==WiringBoard.ScheduleAmps);
+            bool panelWired=PanelEnds('A').Concat(PanelEnds('B')).All(t=>PanelGoodEnd(board,t)) && a.DoubleTaps.Count==0;
+            bool outletWired=OutletWired(board,'C');
+            bool bonded=a.BondingClean;
+            bool closed=board.DeadFrontOn && board.Fitted('C');
+            if(!breakers || !panelWired || !outletWired || !bonded || !closed && board.Energized) {
+                if(board.Energized) return new BoardStep(BoardStepKind.BreakerOff);
+                if(!board.LockedOut) return new BoardStep(BoardStepKind.Lock);
+                if(board.DeadFrontOn && (!breakers || !panelWired || !bonded)) return new BoardStep(BoardStepKind.RemoveOutlet,BoardPoint.AL);
+                if(!state.IsolationVerified) return new BoardStep(BoardStepKind.ProveDead,BoardPoint.NeutralBar,BoardPoint.Bus);
+                // A breaker that is not the schedule's comes out, its wire off first.
+                foreach(var slot in WiringBoard.Slots) {
+                    int amps=board.SlotRating(slot); var screw=WiringBoard.SlotScrew(slot);
+                    if(amps==0 || amps==WiringBoard.ScheduleAmps) continue;
+                    var under=board.EndsAt(screw).FirstOrDefault();
+                    if(board.EndsAt(screw).Any()) return new BoardStep(board.Tight(screw) ? BoardStepKind.Loosen:BoardStepKind.Unhook,board.Tight(screw) ? screw:under);
+                    return new BoardStep(BoardStepKind.RemoveBreaker,screw);
+                }
+                // Every wire in the panel on its own screw: wrong or badly made ones off, then each loose one on.
+                foreach(var screw in WiringBoard.ScrewsOf('A').Concat(WiringBoard.ScrewsOf('B'))) {
+                    var at=board.EndsAt(screw).ToArray();
+                    foreach(var tail in at) {
+                        var end=board.End(tail);
+                        bool faulty=WiringBoard.HomeScrew(tail)!=screw || end.Wrap!=WireWrap.Clockwise || end.Strip!=StripLength.Good || end.StrayStrands || end.Old;
+                        if(faulty) return new BoardStep(board.Tight(screw) ? BoardStepKind.Loosen:BoardStepKind.Unhook,board.Tight(screw) ? screw:tail);
+                    }
+                    if(at.Length>0 && !board.Tight(screw)) return new BoardStep(BoardStepKind.Tighten,screw);
+                }
+                foreach(var slot in WiringBoard.Slots) {
+                    foreach(var tail in PanelEnds(slot)) {
+                        var end=board.End(tail);
+                        if(end.Seated) continue;
+                        var home=WiringBoard.HomeScrew(tail);
+                        if(home==WiringBoard.SlotScrew(slot) && board.SlotRating(slot)==0) return new BoardStep(BoardStepKind.MountBreaker,home);
+                        if(end.Strip!=StripLength.Good || end.StrayStrands) return new BoardStep(BoardStepKind.Strip,tail);
+                        if(board.Tight(home)) return new BoardStep(BoardStepKind.Loosen,home);
+                        return new BoardStep(BoardStepKind.Hook,tail,home);
+                    }
+                }
+                if(!bonded) return new BoardStep(BoardStepKind.Tighten,BoardPoint.PanelBond);
+                if(!outletWired) { var step=BoxWork(board,'C'); if(step.Kind!=BoardStepKind.None) return step; }
+            }
+            if(!board.Energized) {
+                foreach(var slot in state.JobSlots)
+                    if(!state.TestedSinceChange || state.LastTest.IsShort)
+                        return new BoardStep(BoardStepKind.TestCircuit,WiringBoard.Screw(slot,BoardRole.Neutral),WiringBoard.SlotScrew(slot));
+                if(state.Scenario==BoardScenario.Archibald && !state.BondTested(BoardPoint.PanelCan)) return new BoardStep(BoardStepKind.TestBond,BoardPoint.GroundBar,BoardPoint.PanelCan);
+                if(!board.Fitted('C')) return new BoardStep(BoardStepKind.FitOutlet,BoardPoint.CL);
+                if(!board.DeadFrontOn) return new BoardStep(BoardStepKind.FitOutlet,BoardPoint.AL);
+                if(board.LockedOut) return new BoardStep(BoardStepKind.Unlock);
+                return new BoardStep(BoardStepKind.BreakerOn);
+            }
+            foreach(var slot in WiringBoard.Slots) if(!board.BranchOn(slot)) return new BoardStep(BoardStepKind.BranchOn,WiringBoard.SlotScrew(slot));
+            if(state.Scenario==BoardScenario.Archibald)
+                foreach(var (black,red) in new[]{(BoardRole.Neutral,BoardRole.Line),(BoardRole.Ground,BoardRole.Line),(BoardRole.Ground,BoardRole.Neutral)})
+                    if(!state.Checked('C',BoardMissionState.CheckKey(black,red)))
+                        return new BoardStep(BoardStepKind.CheckOutlet,WiringBoard.Screw('C',black),WiringBoard.Screw('C',red));
+            foreach(var slot in state.JobSlots) if(!state.BranchProved(slot)) return new BoardStep(BoardStepKind.Clamp,WiringBoard.SlotScrew(slot));
+            return new BoardStep(BoardStepKind.Done);
+        }
+        /// <summary>A circuit's three wires in the panel.</summary>
+        static BoardPoint[] PanelEnds(char slot) => WiringBoard.TailsOf(slot);
+        /// <summary>A panel wire on its own screw, made well, tight and touching nothing else.</summary>
+        static bool PanelGoodEnd(WiringBoard board,BoardPoint tail) => board.Contact(tail) && !board.BridgesNeighbour(tail)
+            && board.End(tail).Terminal==WiringBoard.HomeScrew(tail) && board.End(tail).Strip==StripLength.Good && !board.End(tail).Old;
+
         public static string Say(BoardStep step) => step.Kind switch {
             BoardStepKind.BreakerOff => "Breaker OFF first. Never work on a live board.",
             BoardStepKind.ProveDead => "Prove it dead before you touch anything: a breaker can be the wrong one or faulty, and only the meter shows the power is really gone. Meter on V~, probe N and L. 0 V means safe.",
@@ -268,6 +357,10 @@ namespace CircuiTrain.Training
             BoardStepKind.MachineOn => "Circuit 9 ON: the machines run on their own circuit now.",
             BoardStepKind.MachineOff => "Circuit 9's breaker OFF before you touch its terminals.",
             BoardStepKind.Clamp => "Clamp meter on A~, round the lighting circuit's red home run at the panel. Read the current.",
+            BoardStepKind.MountBreaker => "Take the 20 A breaker from the tray and snap it into the empty slot.",
+            BoardStepKind.RemoveBreaker => "Take this breaker out of its slot.",
+            BoardStepKind.BranchOn => "Switch this circuit's breaker ON.",
+            BoardStepKind.BranchOff => "Switch this circuit's breaker OFF.",
             _ => "" };
 
         /// <summary>The same advice, worded for what is wrong with this end right now.</summary>
@@ -296,6 +389,7 @@ namespace CircuiTrain.Training
         /// <summary>Location 2 wording: the screws and wires by colour, as Aling Kuryenta says them.</summary>
         static string SayOutlet(BoardStep step,BoardMissionState state)
         {
+            if(state.IsPanelJob) return SayPanel(step,state);
             var board=state.Board;
             bool lab=state.IsBondJob, bay=state.IsLightingJob;
             string Wire(BoardPoint tail) => WiringBoard.IsJumper(tail) ? "green jumper" : WiringBoard.IsTap(tail) ? WiringBoard.Name(tail)
@@ -341,6 +435,58 @@ namespace CircuiTrain.Training
                 case BoardStepKind.FitOutlet when lab: return "Fold the wires in and screw the outlet back into its box.";
                 case BoardStepKind.CheckOutlet: return "Check it live. Three readings prove each wire is on the right screw, which no lamp can show. Meter on V~, probe "+Probes(step)+".";
                 case BoardStepKind.Done: return lab ? "Every metal part is bonded. The lab is safe to use.":"The outlet is safe to use.";
+                default: return Say(step);
+            }
+        }
+        /// <summary>Location 5 wording: the panel's parts by name, its circuits by number.</summary>
+        static string SayPanel(BoardStep step,BoardMissionState state)
+        {
+            var board=state.Board;
+            string Name(BoardPoint p) => WiringBoard.NameIn(BoardLayout.PowerPanel,p);
+            string Circuit(char slot) => slot=='A' ? "circuit 5 (the fan)":"circuit 3 (the outlet)";
+            switch(step.Kind) {
+                case BoardStepKind.BreakerOff: return "Main breaker OFF first. Nothing goes inside a live panel.";
+                case BoardStepKind.Lock: return "Lock it out: your own lock and tag on the main breaker, so nobody switches it on while you are inside.";
+                case BoardStepKind.RemoveOutlet when step.Outlet!='C': return "Take the panel's dead-front off: two screws hold it.";
+                case BoardStepKind.FitOutlet when step.Outlet!='C': return "Put the dead-front back on and screw it shut.";
+                case BoardStepKind.ProveDead: return "Prove it dead before you touch anything inside: meter on V~, black on the neutral bar, red on the line bus. 0 V means the main really is off.";
+                case BoardStepKind.MountBreaker: return "The schedule gives "+Circuit(step.Slot)+" 3.5 mm² wire and a 20 A breaker. Take the 20 A breaker from the tray and snap it into the empty slot.";
+                case BoardStepKind.RemoveBreaker: return board.SlotRating(step.Slot)>WiringBoard.PanelWireAmps
+                    ? "A "+board.SlotRating(step.Slot)+" A breaker on 3.5 mm² wire: it would never trip before the wire cooks. Take it out of its slot."
+                    : "That breaker is not the one the schedule gives "+Circuit(step.Slot)+". Take it out of its slot.";
+                case BoardStepKind.Strip: return board.End(step.Point).StrayStrands ? "This end is burnt or frayed. Strip the "+Name(step.Point)+" again for clean copper."
+                    : board.End(step.Point).Strip==StripLength.Long ? "Too much bare copper: it reaches the panel's metal. Strip the "+Name(step.Point)+" again, shorter."
+                    : "Strip about 2 cm off the "+Name(step.Point)+".";
+                case BoardStepKind.Hook: return "Hook the "+Name(step.Point)+" clockwise onto the "+Name(step.Other)+".";
+                case BoardStepKind.Tighten: return step.Point==BoardPoint.PanelBond ? "The enclosure's bonding screw is loose, so the panel's metal floats. Tighten it."
+                    : "Tighten the "+Name(step.Point)+".";
+                case BoardStepKind.Loosen: {
+                    var under=board.EndsAt(step.Point).ToArray();
+                    if(under.Length>1) return "Two wires under the "+Name(step.Point)+": one of them belongs to another circuit. Loosen it.";
+                    if(under.Length==1 && WiringBoard.HomeScrew(under[0])!=step.Point) return "The "+Name(under[0])+" is on the wrong screw. Loosen the "+Name(step.Point)+".";
+                    if(under.Length==1 && board.End(under[0]).Old) return "Burnt copper under the "+Name(step.Point)+". Loosen it to take the wire off.";
+                    if(under.Length==1 && (step.Point==BoardPoint.AL || step.Point==BoardPoint.BL) && board.SlotRating(step.Slot)!=WiringBoard.ScheduleAmps) return "The wrong breaker has to come out: loosen its screw to take the wire off.";
+                    return under.Length>0 ? "This connection is bad. Loosen the "+Name(step.Point)+"." : "Loosen the "+Name(step.Point)+" so the hook fits under it.";
+                }
+                case BoardStepKind.Unhook: return WiringBoard.HomeScrew(step.Point)!=board.End(step.Point).Terminal
+                    ? "Take the "+Name(step.Point)+" off the wrong screw." : "Take the "+Name(step.Point)+" off its screw.";
+                case BoardStepKind.TestCircuit: return "Test before power. With the main off, Ω across "+Circuit(WiringBoard.OutletOf(step.Other))+"'s breaker screw and the neutral bar reads its load: complete, no short. Meter on Ω.";
+                case BoardStepKind.TestBond: return "Prove the enclosure's bond: meter on Ω, black on the ground bar, red on the panel's metal. About 0 Ω is bonded; OL means it floats.";
+                case BoardStepKind.Unlock: return "Done, tested and closed. Take your lock and tag off the main.";
+                case BoardStepKind.BreakerOn: return "Main breaker ON.";
+                case BoardStepKind.BranchOn: return "Switch "+Circuit(step.Slot)+"'s breaker ON.";
+                case BoardStepKind.CheckOutlet: return "Check outlet C live, meter on V~, one pair at a time: L to N, L to ground, N to ground.";
+                case BoardStepKind.Clamp: return "Clamp meter on A~, round the wire at "+Circuit(step.Slot)+"'s breaker. It reads the whole circuit: it must stay under the wire's 20 A.";
+                case BoardStepKind.Done: return "Every circuit on the right breaker, under its rating, bonded and proved. The panel is safe.";
+                default: return SayOutletDefault(step,state);
+            }
+        }
+        /// <summary>The outlet wording, for outlet C's own steps on the panel job.</summary>
+        static string SayOutletDefault(BoardStep step,BoardMissionState state)
+        {
+            switch(step.Kind) {
+                case BoardStepKind.RemoveOutlet: return "Unscrew outlet C and pull it out of its box.";
+                case BoardStepKind.FitOutlet: return "Fold the wires in and screw outlet C back into its box.";
                 default: return Say(step);
             }
         }
@@ -462,6 +608,46 @@ namespace CircuiTrain.Training
         internal bool Apply(TrainingAction action,string target,string value)
         {
             if(!Started || Complete || !BoardAssessment.Valid(action,target,value,BoardLayout.FactoryLighting)) return false;
+            if(action==TrainingAction.BoardDemonstration) {
+                if(!ReadyForClamp) return false;
+                foreach(var (a,t,v) in ClampActions()) if(!Build.Apply(a,t,v,Build.Events)) return false;
+                ClampShown=true; return true;
+            }
+            // The learner starts once the guide has shown the clamp.
+            if(!ClampShown || Build.Complete) return false;
+            return Build.Apply(action,target,value,Build.Events);
+        }
+    }
+
+    /// <summary>
+    /// Location 5's introduction in the power plant's distribution room. While the panel is live, the
+    /// guide's clamp reads circuit 3 at its breaker (the outlet's dehumidifier, well under its 20 A) and
+    /// reads that breaker's label; then the learner switches the main off, locks it out, takes the
+    /// dead-front off, proves the bus dead, mounts the schedule's 20 A breaker in the empty slot, lands
+    /// the new fan's three wires, tests, closes up, powers the fan's circuit and proves it with the clamp.
+    /// Recorded as unscored learning evidence and replayed.
+    /// </summary>
+    public sealed class PanelLessonProgress
+    {
+        public bool Started { get; internal set; }
+        /// <summary>The guide has clamped circuit 3 at its breaker and read the breaker's label.</summary>
+        public bool ClampShown { get; private set; }
+        public BoardMissionState Build { get; private set; } = new BoardMissionState(BoardScenario.PowerIntro);
+        public bool Complete => Started && ClampShown && Build.Complete;
+        /// <summary>Straight after the orientation, while circuit 3 is still live: the clamp can be shown.</summary>
+        public bool ReadyForClamp => Started && !ClampShown && Build.Board.Energized && Build.Board.BranchOn('B');
+        public PanelLessonProgress Copy() => new PanelLessonProgress {Started=Started,ClampShown=ClampShown,Build=Build.Copy()};
+        /// <summary>A fresh, unrecorded run of the same lesson, for practising again.</summary>
+        public static PanelLessonProgress Practice() => new PanelLessonProgress {Started=true};
+
+        /// <summary>The guide's clamp at circuit 3's breaker, then a look at that breaker's label.</summary>
+        public static (TrainingAction action,string target,string value)[] ClampActions() => new[]{
+            (TrainingAction.BoardMeasure,BoardAssessment.Pair(BoardPoint.BL,BoardPoint.BL),"Amps"),
+            (TrainingAction.BoardInspect,"breaker-B","")};
+
+        internal bool Apply(TrainingAction action,string target,string value)
+        {
+            if(!Started || Complete || !BoardAssessment.Valid(action,target,value,BoardLayout.PowerPanel)) return false;
             if(action==TrainingAction.BoardDemonstration) {
                 if(!ReadyForClamp) return false;
                 foreach(var (a,t,v) in ClampActions()) if(!Build.Apply(a,t,v,Build.Events)) return false;

@@ -31,6 +31,17 @@ namespace CircuiTrain.Training
             db.RunInTransaction(()=>AppendLearning(p,"sch-lesson-started",missionId:BoardAssessment.SchIntroMissionId,contentVersion:BoardAssessment.SchIntroVersion));
             state.Started=true; bondLessons[learnerId]=state;
         }
+        /// <summary>
+        /// Starts the unfinished bonding introduction again from its beginning. The steps already done stay in the
+        /// record, followed by the restart, so a teacher still sees them.
+        /// </summary>
+        public bool RestartBondLesson(string learnerId)
+        {
+            var p=RequiredProfile(learnerId); var state=BondLesson(learnerId);
+            if(Active(learnerId)!=null || !state.Started || state.Complete) return false;
+            db.RunInTransaction(()=>AppendLearning(p,"sch-lesson-restarted",missionId:BoardAssessment.SchIntroMissionId,contentVersion:BoardAssessment.SchIntroVersion));
+            bondLessons[learnerId]=new BondLessonProgress {Started=true}; return true;
+        }
         public bool PracticeBondLesson(string learnerId,TrainingAction action,string target,string value)
         {
             var p=RequiredProfile(learnerId); var state=BondLesson(learnerId);
@@ -54,7 +65,7 @@ namespace CircuiTrain.Training
             if(r.kind=="sch-lesson-action") {
                 if(!BoardAssessment.Valid(r.action,r.actionTarget,r.actionValue,BoardLayout.SchoolBond) || r.outcome!="correct" && r.outcome!="retry")
                     throw new InvalidDataException("Invalid school introduction observation.");
-            } else if((r.kind!="sch-lesson-started" && r.kind!="sch-lesson-completed") || r.action!=default || !string.IsNullOrEmpty(r.outcome)
+            } else if((r.kind!="sch-lesson-started" && r.kind!="sch-lesson-completed" && r.kind!="sch-lesson-restarted") || r.action!=default || !string.IsNullOrEmpty(r.outcome)
                 || !string.IsNullOrEmpty(r.actionTarget) || !string.IsNullOrEmpty(r.actionValue))
                 throw new InvalidDataException("Invalid school introduction milestone.");
         }
@@ -64,6 +75,7 @@ namespace CircuiTrain.Training
             foreach(var r in records.Where(r=>r.missionId==BoardAssessment.SchIntroMissionId && r.contentVersion==BoardAssessment.SchIntroVersion).OrderBy(r=>r.sequence)) {
                 ValidateBondLearning(r);
                 if(r.kind=="sch-lesson-started") { if(state.Started) throw new InvalidDataException("School introduction was replaced."); state.Started=true; }
+                else if(r.kind=="sch-lesson-restarted") { if(!state.Started || state.Complete) throw new InvalidDataException("School introduction was restarted out of order."); state=new BondLessonProgress {Started=true}; }
                 else if(r.kind=="sch-lesson-action") {
                     if(!state.Started || state.Complete || r.outcome!=(state.Apply(r.action,r.actionTarget,r.actionValue) ? "correct":"retry"))
                         throw new InvalidDataException("School introduction does not match its observations.");

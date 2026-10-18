@@ -141,6 +141,9 @@ namespace CircuiTrain.Training
             // Location 4: the lighting introduction first, then the solo job, then Lord Overload.
             if(BoardAssessment.IsFactoryScored(missionId) && (!LocationThreeCleared(learnerId) || !LightLessonComplete(learnerId))) throw new InvalidOperationException("Finish the lighting introduction first.");
             if(missionId==BoardAssessment.OverloadMissionId && !HasPassed(learnerId,BoardAssessment.FacSoloMissionId)) throw new InvalidOperationException("Pass the solo lighting job before Lord Overload.");
+            // Location 5: the panel introduction first, then the solo job, then Archibald the Arc.
+            if(BoardAssessment.IsPowerScored(missionId) && (!LocationFourCleared(learnerId) || !PanelLessonComplete(learnerId))) throw new InvalidOperationException("Finish the panel introduction first.");
+            if(missionId==BoardAssessment.ArchibaldMissionId && !HasPassed(learnerId,BoardAssessment.PwrSoloMissionId)) throw new InvalidOperationException("Pass the solo panel job before Archibald the Arc.");
             if(missionId==ShortCircuitAssessment.MissionId && (!CurrentLocationIntroductionComplete(learnerId) || !CurrentToolTeaching(learnerId).ManualPrepared)) throw new InvalidOperationException("Complete tools, circuit basics and the fault repair practice first.");
             if(missionId==LocationOneAssessment.BossMissionId && (!LocationIntroductionComplete(learnerId) || !CurrentToolTeaching(learnerId).ManualPrepared)) throw new InvalidOperationException("Complete the tools, symbols and guided lamp introduction first.");
             if(missionId==LampAssemblyAssessment.MissionId && !HasPassed(learnerId,HubToolsAssessment.MissionId))

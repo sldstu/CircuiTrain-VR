@@ -268,7 +268,7 @@ namespace CircuiTrain.UI.Map
         /// Pushes the camera in on a location without opening it, for reveals. Calls
         /// <paramref name="arrived"/> when the move ends.
         /// </summary>
-        public void FrameNode(MapLocationNode node, float scale, float seconds, Action arrived)
+        public void FrameNode(MapLocationNode node, float scale, float seconds, Action arrived, float clearTop = .30f, float clearBottom = .12f)
         {
             if (mapRoot == null || node == null)
             {
@@ -277,8 +277,8 @@ namespace CircuiTrain.UI.Map
             }
 
             if (zoom != null) StopCoroutine(zoom);
-            Vector3 local = mapRoot.InverseTransformPoint(node.transform.position + (Vector3)(node.transform.lossyScale.y * 80f * Vector2.up));
-            var offset = new Vector2(-local.x, -local.y) * scale;
+            // The reveal's bars and banner take the top and bottom: the whole building fits between them.
+            var offset = Framing(node, ref scale, clearTop, clearBottom);
             float previous = zoomSeconds;
             zoomSeconds = seconds;
             zoom = StartCoroutine(ZoomTo(offset, scale, () => { zoomSeconds = previous; arrived?.Invoke(); }));
@@ -395,7 +395,32 @@ namespace CircuiTrain.UI.Map
             interactionEnabled = false;
             string id = node.LocationId;
 
-            zoom = StartCoroutine(ZoomTo(OffsetThatCentres(node), focusZoom, () => LocationActivated?.Invoke(id)));
+            // Clear of the title bar at the top; a tall building gets less zoom rather than losing its roof.
+            float scale = focusZoom;
+            var offset = Framing(node, ref scale, .13f, .05f);
+            zoom = StartCoroutine(ZoomTo(offset, scale, () => LocationActivated?.Invoke(id)));
+        }
+
+        /// <summary>
+        /// The map offset and zoom that show <paramref name="node"/>'s whole building, with its pin above and
+        /// its name plate below, inside the part of the screen left between <paramref name="clearTop"/> and
+        /// <paramref name="clearBottom"/> (fractions of the view's height kept free), zoomed in no further
+        /// than <paramref name="scale"/>. A building too tall for that zoom gets less of it instead.
+        /// </summary>
+        private Vector2 Framing(MapLocationNode node, ref float scale, float clearTop, float clearBottom)
+        {
+            var view = mapRoot != null ? mapRoot.parent as RectTransform : null;
+            if (node == null || node.Marker == null || view == null) return OffsetThatCentres(node) / focusZoom * scale;
+            // In the map's own (unzoomed) units: the pin and plate are on the map, so they zoom with it.
+            var art = node.Marker.VisibleRectIn(mapRoot);
+            float above = MapNodeMarker.PinRoom, below = MapNodeMarker.PlateRoom;
+            float height = view.rect.height * (1f - clearTop - clearBottom);
+            float fit = Mathf.Min(height / Mathf.Max(1f, art.height + above + below), view.rect.width * .8f / Mathf.Max(1f, art.width));
+            scale = Mathf.Max(overviewZoom, Mathf.Min(scale, fit));
+            // The middle of the free band, from the view's centre, and the middle of building, pin and plate together.
+            float middle = (clearBottom - clearTop) * .5f * view.rect.height;
+            float stack = art.center.y + (above - below) * .5f;
+            return new Vector2(-art.center.x * scale, middle - stack * scale);
         }
 
         /// <summary>

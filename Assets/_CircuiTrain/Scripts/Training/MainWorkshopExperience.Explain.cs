@@ -46,7 +46,8 @@ namespace CircuiTrain.Training
         }
         void UpdateExplanation()
         {
-            bool welcomed=FactoryMission ? bayWelcome!=0:SchoolMission ? labWelcome!=0:houseWelcome!=0;
+            ObserveSteps();
+            bool welcomed=PowerMission ? plantWelcome!=0:FactoryMission ? bayWelcome!=0:SchoolMission ? labWelcome!=0:houseWelcome!=0;
             bool here=explain!=null && explainFor==session.MissionId+"|"+session.Stage && welcomed && explainIndex<explain.Length;
             if(!here) { if(explainEntered>=0) EndExplanation(); return; }
             if(menuOpen || session.Paused) { explainAt+=Time.unscaledDeltaTime; return; }
@@ -75,7 +76,10 @@ namespace CircuiTrain.Training
             : session.MissionId==BoardAssessment.FloaterMissionId && session.Stage==TrainingStage.Ready ? FloaterBeats()
             : session.IsFactoryIntro && session.Stage==TrainingStage.Orientation ? BayBeats()
             : session.IsFactoryIntro && session.Stage==TrainingStage.IntroductionComplete && lightRecap ? BayRecapBeats()
-            : session.MissionId==BoardAssessment.OverloadMissionId && session.Stage==TrainingStage.Ready ? OverloadBeats():null;
+            : session.MissionId==BoardAssessment.OverloadMissionId && session.Stage==TrainingStage.Ready ? OverloadBeats()
+            : session.IsPowerIntro && session.Stage==TrainingStage.Orientation ? PlantBeats()
+            : session.IsPowerIntro && session.Stage==TrainingStage.IntroductionComplete && panelRecap ? PlantRecapBeats()
+            : session.MissionId==BoardAssessment.ArchibaldMissionId && session.Stage==TrainingStage.Ready ? ArchibaldBeats():null;
 
         /// <summary>The board as wired, with the fan plugged in and the current drawn.</summary>
         void ShowWithFan(WiringBoard board,PluggedAppliance fan)

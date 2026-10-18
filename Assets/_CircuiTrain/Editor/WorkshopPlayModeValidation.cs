@@ -8,6 +8,7 @@ using CircuiTrain.Training;
 using CircuiTrain.UI;
 using CircuiTrain.UI.Screens;
 using CircuiTrain.UI.Components;
+using CircuiTrain.Vr;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -272,6 +273,8 @@ namespace CircuiTrain.EditorTools
             var button=workflow.GetComponentsInChildren<Button>().Single(b=>b.IsInteractable() && b.name.StartsWith(startsWith,StringComparison.Ordinal));
             button.onClick.Invoke();
         }
+        /// <summary>A button on the VR setup card that a login opens.</summary>
+        static Button VrButton(string name) => GameObject.Find("VR setup").GetComponentsInChildren<Button>().Single(b=>b.name==name);
         static void Press(GamepadButton button) => InputSystem.QueueStateEvent(gamepad,new GamepadState().WithButton(button));
         static void Release() => InputSystem.QueueStateEvent(gamepad,new GamepadState());
         static IEnumerator Exercise()
@@ -320,7 +323,42 @@ namespace CircuiTrain.EditorTools
                 Field("loginIdField").SetValue(testCode+"@example.invalid"); Field("loginPasswordField").SetValue("internal-smoke-password");
                 ScreenCapture.CaptureScreenshot("Docs/Validation/MainRestoredLogin.png"); yield return null;
                 ((Button)data.FindProperty("loginSubmit").objectReferenceValue).onClick.Invoke(); yield return null;
-                while(flow.CurrentScreenId==ScreenId.Login || flow.IsTransitioning) yield return null;
+                // The login stays flat; the VR setup card comes before the home screen.
+                for(float until=Time.realtimeSinceStartup+5;!VrSetupPanel.IsOpen && Time.realtimeSinceStartup<until;) yield return null;
+                Check(VrSetupPanel.IsOpen && flow.CurrentScreenId==ScreenId.Login,"A successful login opens the card that asks how to play");
+                Check(VrButton("Play on phone").IsInteractable() && VrButton("Play with VR glasses").IsInteractable()==VrSession.Supported,
+                    "The phone is always a choice; in the Editor the VR glasses are off unless their preview is on");
+                for(int i=0;i<3;i++) yield return null;
+                ScreenCapture.CaptureScreenshot("Docs/Validation/MainVrSetup.png"); yield return null;
+                VrButton("Back").onClick.Invoke(); yield return null;
+                Check(!VrSetupPanel.IsOpen && flow.CurrentScreenId==ScreenId.Login,"BACK on the card stays on the login");
+                ((Button)data.FindProperty("loginSubmit").objectReferenceValue).onClick.Invoke(); yield return null;
+                for(float until=Time.realtimeSinceStartup+5;!VrSetupPanel.IsOpen && Time.realtimeSinceStartup<until;) yield return null;
+                Check(VrSetupPanel.IsOpen,"Logging in again opens the card again");
+                // The glasses view, as on the phone (the Editor's preview switch is on for this part only).
+                bool preferred=VrSession.Preferred; int preview=PlayerPrefs.GetInt(VrSession.EditorPreviewKey,0);
+                PlayerPrefs.SetInt(VrSession.EditorPreviewKey,1); yield return null;
+                try {
+                    VrButton("Play with VR glasses").onClick.Invoke(); yield return null;
+                    Check(VrSession.Running && VrSetupPanel.Fitting && flow.CurrentScreenId==ScreenId.Login && VrSession.Preferred,
+                        "PLAY WITH VR GLASSES turns on the glasses view, asks to fit the picture and is remembered");
+                    float size=VrSession.Size;
+                    VrSession.Size=size+.1f; Check(Mathf.Abs(VrSession.Size-Mathf.Min(VrSession.MaxSize,size+.1f))<.001f,"The picture size can be changed and stays in range");
+                    VrSession.Size=size;
+                    for(int i=0;i<4;i++) yield return null;
+                    ScreenCapture.CaptureScreenshot("Docs/Validation/MainVrFit.png"); yield return null; yield return null;
+                    VrButton("Leave VR").onClick.Invoke(); yield return null;
+                    Check(!VrSession.Running && VrSetupPanel.IsOpen && !VrSetupPanel.Fitting,"LEAVE VR on the fit page goes back to the choice, flat");
+                    VrButton("Play with VR glasses").onClick.Invoke(); yield return null;
+                    VrButton("Continue").onClick.Invoke(); yield return null;
+                    for(float until=Time.realtimeSinceStartup+10;(flow.CurrentScreenId==ScreenId.Login || flow.IsTransitioning) && Time.realtimeSinceStartup<until;) yield return null;
+                    Check(!VrSetupPanel.IsOpen && flow.CurrentScreenId==ScreenId.Dashboard && VrSession.Running,"CONTINUE goes on to the home screen in the glasses view");
+                    for(int i=0;i<10;i++) yield return null;
+                    ScreenCapture.CaptureScreenshot("Docs/Validation/MainVrDashboard.png"); yield return null; yield return null;
+                } finally { PlayerPrefs.SetInt(VrSession.EditorPreviewKey,preview); VrSession.Preferred=preferred; }
+                // The rest of this walkthrough checks the flat screen.
+                VrSession.Exit(); yield return null;
+                Check(!VrSession.Running,"The glasses view turns off");
                 Check(provider.Account.username==testCode && provider.Account.learnerId==session.LearnerId && session.Learner.alias.StartsWith("LRN-",StringComparison.Ordinal),"Email/password login selects the account's automatically assigned learner record");
                 // With class accounts on (the real setting), an account registered on this device still signs in,
                 // here and with no network call, and the instructor link stays. Nothing is sent to Supabase.
@@ -336,9 +374,12 @@ namespace CircuiTrain.EditorTools
                     ((AccessFieldView)classData.FindProperty("loginIdField").objectReferenceValue).SetValue(testCode);
                     ((AccessFieldView)classData.FindProperty("loginPasswordField").objectReferenceValue).SetValue("internal-smoke-password");
                     ((Button)classData.FindProperty("loginSubmit").objectReferenceValue).onClick.Invoke(); yield return null;
+                    for(float until=Time.realtimeSinceStartup+10;!VrSetupPanel.IsOpen && Time.realtimeSinceStartup<until;) yield return null;
+                    if(VrSetupPanel.IsOpen) VrButton("Play on phone").onClick.Invoke();
                     for(float until=Time.realtimeSinceStartup+10;(flow.CurrentScreenId==ScreenId.Login || flow.IsTransitioning) && Time.realtimeSinceStartup<until;) yield return null;
                     Check(flow.CurrentScreenId==ScreenId.Dashboard && session.LearnerId==deviceLearner && !provider.Cloud.SignedIn,
                         "With class accounts on, this device's own account still signs in to its progress, without Supabase");
+                    Check(!VrSession.Running,"PLAY ON PHONE goes on with the flat screen");
                 } finally { CloudSettings.LocalOnly=true; }
             } else {
                 Click("Learner"); yield return null;

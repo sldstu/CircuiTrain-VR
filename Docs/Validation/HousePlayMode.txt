@@ -1,4 +1,4 @@
-Started 2026-10-14T20:26:57.7414852Z
+Started 2026-10-18T14:03:30.9917135Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Location 2 is locked for a new learner
@@ -56,15 +56,18 @@ PASS The old red wire is off, its copper to be stripped fresh
 PASS Dragging the stripper strips the red line wire
 LOG Confirmation: ✓ Stripped 2.2 cm
 PASS Clicking the red wire with the pliers picks it up
-LOG Hook start: AL at (872.28, 715.50) hovered AL zone OutletALine
+LOG Hook start: AL at (960.01, 420.00) hovered AL zone OutletALine
 PASS Circling the brass screw hooks the red wire onto it
 PASS Hooked clockwise
 PASS Circling the brass screw with the screwdriver tightens it
 PASS Red line on brass, tight and clean
+PASS The camera is zoomed in on the work
+PASS Something between the camera and the work turns part-transparent (1 faded; work 0.29 m away, near clip 0.03, 1 nearby: 0 behind it, 0 too near, 0 not in the way)
+PASS Out of the way, it has its own material back
 LOG TestCircuit:AN-AL reads OL (Ohms)
 PASS Circling the top screw clockwise fits outlet A in its box
 LOG CheckOutlet:AN-AL reads 230 (AcVolts)
-LOG Meter view: outlet (0.50, 0.34, 0.45) (0.63, 0.34, 0.45) (0.50, 0.74, 0.43) (0.64, 0.74, 0.43)
+LOG Meter view: outlet (0.51, 0.35, 0.45) (0.62, 0.35, 0.45) (0.51, 0.74, 0.43) (0.62, 0.74, 0.43)
 PASS Checking live, the whole outlet is in view, clear of the dialogue
 PASS The multimeter is shown close up on screen while it is in use
 PASS The meter itself is held out of the picture, so it never covers the outlet
@@ -82,7 +85,7 @@ PASS The homeowner speaks first
 PASS The solo job opens on Aling Kuryenta at standing height, no tool or meter left over
 PASS Then the guide sets the solo job
 PASS The solo job starts, no help
-LOG Overview: outlet at (0.44, 0.21, 2.25), breaker at (0.21, 0.73, 1.89), camera (14.63, 1.86, 1.86) field 52
+LOG Overview: outlet at (0.44, 0.19, 2.17), breaker at (0.25, 0.74, 1.80), camera (14.65, 1.83, 1.94) field 52
 PASS The job overview shows the outlet and the panel's breaker clear of the HUD
 PASS Not in use, the meter is put away, not left lying on the floor
 LOG ProveDead:AN-AL reads 0.0 (AcVolts)
@@ -120,7 +123,7 @@ PASS He arrives with his entrance and laughs
 PASS His voice plays
 PASS After his entrance the fight starts with Revvy in the sala
 PASS His live portrait shows under his health bar
-LOG Revvy overview: A (0.45, 0.37, 2.78) B (0.67, 0.33, 2.59) Revvy (0.18, 0.40, 2.54) breaker (0.28, 0.81, 2.42)
+LOG Revvy overview: A (0.45, 0.37, 2.78) B (0.62, 0.33, 2.59) Revvy (0.24, 0.40, 2.54) breaker (0.31, 0.81, 2.42)
 PASS The fight overview shows both outlets, the breaker and Revvy
 LOG Revvy floor gap standing: -0.002
 PASS Revvy stands on the floor, neither floating nor sunk (-0.002 m)
@@ -151,4 +154,4 @@ LOG Revvy's card: SMALL | Touched the wiring before proving it dead with the met
 PASS Only at the end, the card names the mistake made during the fight
 PASS Details: the same mistake with how to do it right
 PASS Back to the missions: Revvy is put away, his voice and sparks with him
-PASSED 2026-10-14T20:30:14.7418876Z
+PASSED 2026-10-18T14:06:54.8168177Z

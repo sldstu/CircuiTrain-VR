@@ -40,7 +40,7 @@ namespace CircuiTrain.Training
         static readonly string[] BasicsWatchLines={
             "Watch. I grip my wire end and pull about 2 cm of insulation off.",
             "Watch. I circle the screw with the pliers so the copper hooks clockwise.",
-            "Watch. One full turn clockwise and the screw holds the hook tight.",
+            "Watch. Three full turns clockwise and the screw holds the hook tight.",
             "Watch. Dial to Ω, black probe on N, red probe on L. About 176 Ω is the lamp: the circuit is complete."
         };
         int BasicsNumber => Mathf.Clamp(session.BasicsLesson.Lesson,0,3)+1;
@@ -97,6 +97,7 @@ namespace CircuiTrain.Training
             SyncHousePresentation();
             SyncSchoolPresentation();
             SyncFactoryPresentation();
+            SyncPowerPresentation();
             if(!session.IsBoardCampaign) return;
             bool boss=session.IsBoardBoss;
             // Once she has fallen and vanished, she stays gone on the result screen.
@@ -109,7 +110,7 @@ namespace CircuiTrain.Training
                 bossPerformance?.SetPresentation(BossReaction.Idle); portraitPerformance?.SetPresentation(BossReaction.Idle);
             }
             var result=session.Result;
-            if((boss || IsRevvy || IsFloater || IsOverload) && session.Stage==TrainingStage.Result && result!=null && result.id==boardAssessmentId && result.id!=boardCinematicShown && result.IsValid
+            if((boss || IsRevvy || IsFloater || IsOverload || IsArchibald) && session.Stage==TrainingStage.Result && result!=null && result.id==boardAssessmentId && result.id!=boardCinematicShown && result.IsValid
                 && (result.outcome==AttemptOutcome.Passed || result.failedGates.Any(g=>g.id=="BOARD-HP")))
                 boardResultAt=Time.unscaledTime+(result.outcome==AttemptOutcome.Passed ? 1.1f:.9f);
             if(session.IsConnectMission && session.Stage==TrainingStage.BoardDemonstration && !boardCinematic.Active)
@@ -129,19 +130,21 @@ namespace CircuiTrain.Training
             bool cinematicPlaying=boardCinematic.Active;
             bool fight=session.IsScoredBoard && session.Stage==TrainingStage.Assessment && !cinematicPlaying;
             // Madame Short's bar and portrait only in her fights; the solo outlet job has the player's HP alone.
-            bool madame=fight && session.IsBoardBoss, revvy=fight && IsRevvy, floater=fight && IsFloater, overload=fight && IsOverload;
+            bool madame=fight && session.IsBoardBoss, revvy=fight && IsRevvy, floater=fight && IsFloater, overload=fight && IsOverload, arc=fight && IsArchibald;
             bool paused=session.Paused && session.Stage!=TrainingStage.Result;
-            playerStatus.gameObject.SetActive(fight); bossStatus.gameObject.SetActive(madame || revvy || floater || overload); portraitPanel.gameObject.SetActive(madame || revvy || floater || overload);
-            if(portraitCamera!=null) portraitCamera.enabled=(madame || revvy || floater || overload) && !paused;
+            bool anyBoss=madame || revvy || floater || overload || arc;
+            playerStatus.gameObject.SetActive(fight); bossStatus.gameObject.SetActive(anyBoss); portraitPanel.gameObject.SetActive(anyBoss);
+            if(portraitCamera!=null) portraitCamera.enabled=anyBoss && !paused;
             if(portraitModel!=null) portraitModel.SetActive(madame);
             if(bossEffects!=null) bossEffects.Ambient=madame && !paused;
             if(portraitEffects!=null) portraitEffects.Ambient=madame && !paused;
             ApplyRevvyHud(fight,paused);
             ApplyFloaterHud(fight,paused);
             ApplyOverloadHud(fight,paused);
-            if(madame || revvy || floater || overload) AnimatePortraitBackdrop();
+            ApplyArchibaldHud(fight,paused);
+            if(anyBoss) AnimatePortraitBackdrop();
             caption.gameObject.SetActive(!session.IsScoredBoard);
-            if(HouseMission || SchoolMission || FactoryMission) diagramPanel.gameObject.SetActive(false);
+            if(HouseMission || SchoolMission || FactoryMission || PowerMission) diagramPanel.gameObject.SetActive(false);
             bool symbols=session.IsConnectMission && (session.Stage==TrainingStage.BoardSymbolTeaching || session.Stage==TrainingStage.BoardSymbolPractice || session.Stage==TrainingStage.BoardGuided);
             if(BoardAssessment.IsLocationOne(session.MissionId) && !session.IsBasicsMission) diagramPanel.gameObject.SetActive(symbols && !cinematicPlaying);
             diagram.AcSupply=session.IsBoardMission;
@@ -165,6 +168,7 @@ namespace CircuiTrain.Training
             UpdateHousePresentation();
             UpdateSchoolPresentation();
             UpdateFactoryPresentation();
+            UpdatePowerPresentation();
             if(boardCinematic.Active) {
                 // The first time through, cinematics play in full; replays can hold to skip.
                 boardCinematic.SkipAllowed=ReplayingMission;
@@ -186,6 +190,11 @@ namespace CircuiTrain.Training
                     else if(IsOverload) {
                         if(result.outcome==AttemptOutcome.Passed) boardCinematic.PlayOverloadVictory(()=> { boardStation.ResetPresentation(); dirty=true; });
                         else boardCinematic.PlayOverloadGameOver(lastBoardEffect==Vector3.zero ? boardStation.HouseFixture.HomeRunPosition:lastBoardEffect,()=>dirty=true);
+                    }
+                    else if(IsArchibald) {
+                        string id=result.id;
+                        if(result.outcome==AttemptOutcome.Passed) boardCinematic.PlayArchibaldVictory(()=>ArchibaldDefeated(id));
+                        else boardCinematic.PlayArchibaldGameOver(lastBoardEffect==Vector3.zero ? boardStation.HouseFixture.PanelCentre:lastBoardEffect,()=>dirty=true);
                     }
                     else if(result.outcome==AttemptOutcome.Passed) boardCinematic.PlayVictory(()=> { HideDefeatedBoss(); dirty=true; });
                     else boardCinematic.PlayGameOver(lastBoardEffect==Vector3.zero ? boardStation.Board.BulbPosition:lastBoardEffect,()=>dirty=true);
@@ -243,6 +252,7 @@ namespace CircuiTrain.Training
                 } else if(IsRevvy) UpdateRevvyHealth(state);
                 else if(IsFloater) UpdateFloaterHealth(state);
                 else if(IsOverload) UpdateOverloadHealth(state);
+                else if(IsArchibald) UpdateArchibaldHealth(state);
                 int mistakes=state.Mistakes.Count, milestones=state.MilestonesReached;
                 if(lastBoardMistakes>=0 && mistakes>lastBoardMistakes) {
                     var mistake=state.Mistakes[mistakes-1];
@@ -250,8 +260,8 @@ namespace CircuiTrain.Training
                         damageAlpha=mistake.Severity==MistakeSeverity.Dangerous ? 1:.55f;
                         Notice("−"+mistake.Cost+" HP · "+BoardMistake.Describe(mistake.Kind));
                     }
-                    if(session.IsBoardBoss || IsRevvy || IsFloater || IsOverload) React(BossReaction.Laugh);
-                } else if((session.IsBoardBoss || IsRevvy || IsFloater || IsOverload) && lastBoardMilestones>=0 && milestones>lastBoardMilestones && !state.Complete) React(BossReaction.Hurt);
+                    if(session.IsBoardBoss || IsRevvy || IsFloater || IsOverload || IsArchibald) React(BossReaction.Laugh);
+                } else if((session.IsBoardBoss || IsRevvy || IsFloater || IsOverload || IsArchibald) && lastBoardMilestones>=0 && milestones>lastBoardMilestones && !state.Complete) React(BossReaction.Hurt);
                 lastBoardMistakes=mistakes; lastBoardMilestones=milestones;
             }
         }
@@ -262,6 +272,7 @@ namespace CircuiTrain.Training
             if(session.IsResidentialMission) return DrawHouseControls();
             if(session.IsSchoolMission) return DrawSchoolControls();
             if(session.IsFactoryMission) return DrawFactoryControls();
+            if(session.IsPowerMission) return DrawPowerControls();
             var stage=session.Stage;
             if(stage!=TrainingStage.Result && stage!=TrainingStage.IntroductionComplete) HideResults();
             if(session.IsBasicsMission) {
@@ -372,11 +383,11 @@ namespace CircuiTrain.Training
             dirty=true;
         }
 
-        string LocationLabel => BoardAssessment.IsFactory(session.MissionId) ? "LOCATION 4 · ":BoardAssessment.IsSchool(session.MissionId) ? "LOCATION 3 · ":BoardAssessment.IsResidential(session.MissionId) ? "LOCATION 2 · ":BoardAssessment.IsLocationOne(session.MissionId) ? "LOCATION 1 · ":"";
-        string BoardMissionTitle => FactoryMission ? FactoryMissionTitle : SchoolMission ? SchoolMissionTitle : HouseMission ? HouseMissionTitle : session.MissionId==BoardAssessment.BasicsMissionId ? "MISSION 1 · TOOL BASICS"
+        string LocationLabel => BoardAssessment.IsPower(session.MissionId) ? "LOCATION 5 · ":BoardAssessment.IsFactory(session.MissionId) ? "LOCATION 4 · ":BoardAssessment.IsSchool(session.MissionId) ? "LOCATION 3 · ":BoardAssessment.IsResidential(session.MissionId) ? "LOCATION 2 · ":BoardAssessment.IsLocationOne(session.MissionId) ? "LOCATION 1 · ":"";
+        string BoardMissionTitle => PowerMission ? PowerMissionTitle : FactoryMission ? FactoryMissionTitle : SchoolMission ? SchoolMissionTitle : HouseMission ? HouseMissionTitle : session.MissionId==BoardAssessment.BasicsMissionId ? "MISSION 1 · TOOL BASICS"
             : session.MissionId==BoardAssessment.ConnectMissionId ? "MISSION 2 · FIRST CONNECTION"
             : session.MissionId==BoardAssessment.MadameMissionId ? "MISSION 3 · MADAME SHORT":"MISSION 4 · MADAME SHORT'S REVENGE";
-        string BoardMissionPhase => FactoryMission ? FactoryMissionPhase : SchoolMission ? SchoolMissionPhase : HouseMission ? HouseMissionPhase : session.SavePending ? "SAVING RESULT":session.Paused && session.Stage==TrainingStage.Assessment ? "PAUSED":session.Stage switch {
+        string BoardMissionPhase => PowerMission ? PowerMissionPhase : FactoryMission ? FactoryMissionPhase : SchoolMission ? SchoolMissionPhase : HouseMission ? HouseMissionPhase : session.SavePending ? "SAVING RESULT":session.Paused && session.Stage==TrainingStage.Assessment ? "PAUSED":session.Stage switch {
             TrainingStage.Orientation => "MANONG OHMAR · THE JOB",
             TrainingStage.Teaching => "MEET THE TOOL · TOOL "+(Mathf.Clamp(session.Lesson,0,3)+1)+" OF 4",
             TrainingStage.Demonstration => "WATCH · TOOL "+(Mathf.Clamp(session.Lesson,0,3)+1)+" OF 4",

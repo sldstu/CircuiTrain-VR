@@ -1,0 +1,15 @@
+{
+  "source": "Assets/_CircuiTrain/Art/Environment/PowerPlant/Grounding inspection display.glb",
+  "output": "grounding_display.glb",
+  "triangles_before": 1909661,
+  "triangles_after": 30000,
+  "texture_size": 1024,
+  "height_m": 0.16,
+  "dimensions_m": [
+    0.7492,
+    0.5684,
+    0.16
+  ],
+  "method": "Voxel surface rebuild, edge-collapse reduction, smart UV unwrap, selected-to-active base colour, roughness/metal and normal bake",
+  "seconds": 37.5
+}

@@ -1,4 +1,4 @@
-Started 2026-10-14T20:19:24.1305983Z
+Started 2026-10-18T14:14:30.9236962Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Location 4 is locked for a new learner
@@ -32,11 +32,14 @@ PASS The breaker trips: the whole bay goes dark
 PASS Lockout: the learner's own lock and tag go on the breaker
 PASS Inside a light: its terminal block, L first
 PASS ... then the ground and N
+PASS After the explanation, the job's steps in order: NOW REMEMBER · WIRING A FACTORY LIGHT (6 steps)
+PASS Nothing starts until the steps are read
+PASS Got it puts the steps away
 PASS Then the guide sets the lesson
 PASS The drawing is put away and the row is lit again
 PASS The clamp closes round the home run: 0.80 A (0.80)
 PASS The clamp's jaw is round the wire
-PASS The clamp is in view ((0.56, 0.72, 0.99))
+PASS The clamp is in view ((0.57, 0.72, 0.99))
 PASS Then round light B's own red wire: 0.16 A
 PASS The clamp is shown; the learner's turn
 PASS The panel corner shows both breakers, the lockout station and the switch
@@ -64,7 +67,7 @@ PASS Circling the top screw clockwise fits outlet A in its box
 PASS Circling the top screw clockwise fits outlet B in its box
 PASS Clicking the lock takes it off
 PASS Power back: the row and the new light A are lit
-PASS On A~ the camera moves in on the home run, right of the meter close-up ((0.56, 0.72, 0.99))
+PASS On A~ the camera moves in on the home run, right of the meter close-up ((0.57, 0.72, 0.99))
 PASS Clicking the home run on A~ closes the clamp round it and proves the job
 PASS The clamp reads 0.96 A for six lights
 PASS The new light is in, with no mistake
@@ -79,6 +82,9 @@ PASS Then the lesson card
 PASS The solo job is now open, Lord Overload not yet
 PASS Next mission: the flickering row
 PASS Kuya Jouel speaks first
+PASS After the explanation, the job's steps in order: NOW REMEMBER · FIXING THE FLICKERING ROW (6 steps)
+PASS Nothing starts until the steps are read
+PASS Got it puts the steps away
 PASS The solo job starts, no help
 PASS Light A flickers and light B is dark; the rest of the row is lit
 LOG Mission card picture rendered for FAC-SOLO-01
@@ -95,6 +101,9 @@ PASS Circuit 9's box, with nothing on it
 PASS His trick: the machines tapped onto light A
 PASS The home run overloaded
 PASS And light B: hooked the wrong way
+PASS After the explanation, the job's steps in order: NOW REMEMBER · LORD OVERLOAD'S ROW (7 steps)
+PASS Nothing starts until the steps are read
+PASS Got it puts the steps away
 PASS The guide names Lord Overload and sets the job
 PASS Start plays Lord Overload's entrance before the fight
 PASS He stomps in through the roll-up door
@@ -108,6 +117,8 @@ LOG Clamp:HomeRun reads 22.4 A
 PASS The clamp finds it: 22.4 A on the lighting circuit
 PASS Nothing pops up in a boss fight
 LOG ProveDead:AN-AL reads 0.0 (AcVolts)
+PASS By mouse, the pliers pick up the machines' TapLine
+PASS Circling ML hooks it onto circuit 9's block
 LOG TestCircuit:AN-AL reads 176 (Ohms)
 PASS Circling the top screw clockwise fits outlet A in its box
 PASS Circling the top screw clockwise fits outlet B in its box
@@ -125,4 +136,4 @@ PASS FAC-SOLO-01 shows as completed
 PASS FAC-BOSS-01 shows as completed
 PASS The machines run on circuit 9 and the row is lit
 PASS Back to the missions: Lord Overload is put away, his voice and sparks with him
-PASSED 2026-10-14T20:22:54.3770383Z
+PASSED 2026-10-18T14:17:50.9108553Z

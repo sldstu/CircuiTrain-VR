@@ -80,8 +80,9 @@ namespace CircuiTrain.EditorTools
             var hazard=Lit("Fac_HazardStripes",Color.white,.35f,HazardTexture(Materials+"Fac_HazardStripes.png"),new Vector2(4,1));
             var black=Lit("Fac_BlackPlastic",new Color(.05f,.05f,.06f),.40f,null,Vector2.one);
             var chrome=Lit("Fac_Chrome",new Color(.80f,.81f,.83f),.85f,null,Vector2.one,.9f);
-            var sky=Unlit("Fac_Daylight",new Color(.94f,.96f,1f));
-            var yard=Unlit("Fac_YardConcrete",new Color(.80f,.79f,.76f));
+            // Daylight outside the door and the high windows: unlit, so it reads bright whatever lights the bay.
+            var sky=Unlit("Fac_Daylight",Color.white,SkyTexture(Materials+"Fac_Sky.png"),Vector2.one);
+            var yard=Unlit("Fac_YardConcrete",Color.white,YardTexture(Materials+"Fac_YardConcrete.png"),new Vector2(1.7f,2.7f));
             var glass=Lit("Fac_WindowGlass",new Color(.80f,.88f,.92f),.85f,null,Vector2.one);
 
             var old=GameObject.Find(RootName);
@@ -156,7 +157,8 @@ namespace CircuiTrain.EditorTools
             door.transform.localPosition=new Vector3(Right-.3f,2.0f,doorZ); door.transform.localRotation=Quaternion.Euler(22,-90,0);
             door.type=LightType.Spot; door.spotAngle=110; door.range=11; door.intensity=3.0f; door.color=new Color(1f,.96f,.88f); door.shadows=LightShadows.Soft; door.shadowStrength=.45f;
             // The maintenance crew's battery work light on its tripod: it keeps the wall lit when the row is off.
-            WorkLight(root,new Vector3(.35f,0,Back-1.75f),new Vector3(-1.9f,1.75f,Back),black,yellow,chrome,lights,log);
+            // It stands at the far left, clear of the overview and of every shot of Lord Overload by the ladder.
+            WorkLight(root,new Vector3(-4.3f,0,Back-2.7f),new Vector3(-1.9f,1.75f,Back),black,yellow,chrome,lights,log);
             log.AppendLine("Hung "+RowX.Length+" row battens; daylight through "+highWindows.Length+" high windows and the roll-up door.");
 
             // ---------------------------------------------------------------- the work wall
@@ -289,8 +291,29 @@ namespace CircuiTrain.EditorTools
                 Cube(door,"Guide rail",new Vector3(.0f,height*.5f,side*(width*.5f+.04f)),new Vector3(.08f,height,.06f),steel);
                 Cube(door,"Bollard stripe",new Vector3(-.04f,.45f,side*(width*.5f+.04f)),new Vector3(.01f,.9f,.065f),yellow);
             }
-            Cube(door,"Yard",new Vector3(3.0f,-.04f,0),new Vector3(6f,.06f,width+4f),yard);
-            Cube(door,"Sky",new Vector3(6.0f,height*.5f,0),new Vector3(.02f,height*2,width+6f),sky);
+            // Outside: the yard's concrete with its walkway line, pallets and a drum by the door, and across
+            // the yard the next warehouse's corrugated wall with its own loading door, under the sky.
+            Cube(door,"Yard",new Vector3(5.0f,-.04f,0),new Vector3(10f,.06f,16f),yard);
+            Cube(door,"Walkway line",new Vector3(1.1f,-.006f,0),new Vector3(.10f,.012f,14f),Unlit("Fac_DaylitYellow",new Color(.96f,.78f,.16f)));
+            var neighbour=Group(door,"Next warehouse",new Vector3(8.6f,0,0));
+            Cube(neighbour,"Corrugated wall",new Vector3(0,3.0f,0),new Vector3(.3f,6f,20f),Unlit("Fac_NeighbourSiding",new Color(.74f,.80f,.86f),SidingTexture(Materials+"Fac_Siding.png"),new Vector2(1,40)));
+            Cube(neighbour,"Plinth",new Vector3(-.17f,.45f,0),new Vector3(.06f,.9f,20f),Unlit("Fac_NeighbourPlinth",new Color(.66f,.65f,.62f)));
+            var trim=Unlit("Fac_NeighbourTrim",new Color(.42f,.47f,.52f));
+            Cube(neighbour,"Gutter",new Vector3(-.2f,5.95f,0),new Vector3(.18f,.14f,20.2f),trim);
+            Cube(neighbour,"Loading door",new Vector3(-.16f,1.8f,1.6f),new Vector3(.04f,3.4f,3.0f),Unlit("Fac_NeighbourShutter",new Color(.86f,.86f,.88f),Materials+"Fac_ShutterSlats.png",new Vector2(1,3.4f/.08f)));
+            foreach(float z in new[]{.05f,3.15f}) Cube(neighbour,"Door jamb",new Vector3(-.17f,1.8f,z),new Vector3(.05f,3.6f,.12f),trim);
+            var glass=Unlit("Fac_NeighbourGlass",new Color(.30f,.38f,.46f));
+            foreach(float z in new[]{-2.6f,-5.6f,5.4f}) {
+                Cube(neighbour,"Window",new Vector3(-.16f,3.9f,z),new Vector3(.04f,.9f,1.6f),glass);
+                Cube(neighbour,"Window sill",new Vector3(-.2f,3.42f,z),new Vector3(.08f,.05f,1.7f),trim);
+            }
+            var sign=Group(neighbour,"Warehouse sign",new Vector3(-.18f,4.9f,1.6f)); sign.localRotation=Quaternion.Euler(0,90,0);
+            Text(sign,"WAREHOUSE 2",Vector3.zero,.06f,new Color(.20f,.26f,.32f),TextAnchor.MiddleCenter);
+            var wood=Unlit("Fac_PalletWood",new Color(.66f,.52f,.34f));
+            for(int i=0;i<3;i++) Cube(door,"Pallet",new Vector3(1.9f,.07f+i*.15f,-2.3f),new Vector3(1.0f,.13f,1.2f),wood);
+            Cube(door,"Cartons on the pallets",new Vector3(1.9f,.7f,-2.3f),new Vector3(.9f,.5f,1.1f),Unlit("Fac_DaylitCarton",new Color(.72f,.58f,.40f)));
+            Rod(door,"Drum",new Vector3(1.5f,.45f,2.2f),.58f,.9f,Unlit("Fac_DaylitDrum",new Color(.16f,.36f,.62f)),Vector3.zero);
+            Cube(door,"Sky",new Vector3(16f,6f,0),new Vector3(.02f,16f,40f),sky);
         }
         /// <summary>A steel roof truss across the bay at <paramref name="z"/>: top and bottom chords and diagonal webs.</summary>
         static void Truss(Transform parent,float z,float span,Material steel)
@@ -601,6 +624,42 @@ namespace CircuiTrain.EditorTools
             }
             return SaveTexture(path,p,w,h,64,true);
         }
+        /// <summary>Daylight sky: deep blue overhead fading to a pale haze at the horizon (bottom).</summary>
+        static string SkyTexture(string path)
+        {
+            const int w=4, h=128;
+            var p=new Color[w*h];
+            for(int y=0;y<h;y++) {
+                float v=(float)y/(h-1);
+                var c=Color.Lerp(new Color(.88f,.92f,.97f),new Color(.46f,.66f,.92f),Mathf.SmoothStep(0,1,v));
+                for(int x=0;x<w;x++) p[y*w+x]=c;
+            }
+            return SaveTexture(path,p,w,h,128,false);
+        }
+        /// <summary>Yard concrete: a little mottling and saw-cut joints between the slabs.</summary>
+        static string YardTexture(string path)
+        {
+            const int w=256, h=256;
+            var p=new Color[w*h];
+            for(int y=0;y<h;y++) for(int x=0;x<w;x++) {
+                float n=Mathf.PerlinNoise(x*.06f,y*.06f)*.05f+Mathf.PerlinNoise(x*.31f+7,y*.31f+3)*.03f;
+                bool joint=x%128<2 || y%128<2;
+                float shade=joint ? .58f:.74f+n;
+                p[y*w+x]=new Color(shade,shade*.99f,shade*.96f);
+            }
+            return SaveTexture(path,p,w,h,256,true);
+        }
+        /// <summary>Corrugated siding: ribs across the texture's width, lit from one side.</summary>
+        static string SidingTexture(string path)
+        {
+            const int w=4, h=32;
+            var p=new Color[w*h];
+            for(int y=0;y<h;y++) {
+                float shade=.82f+.16f*Mathf.Sin((float)y/h*Mathf.PI*2);
+                for(int x=0;x<w;x++) p[y*w+x]=new Color(shade,shade,shade);
+            }
+            return SaveTexture(path,p,w,h,32,true);
+        }
         static string SaveTexture(string path,Color[] pixels,int w,int h,int max,bool repeat)
         {
             var texture=new Texture2D(w,h,TextureFormat.RGBA32,true); texture.SetPixels(pixels); texture.Apply();
@@ -690,12 +749,16 @@ namespace CircuiTrain.EditorTools
             m.globalIlluminationFlags=MaterialGlobalIlluminationFlags.None;
             EditorUtility.SetDirty(m); return m;
         }
-        static Material Unlit(string name,Color color)
+        static Material Unlit(string name,Color color) => Unlit(name,color,null,Vector2.one);
+        static Material Unlit(string name,Color color,string baseMap,Vector2 tiling)
         {
             string path=Materials+name+".mat";
             var m=AssetDatabase.LoadAssetAtPath<Material>(path);
             if(m==null) { m=new Material(Shader.Find("Universal Render Pipeline/Unlit")); AssetDatabase.CreateAsset(m,path); }
-            m.color=color; EditorUtility.SetDirty(m); return m;
+            m.color=color;
+            var tex=baseMap!=null ? AssetDatabase.LoadAssetAtPath<Texture2D>(baseMap):null;
+            m.SetTexture("_BaseMap",tex); m.SetTextureScale("_BaseMap",tiling);
+            EditorUtility.SetDirty(m); return m;
         }
         /// <summary>Renders a view of the saved scene to a PNG, for review without entering Play Mode.</summary>
         static void Capture(Vector3 position,Quaternion rotation,float field,string path)

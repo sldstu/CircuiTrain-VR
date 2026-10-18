@@ -27,6 +27,7 @@ namespace CircuiTrain.Training
                 if (session.IsConnectMission) return session.ReplayingConnect;
                 if (session.IsSchoolIntro) return session.ReplayingBond;
                 if (session.IsFactoryIntro) return session.ReplayingLight;
+                if (session.IsPowerIntro) return session.ReplayingPanel;
                 // The attempt being shown does not count: a first win or Game Over plays in full.
                 string current = session.Stage == TrainingStage.Result ? session.Result?.id : session.Snapshot?.id;
                 return PlayedBefore(session.MissionId, current);
@@ -47,7 +48,7 @@ namespace CircuiTrain.Training
 
         bool GuideSkippable =>
             session.IsBasicsMission ? session.Stage == TrainingStage.BasicsTeaching || session.Stage == TrainingStage.BasicsDemonstration
-            : session.IsSchoolIntro || session.IsFactoryIntro ? session.Stage == TrainingStage.BoardDemonstration
+            : session.IsSchoolIntro || session.IsFactoryIntro || session.IsPowerIntro ? session.Stage == TrainingStage.BoardDemonstration
             : session.IsConnectMission && (session.Stage == TrainingStage.BoardSymbolTeaching || session.Stage == TrainingStage.BoardSymbolPractice);
 
         void BuildGuideSkip()
@@ -98,6 +99,12 @@ namespace CircuiTrain.Training
             {
                 // The clamp seen before: straight to the learner's own lockout.
                 StopClampDemo();
+                session.BoardDemonstrationCompleted();
+            }
+            else if (session.IsPowerIntro && session.Stage == TrainingStage.BoardDemonstration)
+            {
+                // The clamp seen before: straight to the learner's own lockout of the main.
+                StopPanelDemo();
                 session.BoardDemonstrationCompleted();
             }
 

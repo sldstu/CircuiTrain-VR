@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using CircuiTrain.UI.Style;
+using CircuiTrain.Vr;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -52,6 +53,9 @@ namespace CircuiTrain.Training
             var title = GameUi.Heading(column.rectTransform, "Title", "Paused", 58, GameUi.Accent);
             GameUi.Row(title.rectTransform, 34, 70, 44);
             pauseMission = GameUi.Label(column.rectTransform, "Mission", "", 22, GameUi.Text, FontStyle.Bold);
+            // A long mission name shrinks to one line rather than running into the phase below it.
+            pauseMission.resizeTextForBestFit = true; pauseMission.resizeTextMinSize = 14; pauseMission.resizeTextMaxSize = 22;
+            pauseMission.horizontalOverflow = HorizontalWrapMode.Wrap; pauseMission.verticalOverflow = VerticalWrapMode.Truncate;
             GameUi.Row(pauseMission.rectTransform, 108, 30, 44);
             pausePhase = GameUi.Label(column.rectTransform, "Phase", "", 17, GameUi.TextDim, FontStyle.Bold);
             GameUi.Row(pausePhase.rectTransform, 140, 26, 44);
@@ -238,8 +242,11 @@ namespace CircuiTrain.Training
             pausePhase.text = BoardMissionPhase;
             bool scored = session.Stage == TrainingStage.Assessment;
             MenuButton("Resume", ClosePauseMenu, GameButtonKind.Primary, GameUi.Skin.iconPlay);
-            if (CanRestart) MenuButton("Restart", () => Confirm(scored, "Restart the mission?",
-                "This attempt is saved as unfinished, and a new one starts.", "Restart", RestartMission), GameButtonKind.Secondary, GameUi.Skin.iconBolt);
+            if (CanRestart) MenuButton("Retry", () => Confirm(true, session.IsScoredBoard ? "Retry the mission?" : "Start the lesson again?",
+                session.IsScoredBoard ? "This attempt is saved as unfinished, and a new one starts from the beginning."
+                : Replaying ? "The practice starts again from the beginning, explanation and all."
+                : "You go back to the beginning, explanation and all. What you did so far stays in your record.", "Retry", RestartMission),
+                GameButtonKind.Secondary, GameUi.Skin.iconBolt);
             MenuButton("Controls", () => ShowPausePage("controls"), GameButtonKind.Secondary, GameUi.Skin.iconPulse);
             MenuButton("Settings", () => ShowPausePage("settings"), GameButtonKind.Secondary, GameUi.Skin.iconGear);
             MenuButton("Mission select", () => Confirm(scored, "Leave this mission?",
@@ -272,8 +279,11 @@ namespace CircuiTrain.Training
             DrawPause();
         }
 
+        /// <summary>Retry: a scored mission starts a new attempt; a guided introduction starts again from its beginning.</summary>
         bool CanRestart => session.IsScoredBoard ? session.Stage == TrainingStage.Assessment || session.Stage == TrainingStage.Ready
-            : session.ReplayingBasics || session.ReplayingConnect || session.ReplayingOutlet;
+            : session.CanRestartLesson;
+        /// <summary>An introduction being played again, unrecorded.</summary>
+        bool Replaying => session.ReplayingBasics || session.ReplayingConnect || session.ReplayingOutlet || session.ReplayingBond || session.ReplayingLight || session.ReplayingPanel;
 
         void Confirm(bool ask, string title, string body, string label, Action action)
         {
@@ -304,25 +314,10 @@ namespace CircuiTrain.Training
                 if (session.Stage == TrainingStage.Assessment) Command(() => session.Submit(EndReason.Abandoned));
                 StartHouseJob();
             }
-            else if (session.IsSchoolIntro)
+            else
             {
-                Command(() => { session.SelectMission(BoardAssessment.SchIntroMissionId); session.ReplayBond(); boardStation.ResetPresentation(); });
-            }
-            else if (session.IsFactoryIntro)
-            {
-                Command(() => { session.SelectMission(BoardAssessment.FacIntroMissionId); session.ReplayLight(); boardStation.ResetPresentation(); });
-            }
-            else if (session.IsResidentialIntro)
-            {
-                Command(() => { session.SelectMission(BoardAssessment.ResIntroMissionId); session.ReplayOutlet(); boardStation.ResetPresentation(); });
-            }
-            else if (session.IsBasicsMission)
-            {
-                Command(() => { session.SelectMission(BoardAssessment.BasicsMissionId); session.ReplayBasics(); boardStation.ResetPresentation(); });
-            }
-            else if (session.IsConnectMission)
-            {
-                Command(() => { session.SelectMission(BoardAssessment.ConnectMissionId); session.ReplayConnect(); boardStation.ResetPresentation(); });
+                // A guided introduction: back to its welcome and explanation, the board as it was at the start.
+                Command(() => { if (session.RestartLesson()) boardStation.ResetPresentation(); });
             }
         }
 
@@ -350,7 +345,7 @@ namespace CircuiTrain.Training
         {
             GameUi.Heading(pauseDetail, "Heading", "This mission", 26).rectTransform.Let(r => GameUi.Row(r, 40, 40, 44));
             bool boss = session.IsScoredBoard;
-            bool again = session.ReplayingBasics || session.ReplayingConnect || session.ReplayingOutlet;
+            bool again = Replaying;
             DetailText("Kind", boss ? (BoardAssessment.BossName(session.MissionId) != null ? "BOSS MISSION" : "SOLO JOB") + " · NO HELP · HP IS YOUR SCORE" : again ? "PLAYING AGAIN · NOT RECORDED" : "GUIDED LESSON · NOT SCORED",
                 17, boss ? GameUi.PurpleBright : GameUi.Guide, 90, 28, FontStyle.Bold);
             float top = 136;
@@ -395,7 +390,8 @@ namespace CircuiTrain.Training
                 top += 118;
             }
 
-            DetailText("Saved", boss ? "Restart or leaving now saves this attempt as unfinished." : again
+            top = DrawPauseSteps(top);
+            DetailText("Saved", boss ? "Retry or leaving now saves this attempt as unfinished." : again
                 ? "This is practice: nothing is recorded." : "Your progress is saved after every step.", 17, GameUi.TextDim, top + 10, 52);
         }
 
@@ -443,10 +439,35 @@ namespace CircuiTrain.Training
             Stepper("Room sound", 196, () => GameSettings.Ambience, v => GameSettings.Ambience = v);
             Toggle("Menu sounds", 282, () => GameSettings.MenuSounds, v => GameSettings.MenuSounds = v);
             Toggle("Camera shake", 368, () => GameSettings.CameraShake, v => GameSettings.CameraShake = v);
-            DetailText("Note", "Settings are kept on this device.", 16, GameUi.TextDim, 470, 30);
+            if (VrSession.Supported) DrawVrSettings();
+            DetailText("Note", "Settings are kept on this device.", 16, GameUi.TextDim, VrSession.Supported ? 712 : 470, 30);
         }
 
-        void Stepper(string name, float y, Func<int> read, Action<int> write)
+        /// <summary>The VR glasses switch and, while the glasses view is on, the picture's size and lens distance.</summary>
+        void DrawVrSettings()
+        {
+            // The glasses are played with the controller: the screen cannot be touched inside them.
+            bool ready = VrSession.Running || Gamepad.current != null || Application.isEditor;
+            Toggle(ready ? "VR glasses" : "VR glasses (connect the controller)", 454, () => VrSession.Running, on =>
+            {
+                if (on && ready) VrSession.Enter();
+                else if (!on) VrSession.Exit();
+                VrSession.Preferred = VrSession.Running;
+                ShowPausePage("settings");
+            });
+            if (!VrSession.Running) return;
+            Stepper("Picture size", 540, () => Mathf.RoundToInt(VrSession.Size * 100) + "%",
+                () => Mathf.InverseLerp(VrSession.MinSize, VrSession.MaxSize, VrSession.Size),
+                () => VrSession.Size -= VrSession.SizeStep, () => VrSession.Size += VrSession.SizeStep);
+            Stepper("Lens distance", 626, () => Mathf.RoundToInt(VrSession.Spread * 100) + "%",
+                () => Mathf.InverseLerp(VrSession.MinSpread, VrSession.MaxSpread, VrSession.Spread),
+                () => VrSession.Spread -= VrSession.SpreadStep, () => VrSession.Spread += VrSession.SpreadStep);
+        }
+
+        void Stepper(string name, float y, Func<int> read, Action<int> write) =>
+            Stepper(name, y, () => (read() * 10) + "%", () => read() / (float)GameSettings.Steps, () => write(read() - 1), () => write(read() + 1));
+
+        void Stepper(string name, float y, Func<string> text, Func<float> level, Action down, Action up)
         {
             var label = GameUi.Label(pauseDetail, name, name.ToUpperInvariant(), 18, GameUi.Text, FontStyle.Bold, TextAnchor.MiddleLeft);
             GameUi.TopLeft(label.rectTransform, 44, y, 250, 58);
@@ -454,11 +475,11 @@ namespace CircuiTrain.Training
             GameUi.TopLeft(value.rectTransform, 452, y, 104, 58);
             var bar = GameUi.Bar(pauseDetail, name + " level", GameUi.Accent, 10);
             GameUi.TopLeft(bar.Rect, 300, y + 24, 80, 10);
-            void Show() { value.text = (read() * 10) + "%"; bar.Value = read() / (float)GameSettings.Steps; }
-            var less = GameUi.Button(pauseDetail, name + " down", () => { write(read() - 1); Show(); }, GameButtonKind.Secondary, 26);
+            void Show() { value.text = text(); bar.Value = level(); }
+            var less = GameUi.Button(pauseDetail, name + " down", () => { down(); Show(); }, GameButtonKind.Secondary, 26);
             less.GetComponentInChildren<Text>().text = "–";
             GameUi.TopLeft((RectTransform)less.transform, 390, y + 4, 58, 50);
-            var more = GameUi.Button(pauseDetail, name + " up", () => { write(read() + 1); Show(); }, GameButtonKind.Secondary, 26);
+            var more = GameUi.Button(pauseDetail, name + " up", () => { up(); Show(); }, GameButtonKind.Secondary, 26);
             more.GetComponentInChildren<Text>().text = "+";
             GameUi.TopLeft((RectTransform)more.transform, 560, y + 4, 58, 50);
             Show();

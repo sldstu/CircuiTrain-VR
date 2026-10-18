@@ -12,7 +12,9 @@ namespace CircuiTrain.Training
         // Location 3, the school's computer lab.
         SchoolIntro, SchoolSolo, Floater,
         // Location 4, the factory bay's lighting circuit.
-        FactoryIntro, FactorySolo, LordOverload }
+        FactoryIntro, FactorySolo, LordOverload,
+        // Location 5, the power plant's distribution panel.
+        PowerIntro, PowerSolo, Archibald }
     public enum MistakeSeverity { Small, Workmanship, Dangerous }
     public enum BoardMistakeKind { LiveWork, EnergizedShort, NotIsolated, UnverifiedWork, UntestedEnergize, OhmsOnLive, ExposedCopper, WrongWrap,
         // Location 2 outlets (appended).
@@ -20,9 +22,11 @@ namespace CircuiTrain.Training
         // Location 3 bonding (appended).
         EnergizedUnbondedMetal, LooseConduit, UntestedBond,
         // Location 4 lighting (appended).
-        NoLockout, EnergizedLiveLuminaire, EnergizedLightMiswired }
-    /// <summary>What the scene should show for the latest observation.</summary>
-    public enum BoardEffect { None, Trip, Shock, Lit, Beep }
+        NoLockout, EnergizedLiveLuminaire, EnergizedLightMiswired,
+        // Location 5 protective devices (appended). ArcFlash: working inside the live panel in Archibald's fight, the accident itself.
+        EnergizedOversizedBreaker, EnergizedWrongBreaker, EnergizedDoubleTap, ArcFlash }
+    /// <summary>What the scene should show for the latest observation. Arc: the flash inside a live panel.</summary>
+    public enum BoardEffect { None, Trip, Shock, Lit, Beep, Arc }
 
     public sealed class BoardMistake
     {
@@ -37,6 +41,10 @@ namespace CircuiTrain.Training
             BoardMistakeKind.EnergizedLiveGround => MistakeSeverity.Dangerous,
             BoardMistakeKind.EnergizedUnbondedMetal => MistakeSeverity.Dangerous,
             BoardMistakeKind.EnergizedLiveLuminaire => MistakeSeverity.Dangerous,
+            BoardMistakeKind.EnergizedOversizedBreaker => MistakeSeverity.Dangerous,
+            BoardMistakeKind.ArcFlash => MistakeSeverity.Dangerous,
+            BoardMistakeKind.EnergizedWrongBreaker => MistakeSeverity.Workmanship,
+            BoardMistakeKind.EnergizedDoubleTap => MistakeSeverity.Workmanship,
             BoardMistakeKind.EnergizedLightMiswired => MistakeSeverity.Workmanship,
             BoardMistakeKind.LooseConduit => MistakeSeverity.Workmanship,
             BoardMistakeKind.ExposedCopper => MistakeSeverity.Workmanship,
@@ -62,6 +70,10 @@ namespace CircuiTrain.Training
             BoardMistakeKind.NoLockout => "Worked on the wiring without locking the breaker out",
             BoardMistakeKind.EnergizedLiveLuminaire => "Powered a light with the line on its ground screw",
             BoardMistakeKind.EnergizedLightMiswired => "Powered a light with a wire on the wrong terminal",
+            BoardMistakeKind.EnergizedOversizedBreaker => "Powered a circuit through a breaker too big for its wire",
+            BoardMistakeKind.EnergizedWrongBreaker => "Powered a circuit through a breaker the schedule does not call for",
+            BoardMistakeKind.EnergizedDoubleTap => "Powered the panel with two wires under one screw",
+            BoardMistakeKind.ArcFlash => "Worked inside the live panel: the arc flash",
             _ => "Wrapped the wire counter-clockwise, so it squeezed out loose" };
         /// <summary>Where a mistake happened, in words ("" when it was not at one part).</summary>
         public static string PlaceOf(string where)
@@ -71,7 +83,16 @@ namespace CircuiTrain.Training
             if(where.StartsWith("outlet-")) return "outlet "+where.Substring(7);
             if(where.StartsWith("light-")) return "light "+where.Substring(6);
             if(where.StartsWith("CONDUIT-")) return "conduit "+where.Substring(8);
+            if(where.StartsWith("slot-")) return where.EndsWith("A") ? "circuit 5's breaker":"circuit 3's breaker";
+            if(where=="panel" || where==WiringBoard.Can) return "the panel";
             return "";
+        }
+        /// <summary>The same, naming the panel's parts as the panel's (circuit 5's breaker screw, not an outlet's brass screw).</summary>
+        public static string PlaceOf(string where,BoardLayout layout)
+        {
+            if(layout==BoardLayout.PowerPanel && !string.IsNullOrEmpty(where) && (WiringBoard.TryParsePoint(where,out var point) || WiringBoard.TryPointOfNode(where,out point)))
+                return WiringBoard.NameIn(layout,point);
+            return PlaceOf(where);
         }
         public BoardMistake Copy() => (BoardMistake)MemberwiseClone();
     }
@@ -118,6 +139,13 @@ namespace CircuiTrain.Training
         public bool FoundOverload { get; private set; }
         /// <summary>Location 4: since the last wiring change, the clamp round the live home run read a sound load with every light on.</summary>
         public bool ClampVerified { get; private set; }
+        /// <summary>Location 5: since the last change, the clamp at this slot's breaker read a sound branch (A: circuit 5, B: circuit 3).</summary>
+        readonly bool[] clampOk=new bool[2];
+        public bool BranchProved(char slot) => clampOk[WiringBoard.SlotIndex(slot)];
+        /// <summary>Location 5, Archibald: someone worked inside the live panel. That is the accident: the fight ends there.</summary>
+        public bool ArcFlashed { get; private set; }
+        /// <summary>Location 5: the enclosure's bonding screw has been turned, so its bond must be proved again before power.</summary>
+        bool bondChanged;
         bool untestedCharged, notIsolatedCharged, unverifiedCharged, ohmsCharged, untestedBondCharged, noLockoutCharged;
         BoardAnalysis cachedAnalysis; int cachedAt=-1;
 
@@ -135,7 +163,9 @@ namespace CircuiTrain.Training
                 LastBlack=LastBlack, LastRed=LastRed, LastEffect=LastEffect, LastEffectAt=LastEffectAt, EffectSequence=EffectSequence,
                 Events=Events, Demonstrated=Demonstrated, untestedCharged=untestedCharged, notIsolatedCharged=notIsolatedCharged,
                 unverifiedCharged=unverifiedCharged, ohmsCharged=ohmsCharged, FoundBreak=FoundBreak, untestedBondCharged=untestedBondCharged,
-                EverLocked=EverLocked, FoundOverload=FoundOverload, ClampVerified=ClampVerified, noLockoutCharged=noLockoutCharged };
+                EverLocked=EverLocked, FoundOverload=FoundOverload, ClampVerified=ClampVerified, noLockoutCharged=noLockoutCharged,
+                ArcFlashed=ArcFlashed, bondChanged=bondChanged };
+            clampOk.CopyTo(c.clampOk,0);
             c.mistakes.AddRange(mistakes.Select(m=>m.Copy()));
             foreach(var i in inspected) c.inspected.Add(i);
             foreach(var k in checks) c.checks.Add(k);
@@ -148,14 +178,29 @@ namespace CircuiTrain.Training
         public int HP => Math.Max(0,100-mistakes.Sum(m=>m.Cost));
         public float HP01 => HP/100f;
         public bool Scored => Scenario==BoardScenario.MadameShort || Scenario==BoardScenario.MadameRevenge || Scenario==BoardScenario.ResidentialSolo || Scenario==BoardScenario.Revvy
-            || Scenario==BoardScenario.SchoolSolo || Scenario==BoardScenario.Floater || Scenario==BoardScenario.FactorySolo || Scenario==BoardScenario.LordOverload;
-        public bool GameOver => Scored && HP<60;
+            || Scenario==BoardScenario.SchoolSolo || Scenario==BoardScenario.Floater || Scenario==BoardScenario.FactorySolo || Scenario==BoardScenario.LordOverload
+            || Scenario==BoardScenario.PowerSolo || Scenario==BoardScenario.Archibald;
+        public bool GameOver => Scored && (HP<60 || ArcFlashed);
         public bool IsOutletJob => Layout!=BoardLayout.LampTrainer;
+        /// <summary>Location 5's distribution panel: breakers sized to their wire, every circuit landed, bonded and proved with the clamp.</summary>
+        public bool IsPanelJob => Layout==BoardLayout.PowerPanel;
+        /// <summary>The circuits this job is about, each proved with the clamp at its breaker before it is done.</summary>
+        public char[] JobSlots => Scenario==BoardScenario.PowerIntro ? new[]{'A'} : Scenario==BoardScenario.PowerSolo ? new[]{'B'} : new[]{'A','B'};
+        bool PanelComplete {
+            get {
+                var a=Analysis; var b=Board;
+                bool breakers=WiringBoard.Slots.All(s=>b.SlotRating(s)==WiringBoard.ScheduleAmps && b.BranchOn(s));
+                return b.BreakerState==BreakerState.On && !b.LockedOut && breakers && a.ReadyToEnergize && !b.HasOldEnds && b.DeadFrontOn && b.Fitted('C')
+                    && a.DoubleTaps.Count==0 && a.OversizedSlots.Count==0 && a.WrongSlots.Count==0 && !a.PanelOverloaded && a.DarkLoads.Count==0
+                    && a.BondingClean && a.ReversedPolarity.Count==0 && a.LiveGround.Count==0 && JobSlots.All(BranchProved)
+                    && (Scenario!=BoardScenario.Archibald || BondVerified && OutletChecked('C'));
+            }
+        }
         /// <summary>Location 3's lab wall: the job is the bonding, so its test is the continuity tests, not live outlet checks.</summary>
         public bool IsBondJob => Layout==BoardLayout.SchoolBond;
         /// <summary>Location 4's bay: the job is the lighting circuit, proved with the clamp meter.</summary>
         public bool IsLightingJob => Layout==BoardLayout.FactoryLighting;
-        public bool Complete => IsLightingJob
+        public bool Complete => IsPanelJob ? PanelComplete : IsLightingJob
             ? Board.BreakerState==BreakerState.On && !Board.LockedOut && Board.SwitchOn && Board.MachineBreakerOn && Analysis.ReadyToEnergize && !Board.HasOldEnds
                 && Board.Outlets.All(Board.Fitted) && !Analysis.Overloaded && !Analysis.MachinesOnLighting && Analysis.DarkLights.Count==0 && ClampVerified
             : IsBondJob
@@ -179,9 +224,9 @@ namespace CircuiTrain.Training
         /// <summary>This part read about 0 Ω from the ground bar since the wiring or a fitting last changed.</summary>
         public bool BondTested(BoardPoint part) => bondTests.Contains(part);
         /// <summary>Every part the job must bond has been proved bonded since the last change.</summary>
-        public bool BondVerified => IsBondJob && Board.BondTargets.All(bondTests.Contains);
+        public bool BondVerified => (IsBondJob || IsPanelJob) && Board.BondTargets.All(bondTests.Contains);
         /// <summary>Every part the job must bond has been measured since the last change (switching on after that is tested, if not wise).</summary>
-        public bool BondMeasured => IsBondJob && Board.BondTargets.All(bondMeasured.Contains);
+        public bool BondMeasured => (IsBondJob || IsPanelJob) && Board.BondTargets.All(bondMeasured.Contains);
 
         // ---------- The boss's health: verified progress, never time or clicks ----------
         /// <summary>This outlet screw holds its own conductor, cleanly and tight.</summary>
@@ -216,6 +261,19 @@ namespace CircuiTrain.Training
                         return new[]{ EverIsolated && EverLocked, FoundOverload,
                             !a.MachinesOnLighting && new[]{BoardPoint.ML,BoardPoint.MN,BoardPoint.MG}.All(ScrewRight) && b.Screws.Where(s=>WiringBoard.OutletOf(s)=='A').All(ScrewRight),
                             ScrewRight(BoardPoint.BL) && ScrewRight(BoardPoint.BN) && clean, Complete };
+                    case BoardScenario.PowerSolo:
+                        // The right breaker, the burnt end redone, the loose neutral tight, the job proved.
+                        return new[]{ EverIsolated && EverLocked, b.SlotRating('B')==WiringBoard.ScheduleAmps, ScrewRight(BoardPoint.BL), ScrewRight(BoardPoint.BN), Complete };
+                    case BoardScenario.Archibald:
+                        // One milestone for each trick he plays, each proved by the work, never by time.
+                        return new[]{ EverIsolated && EverLocked,
+                            FoundOverload || Inspected("breaker-B"),
+                            WiringBoard.Slots.All(s=>b.SlotRating(s)==WiringBoard.ScheduleAmps),
+                            a.DoubleTaps.Count==0 && ScrewRight(BoardPoint.AL) && ScrewRight(BoardPoint.AN),
+                            a.BondingClean && BondTested(BoardPoint.PanelCan),
+                            ScrewRight(BoardPoint.BL) && clean,
+                            WiringBoard.ScrewsOf('C').All(ScrewRight),
+                            Complete };
                     default: return Array.Empty<bool>();
                 }
             }
@@ -238,8 +296,9 @@ namespace CircuiTrain.Training
                 case TrainingAction.BoardMount: {
                     WiringBoard.TryParseOutlet(target,out char outlet);
                     // Unscrewing an outlet from its box (or opening a light's cover) handles it by its live terminals.
+                    // The panel's dead-front comes off without touching anything live: only the handles show through it.
                     var line=WiringBoard.Screw(outlet,BoardRole.Line);
-                    if(!TouchWiring((IsLightingJob ? "light-":"outlet-")+outlet,WiringBoard.NodeId(line),eventIndex,line)) return false;
+                    if(!(IsPanelJob && outlet!='C') && !TouchWiring((IsLightingJob ? "light-":"outlet-")+outlet,WiringBoard.NodeId(line),eventIndex,line)) return false;
                     bool fit=value=="fit";
                     if(fit==Board.Fitted(outlet)) return false;
                     Board.SetFitted(outlet,fit); return true;
@@ -261,7 +320,9 @@ namespace CircuiTrain.Training
                     BoardAssessment.TrySeat(value,out var screw,out bool clockwise);
                     var onto=WiringBoard.Lands(point) ? screw ?? WiringBoard.HomeScrew(point):point;
                     if(end.Seated || end.Strip==StripLength.None || Board.Tight(onto) || Board.LiveAt(onto)) return false;
-                    if(WiringBoard.Lands(point) && (!Board.Screws.Contains(onto) || WiringBoard.OutletOf(onto)!=WiringBoard.OutletOf(point) || Board.TailAt(onto)!=null)) return false;
+                    if(WiringBoard.Lands(point) && (!Board.Screws.Contains(onto) || !Board.SameBox(point,onto) || Board.TailAt(onto)!=null)) return false;
+                    // On the panel a red wire goes on a breaker, and a breaker must be in the slot to take it.
+                    if(IsPanelJob && (onto==BoardPoint.AL || onto==BoardPoint.BL) && Board.SlotRating(onto==BoardPoint.BL ? 'B':'A')==0) return false;
                     end.Seated=true; end.Terminal=onto; end.Wrap=clockwise ? WireWrap.Clockwise:WireWrap.CounterClockwise;
                     WiringChanged(); return true;
                 }
@@ -271,6 +332,7 @@ namespace CircuiTrain.Training
                     bool tighten=value=="tighten";
                     if(tighten==Board.Tight(point)) return false;
                     Board.SetTight(point,tighten);
+                    if(point==BoardPoint.PanelBond) bondChanged=true;
                     if(tighten) {
                         var under=WiringBoard.IsLandingScrew(point) ? Board.EndsAt(point).ToArray() : Board.HasEnd(point) ? new[]{point}:Array.Empty<BoardPoint>();
                         foreach(var end in under.Select(Board.EndRef)) {
@@ -292,6 +354,19 @@ namespace CircuiTrain.Training
                     WiringChanged(); return true;
                 }
                 case TrainingAction.BoardBreaker: {
+                    if(target=="breaker-A" || target=="breaker-B") {
+                        // A branch breaker's handle, on the panel's dead-front: switched like any breaker; a short behind it trips it.
+                        char slot=target[target.Length-1]; bool on=value=="on";
+                        if(Board.SlotRating(slot)==0 || on==Board.BranchOn(slot)) return false;
+                        Board.SetBranch(slot,on); cachedAt=-1;
+                        if(!on || !Board.Energized) return true;
+                        if(Board.Analyze().Live.State==CircuiTrain.Graph.CircuitState.LiveHazardous) {
+                            Board.SetBranch(slot,false);
+                            Mistake(BoardMistakeKind.EnergizedShort,"slot-"+slot,eventIndex); Effect(BoardEffect.Trip,"CB-"+slot);
+                            return false;
+                        }
+                        return Energized(eventIndex);
+                    }
                     if(target=="breaker-m") {
                         // Circuit 9, the machines' own: switched like any breaker; a short behind it trips it.
                         bool on=value=="on";
@@ -323,6 +398,15 @@ namespace CircuiTrain.Training
                     if(!Board.LockedOut) return false;
                     Board.LockedOut=false; return true;
                 }
+                case TrainingAction.BoardSlot: {
+                    // A breaker from the parts tray into an empty slot (it goes in OFF), or one taken out of its slot.
+                    char slot=target[0]; var screw=WiringBoard.SlotScrew(slot);
+                    if(!IsPanelJob || Board.DeadFrontOn) return false;
+                    if(value=="remove" ? Board.SlotRating(slot)==0 || Board.EndsAt(screw).Any() : Board.SlotRating(slot)!=0) return false;
+                    if(!TouchWiring("slot-"+slot,"CB-"+slot,eventIndex,screw)) return false;
+                    Board.SetSlot(slot,value=="remove" ? 0:int.Parse(value,CultureInfo.InvariantCulture));
+                    WiringChanged(); return true;
+                }
                 case TrainingAction.BoardSwitch: {
                     if(IsOutletJob && !IsLightingJob) return false;
                     bool on=value=="on";
@@ -334,9 +418,23 @@ namespace CircuiTrain.Training
                 case TrainingAction.BoardMeasure: {
                     var (black,red)=BoardAssessment.ProbePair(target);
                     if(!Board.Has(black) || !Board.Has(red)) return false;
+                    // The dead-front hides the bus, the bars and the breaker screws: take it off to reach them with the probes.
+                    // The clamp goes round a circuit's cable where it leaves the panel, so it needs no opening.
                     var mode=(MeterMode)Enum.Parse(typeof(MeterMode),value);
+                    if(IsPanelJob && mode!=MeterMode.Amps && Board.DeadFrontOn && (PanelInside(black) || PanelInside(red))) return false;
                     var reading=Board.Measure(mode,black,red);
                     LastReading=reading; HasReading=true; LastBlack=black; LastRed=red;
+                    if(mode==MeterMode.Amps && IsPanelJob) {
+                        // The clamp at a breaker's screw reads its whole branch: over the wire's 20 A is the overload found;
+                        // a sound branch on the schedule's breaker, after the last change, proves that circuit.
+                        char slot=black==BoardPoint.BL || black==BoardPoint.BLine ? 'B':'A';
+                        if(reading.Value>WiringBoard.PanelWireAmps) FoundOverload=true;
+                        else if((black==BoardPoint.AL || black==BoardPoint.BL) && reading.Value>0 && Board.SlotRating(slot)==WiringBoard.ScheduleAmps) {
+                            var a=Analysis; string load=slot=='A' ? WiringBoard.Fan:WiringBoard.OutletLoad;
+                            if(!a.PanelOverloaded && !a.DoubleTaps.Contains(black) && !a.DarkLoads.Contains(load)) clampOk[WiringBoard.SlotIndex(slot)]=true;
+                        }
+                        return true;
+                    }
                     if(mode==MeterMode.Amps) {
                         // The clamp round the live home run: over the breaker's rating is the overload found; a sound
                         // load with every light on, after the last change, proves the job.
@@ -357,7 +455,7 @@ namespace CircuiTrain.Training
                         TestedSinceChange=true; HasTest=true; LastTest=reading; LastTestSwitchOn=Board.SwitchOn; untestedCharged=false;
                     }
                     // A bond test: Ω from the ground bar to a part that must be bonded, on the dead circuit.
-                    if(mode==MeterMode.Ohms && !Board.Energized && IsBondJob && (black==BoardPoint.GroundBar || red==BoardPoint.GroundBar)) {
+                    if(mode==MeterMode.Ohms && !Board.Energized && (IsBondJob || IsPanelJob) && (black==BoardPoint.GroundBar || red==BoardPoint.GroundBar)) {
                         var part=black==BoardPoint.GroundBar ? red:black;
                         if(Board.BondTargets.Contains(part)) {
                             bondMeasured.Add(part);
@@ -380,8 +478,10 @@ namespace CircuiTrain.Training
         bool TouchWiring(string where,string at,int eventIndex,BoardPoint? point=null)
         {
             if(point!=null ? Board.LiveAt(point.Value) : Board.BreakerState==BreakerState.On) {
-                Mistake(BoardMistakeKind.LiveWork,where,eventIndex);
-                Effect(BoardEffect.Shock,at);
+                // In Archibald's fight a tool inside the live panel is the accident he was made of.
+                bool arc=Scenario==BoardScenario.Archibald && !(point!=null && WiringBoard.OutletOf(point.Value)=='C');
+                Mistake(arc ? BoardMistakeKind.ArcFlash:BoardMistakeKind.LiveWork,where,eventIndex);
+                Effect(arc ? BoardEffect.Arc:BoardEffect.Shock,at);
                 return false;
             }
             // Circuit 9's block is dead because its own breaker is off: the lighting circuit's isolation is another matter.
@@ -389,12 +489,16 @@ namespace CircuiTrain.Training
             if(Board.BreakerState==BreakerState.Tripped && !notIsolatedCharged) { notIsolatedCharged=true; Mistake(BoardMistakeKind.NotIsolated,where,eventIndex); }
             else if(Board.BreakerState==BreakerState.Off && !IsolationVerified && !unverifiedCharged) { unverifiedCharged=true; Mistake(BoardMistakeKind.UnverifiedWork,where,eventIndex); }
             // In the factory a breaker that is only switched off can be switched on by anyone: it carries your lock first.
-            if(IsLightingJob && Board.BreakerState==BreakerState.Off && !Board.LockedOut && !noLockoutCharged) { noLockoutCharged=true; Mistake(BoardMistakeKind.NoLockout,where,eventIndex); }
+            if((IsLightingJob || IsPanelJob) && Board.BreakerState==BreakerState.Off && !Board.LockedOut && !noLockoutCharged) { noLockoutCharged=true; Mistake(BoardMistakeKind.NoLockout,where,eventIndex); }
             return true;
         }
+        /// <summary>Location 5: a part behind the panel's dead-front (the bus, the bars, the enclosure, the breaker screws and the wires there).</summary>
+        static bool PanelInside(BoardPoint point) => point==BoardPoint.Bus || point==BoardPoint.NeutralBar || point==BoardPoint.GroundBar || point==BoardPoint.PanelCan
+            || point==BoardPoint.PanelBond || WiringBoard.OutletOf(point)=='A' || WiringBoard.OutletOf(point)=='B';
         /// <summary>An outlet screwed into its box hides its screws and tails: pull it out first.</summary>
         bool OutletClosed(BoardPoint point)
         {
+            if(IsPanelJob && PanelInside(point)) return Board.DeadFrontOn;
             char outlet=WiringBoard.OutletOf(point);
             return outlet!='\0' && Board.Fitted(outlet);
         }
@@ -411,6 +515,29 @@ namespace CircuiTrain.Training
                 Effect(BoardEffect.Trip,site);
                 StartIsolation();
                 return false;
+            }
+            if(IsPanelJob) {
+                // Nothing here trips at once: an oversized breaker and a floating enclosure wait for the fault.
+                foreach(var outlet in live.LiveGround) {
+                    var screw=WiringBoard.Screw(outlet,BoardRole.Ground);
+                    Mistake(BoardMistakeKind.EnergizedLiveGround,screw.ToString(),eventIndex); Effect(BoardEffect.Shock,WiringBoard.NodeId(screw));
+                }
+                foreach(var outlet in live.ReversedPolarity) Mistake(BoardMistakeKind.EnergizedReversedPolarity,"outlet-"+outlet,eventIndex);
+                if(live.Unbonded.Count>0) {
+                    Mistake(BoardMistakeKind.EnergizedUnbondedMetal,WiringBoard.Can,eventIndex);
+                    // With bare copper on it, the floating enclosure itself sits at 230 V.
+                    if(Board.Potential(BoardPoint.PanelCan)=='L') Effect(BoardEffect.Shock,WiringBoard.Can);
+                }
+                foreach(var slot in live.OversizedSlots) if(Board.BranchOn(slot)) Mistake(BoardMistakeKind.EnergizedOversizedBreaker,"slot-"+slot,eventIndex);
+                foreach(var slot in live.WrongSlots) if(Board.BranchOn(slot)) Mistake(BoardMistakeKind.EnergizedWrongBreaker,"slot-"+slot,eventIndex);
+                if(live.DoubleTaps.Count>0) Mistake(BoardMistakeKind.EnergizedDoubleTap,live.DoubleTaps[0].ToString(),eventIndex);
+                bool explainedHere(BoardPoint s) => live.LiveGround.Contains(WiringBoard.OutletOf(s)) || live.ReversedPolarity.Contains(WiringBoard.OutletOf(s)) || live.DoubleTaps.Contains(s);
+                var otherWrong=live.WrongTerminals.Where(s=>!explainedHere(s)).ToList();
+                if(otherWrong.Count>0) Mistake(BoardMistakeKind.EnergizedWrongTerminal,otherWrong[0].ToString(),eventIndex);
+                if(!TestedSinceChange && !untestedCharged) { untestedCharged=true; Mistake(BoardMistakeKind.UntestedEnergize,"",eventIndex); }
+                if(bondChanged && !BondMeasured && !untestedBondCharged) { untestedBondCharged=true; Mistake(BoardMistakeKind.UntestedBond,"",eventIndex); }
+                if(!live.DarkLoads.Contains(WiringBoard.Fan) && Board.BranchOn('A')) Effect(BoardEffect.Lit,WiringBoard.Fan);
+                return true;
             }
             if(IsLightingJob) {
                 // A light with the line on its ground screw makes its metal body live; a wire on the wrong
@@ -451,11 +578,12 @@ namespace CircuiTrain.Training
             return true;
         }
         void StartIsolation() { IsolationVerified=false; unverifiedCharged=false; notIsolatedCharged=false; noLockoutCharged=false; checks.Clear(); }
-        void WiringChanged() { TestedSinceChange=false; untestedCharged=false; checks.Clear(); bondTests.Clear(); bondMeasured.Clear(); untestedBondCharged=false; ClampVerified=false; }
+        void WiringChanged() { TestedSinceChange=false; untestedCharged=false; checks.Clear(); bondTests.Clear(); bondMeasured.Clear(); untestedBondCharged=false; ClampVerified=false; clampOk[0]=clampOk[1]=false; }
         void Effect(BoardEffect effect,string at) { LastEffect=effect; LastEffectAt=at; EffectSequence++; }
         void Mistake(BoardMistakeKind kind,string where,int eventIndex)
         {
             var severity=BoardMistake.SeverityOf(kind);
+            if(kind==BoardMistakeKind.ArcFlash) ArcFlashed=true;
             mistakes.Add(new BoardMistake {Kind=kind,Severity=severity,Cost=BoardMistake.CostOf(severity),Where=where,EventIndex=eventIndex});
         }
     }
@@ -466,7 +594,8 @@ namespace CircuiTrain.Training
         public static BoardLayout LayoutOf(BoardScenario scenario) => scenario==BoardScenario.Revvy ? BoardLayout.TwoOutlets
             : scenario==BoardScenario.ResidentialIntro || scenario==BoardScenario.ResidentialSolo ? BoardLayout.Outlet
             : scenario==BoardScenario.SchoolIntro || scenario==BoardScenario.SchoolSolo || scenario==BoardScenario.Floater ? BoardLayout.SchoolBond
-            : scenario==BoardScenario.FactoryIntro || scenario==BoardScenario.FactorySolo || scenario==BoardScenario.LordOverload ? BoardLayout.FactoryLighting : BoardLayout.LampTrainer;
+            : scenario==BoardScenario.FactoryIntro || scenario==BoardScenario.FactorySolo || scenario==BoardScenario.LordOverload ? BoardLayout.FactoryLighting
+            : scenario==BoardScenario.PowerIntro || scenario==BoardScenario.PowerSolo || scenario==BoardScenario.Archibald ? BoardLayout.PowerPanel : BoardLayout.LampTrainer;
 
         public static WiringBoard Start(BoardScenario scenario)
         {
@@ -543,6 +672,31 @@ namespace CircuiTrain.Training
                         .Landed(BoardPoint.BLine,BoardPoint.BL,StripLength.Good,WireWrap.CounterClockwise,true,true)
                         .Termination(BoardPoint.BNeutral,StripLength.Long,WireWrap.Clockwise,true,true)
                         .MachinePower(false).Power(BreakerState.On,true);
+                case BoardScenario.PowerIntro:
+                    // DP-1 is live with its dead-front on. Slot A (circuit 5) is empty: the new exhaust fan's cable
+                    // hangs in the panel, its three wires not yet prepared. Circuit 3 runs the outlet, as it should.
+                    return WiringBoard.Completed(BoardLayout.PowerPanel).Slot('A',0,false)
+                        .Unprepared(BoardPoint.ALine).Unprepared(BoardPoint.ANeutral).Unprepared(BoardPoint.AGround).Power(BreakerState.On,false);
+                case BoardScenario.PowerSolo:
+                    // The outlet's 3.5 mm² wire sits on a 40 A breaker, so it never trips: its red end is scorched
+                    // black under the breaker's screw, and its neutral was never tightened on the bar.
+                    return WiringBoard.Completed(BoardLayout.PowerPanel).Slot('B',40,true).Aged(BoardPoint.BLine)
+                        .Termination(BoardPoint.BNeutral,StripLength.Good,WireWrap.Clockwise,true,false).Power(BreakerState.On,false);
+                case BoardScenario.Archibald:
+                    // Every boss's trick in one live panel, its dead-front left off. Archibald's own: circuit 3's 3.5 mm²
+                    // wire on a 40 A breaker. Lord Overload's: the fan's cable under circuit 3's breaker and neutral
+                    // screw (two wires each), slot A empty, so 21 A runs on a 20 A wire and nothing trips. The Floater's:
+                    // the enclosure's bonding screw loose, so the can floats. Madame Short's: too much bare copper on
+                    // circuit 3's red wire, touching the can, which makes the floating can live. Revvy's: outlet C's
+                    // line and neutral swapped.
+                    return WiringBoard.Completed(BoardLayout.PowerPanel).Fit('A',false).Slot('A',0,false).Slot('B',40,true)
+                        .Landed(BoardPoint.ALine,BoardPoint.BL,StripLength.Good,WireWrap.Clockwise,true,true)
+                        .Landed(BoardPoint.ANeutral,BoardPoint.BN,StripLength.Good,WireWrap.Clockwise,true,true)
+                        .Termination(BoardPoint.BLine,StripLength.Long,WireWrap.Clockwise,true,true)
+                        .Fastened(BoardPoint.PanelBond,false)
+                        .Landed(BoardPoint.CLine,BoardPoint.CN,StripLength.Good,WireWrap.Clockwise,true,true)
+                        .Landed(BoardPoint.CNeutral,BoardPoint.CL,StripLength.Good,WireWrap.Clockwise,true,true)
+                        .Power(BreakerState.On,false);
                 default:
                     // Revvy reverses things. Outlet A: line and neutral swapped (a lamp still lights).
                     // Outlet B: line and ground swapped (a metal case would be live). Madame Short's

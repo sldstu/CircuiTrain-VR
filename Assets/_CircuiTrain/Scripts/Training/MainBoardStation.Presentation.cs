@@ -13,8 +13,44 @@ namespace CircuiTrain.Training
         AudioClip bang, zap, beep, clack;
         float effectsVolume=.8f;
         public bool OwnsCamera => ownsCamera;
+        readonly SeeThroughOccluders seeThrough=new SeeThroughOccluders();
+        readonly System.Collections.Generic.List<Transform> seeThroughKeep=new System.Collections.Generic.List<Transform>();
+        /// <summary>Objects drawn see-through in front of the work right now.</summary>
+        public int SeeThroughCount => seeThrough.FadedCount;
+        public bool IsSeeThrough(Renderer renderer) => seeThrough.IsFaded(renderer);
+        public string SeeThroughReport => seeThrough.Report;
+        /// <summary>The point the see-through close-up keeps clear, or null when nothing is zoomed in.</summary>
+        public Vector3? SeeThroughPoint => SeeThroughFocus();
 
         // ---------------------------------------------------------------- camera
+        /// <summary>
+        /// After a step is done in an introduction, the camera stays on the finished work this long, so
+        /// the learner sees the result before it moves on to the next step.
+        /// </summary>
+        public const float StepCameraHold=1.5f;
+        BoardZone? heldZone;
+        BoardZone heldFrom;
+        BoardPoint? heldInspecting;
+        float heldUntil;
+        /// <summary>The camera is still showing a finished step before it moves to the next one.</summary>
+        public bool CameraHolding => heldZone!=null;
+        /// <summary>Moves the camera to the guide's next step: at once for the first step, after the hold otherwise.</summary>
+        void GuideZone(BoardZone next,bool now)
+        {
+            heldZone=null;
+            if(now || next==Zone) { Zone=next; return; }
+            heldZone=next; heldFrom=Zone; heldInspecting=Inspecting; heldUntil=Time.unscaledTime+StepCameraHold;
+        }
+        void UpdateGuideZone()
+        {
+            if(heldZone==null) return;
+            // The learner moved the camera, took a close look or started on something meanwhile: their choice stands.
+            // The click that finished the step is not a new choice: only one a moment later counts.
+            bool newClick=press!=null && press.WasPressedThisFrame() && Time.unscaledTime>heldUntil-StepCameraHold+.25f;
+            if(Zone!=heldFrom || Inspecting!=heldInspecting || gesture!=Gesture.None || newClick) { heldZone=null; return; }
+            if(Time.unscaledTime<heldUntil) return;
+            Zone=heldZone.Value; heldZone=null;
+        }
         void UpdateCamera()
         {
             if(!Active || CinematicOwned || Application.platform==RuntimePlatform.Android) { if(!CinematicOwned) ReleaseCamera(); else ownsCamera=false; return; }
@@ -28,7 +64,8 @@ namespace CircuiTrain.Training
             else if(Inspecting!=null) CloseLook(Inspecting.Value,out position,out rotation,out field);
             else Desired(Zone,out position,out rotation,out field);
             // Moving between the workshop and the house is a cut, not a 14 m swoop.
-            if(OnHouse!=framedHouse) { framedHouse=OnHouse; basePosition=position; baseRotation=rotation; view.fieldOfView=field; }
+            // So is any jump of many metres (back from a cinematic shot in another room).
+            if(OnHouse!=framedHouse || Vector3.Distance(basePosition,position)>12f) { framedHouse=OnHouse; basePosition=position; baseRotation=rotation; view.fieldOfView=field; }
             float ease=1-Mathf.Exp(-6.5f*Time.unscaledDeltaTime);
             basePosition=Vector3.Lerp(basePosition,position,ease);
             baseRotation=Quaternion.Slerp(baseRotation,rotation,ease);
@@ -68,8 +105,31 @@ namespace CircuiTrain.Training
             float height=2*distance*Mathf.Tan(field*Mathf.Deg2Rad*.5f);
             position=focus-rotation*new Vector3(0,.06f*height,distance);
         }
+        /// <summary>
+        /// In a close-up, whatever stands between the camera and the work turns part-transparent.
+        /// The work itself, its fixture and the tools in hand never do.
+        /// </summary>
+        void UpdateSeeThrough()
+        {
+            seeThroughKeep.Clear();
+            seeThroughKeep.Add(transform);
+            if(houseFixture!=null) seeThroughKeep.Add(houseFixture.transform);
+            if(Board!=null) seeThroughKeep.Add(Board.transform);
+            if(Meter!=null) seeThroughKeep.Add(Meter.transform);
+            if(tools!=null) foreach(var tool in tools) if(tool!=null) seeThroughKeep.Add(tool.transform);
+            seeThrough.Update(view,SeeThroughFocus(),seeThroughKeep);
+        }
+        Vector3? SeeThroughFocus()
+        {
+            if(!Active || !ownsCamera || CinematicOwned) return null;
+            if(explainHeld) return explainFocus;
+            if(Inspecting!=null) return Fixture.TerminalPosition(Inspecting.Value);
+            if(Zone==BoardZone.Overview) return null;
+            return ZoneCentre(Zone);
+        }
         void ReleaseCamera()
         {
+            seeThrough.Clear();
             if(!ownsCamera) return;
             ownsCamera=false; rig.SuspendFraming(false);
             if(homeFieldOfView>0) view.fieldOfView=homeFieldOfView;

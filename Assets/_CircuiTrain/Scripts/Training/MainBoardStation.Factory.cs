@@ -19,7 +19,7 @@ namespace CircuiTrain.Training
         public bool Clamped => MeterMode==MeterMode.Amps && BlackProbe!=null && BlackProbe==RedProbe;
         bool ClampTarget(BoardPoint point) => state!=null && state.Board.ClampTargets.Contains(point);
         /// <summary>The dial's next position: OFF, V~, Ω, and on the clamp meter A~.</summary>
-        MeterMode NextDial(int step) { int n=OnFactory ? 4:3; return (MeterMode)((((int)MeterMode+step)%n+n)%n); }
+        MeterMode NextDial(int step) { int n=HasClamp ? 4:3; return (MeterMode)((((int)MeterMode+step)%n+n)%n); }
 
         // ---------------------------------------------------------------- zones and framing
         BoardZone FactoryZoneOf(BoardPoint point)
@@ -141,7 +141,7 @@ namespace CircuiTrain.Training
             var at=houseFixture.BreakerPosition;
             if(accepted) Say("Locked and tagged. Only your key opens it.",Tone.Plain,at);
             else if(state.Board.LockedOut) Say("Your lock is already on.",Tone.Warn,at);
-            else Say("Switch the lighting breaker OFF first, then lock it.",Tone.Warn,at);
+            else Say(OnPower ? "Switch the main breaker OFF first, then lock it.":"Switch the lighting breaker OFF first, then lock it.",Tone.Warn,at);
             return accepted;
         }
         public bool Unlock()
@@ -164,7 +164,7 @@ namespace CircuiTrain.Training
         /// <summary>On A~: the clamp closes round one conductor, and the current through it is read.</summary>
         public void PlaceClamp(BoardPoint point)
         {
-            if(!ClampTarget(point)) { Refuse("The clamp goes round one wire: the home run in the panel, or a red or white wire.",point); return; }
+            if(!ClampTarget(point)) { Refuse(OnPower ? "The clamp goes round one wire: a circuit's red wire in the wireway.":"The clamp goes round one wire: the home run in the panel, or a red or white wire.",point); return; }
             BlackProbe=point; RedProbe=point; nextProbeRed=false;
             ShowClamp(point);
             WorkshopSoundPlayer.Play(WorkshopCue.Clip);
@@ -179,7 +179,7 @@ namespace CircuiTrain.Training
         /// <summary>Leaving A~ opens the clamp; going to A~ takes the probes off.</summary>
         void SwitchClampMode(MeterMode from,MeterMode to)
         {
-            if(!OnFactory || (from==MeterMode.Amps)==(to==MeterMode.Amps)) return;
+            if(!HasClamp || (from==MeterMode.Amps)==(to==MeterMode.Amps)) return;
             BlackProbe=null; RedProbe=null; nextProbeRed=false; Meter.RestProbes();
         }
 

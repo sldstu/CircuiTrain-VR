@@ -18,7 +18,7 @@ namespace CircuiTrain.Training
     public sealed partial class MainBoardCinematic : MonoBehaviour
     {
         public enum Kind { None, ShortDemo, Entrance, Victory, GameOver, RevvyEntrance, RevvyVictory, RevvyGameOver, FloaterEntrance, FloaterVictory, FloaterGameOver,
-            OverloadEntrance, OverloadVictory, OverloadGameOver }
+            OverloadEntrance, OverloadVictory, OverloadGameOver, ArchibaldEntrance, ArchibaldVictory, ArchibaldGameOver, Ending }
         MainBoardStation station;
         Camera view;
         FocusRig rig;
@@ -56,7 +56,8 @@ namespace CircuiTrain.Training
             Kind.ShortDemo => 27.5f, Kind.Entrance => 8.5f, Kind.Victory => 11.6f, Kind.GameOver => 6,
             Kind.RevvyEntrance => 9.6f, Kind.RevvyVictory => 11.6f, Kind.RevvyGameOver => 6,
             Kind.FloaterEntrance => 10.2f, Kind.FloaterVictory => 13.2f, Kind.FloaterGameOver => 6,
-            Kind.OverloadEntrance => 11.2f, Kind.OverloadVictory => 13.0f, Kind.OverloadGameOver => 6, _ => 0 };
+            Kind.OverloadEntrance => 11.2f, Kind.OverloadVictory => 13.0f, Kind.OverloadGameOver => 6,
+            Kind.ArchibaldEntrance => 11.4f, Kind.ArchibaldVictory => 13.0f, Kind.ArchibaldGameOver => 7, Kind.Ending => 28.5f, _ => 0 };
         /// <summary>Every cinematic can be skipped once the mission has been played before; the experience decides.</summary>
         public bool Skippable => Active && SkipAllowed;
         /// <summary>Set by the experience: true only when this learner has played the mission before.</summary>
@@ -216,6 +217,10 @@ namespace CircuiTrain.Training
             if(kind==Kind.OverloadEntrance) LandOverload();
             if(kind==Kind.OverloadVictory && callback) VanishOverload();
             if(kind==Kind.OverloadEntrance || kind==Kind.OverloadVictory || kind==Kind.OverloadGameOver) { overloadEffects?.SetTimeScale(1); Bay?.ShowRow(true); }
+            // A skipped entrance still leaves Archibald on his spot; a skipped defeat still ends with him gone.
+            if(kind==Kind.ArchibaldEntrance) LandArchibald();
+            if(kind==Kind.ArchibaldVictory && callback) VanishArchibald();
+            if(kind==Kind.ArchibaldEntrance || kind==Kind.ArchibaldVictory || kind==Kind.ArchibaldGameOver || kind==Kind.Ending) { archibaldEffects?.SetTimeScale(1); Plant?.ShowLights(true); }
             practice.CinematicInputBlocked=false; operation.CinematicOwned=false;
             if(!station.OwnsCamera) rig.SuspendFraming(false);
             view.fieldOfView=homeField;
@@ -253,6 +258,10 @@ namespace CircuiTrain.Training
                 case Kind.OverloadEntrance: OverloadEntrance(); break;
                 case Kind.OverloadVictory: OverloadVictory(); break;
                 case Kind.OverloadGameOver: OverloadGameOver(); break;
+                case Kind.ArchibaldEntrance: ArchibaldEntrance(); break;
+                case Kind.ArchibaldVictory: ArchibaldVictory(); break;
+                case Kind.ArchibaldGameOver: ArchibaldGameOver(); break;
+                case Kind.Ending: Ending(); break;
             }
             if(Active && elapsed>=Length) Finish(true);
         }

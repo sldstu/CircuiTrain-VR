@@ -17,8 +17,9 @@ namespace CircuiTrain.Training
         {
             if(house==null || house.WorkWall==null) return;
             var wall=house.WorkWall; var wallOut=wall.up;
-            var size=school || factory ? new Vector2(.52f,.36f):new Vector2(.46f,.32f);
-            var centre=wall.position+wall.right*(factory ? -2.7f:school ? -.75f:1.0f)+Vector3.up*(factory ? 2.36f:school ? 1.64f:1.56f);
+            var size=power ? new Vector2(.56f,.38f):school || factory ? new Vector2(.52f,.36f):new Vector2(.46f,.32f);
+            // In the power room, above the lockout station, left of the panel.
+            var centre=wall.position+wall.right*(power ? -2.02f:factory ? -2.7f:school ? -.75f:1.0f)+Vector3.up*(power ? 1.95f:factory ? 2.36f:school ? 1.64f:1.56f);
             var root=new GameObject("Wiring plan").transform; root.SetParent(transform,true);
             // +Z into the wall, so the sheet faces the room.
             root.SetPositionAndRotation(centre+wallOut*.0045f,Quaternion.LookRotation(-wallOut,Vector3.up));
@@ -26,7 +27,7 @@ namespace CircuiTrain.Training
             var tape=Lit("Plan tape",new Color(.86f,.80f,.62f),.3f);
             foreach(float side in new[]{-1f,1f})
                 Box(root,"Tape",new Vector3(side*(size.x*.5f-.012f),size.y*.5f,-.0012f),new Vector3(.05f,.02f,.0008f),tape).localRotation=Quaternion.Euler(0,0,side*-12);
-            plan=root.gameObject.AddComponent<WiringPlan>(); plan.Draw(school,size,factory);
+            plan=root.gameObject.AddComponent<WiringPlan>(); plan.Draw(school,size,factory,power);
         }
     }
 }

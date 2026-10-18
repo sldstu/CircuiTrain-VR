@@ -23,7 +23,9 @@ namespace CircuiTrain.Training
         // Location 2 outlets: screw an outlet into its box or pull it out.
         BoardMount,
         // Location 4: lock out (or unlock) the breaker before work.
-        BoardLock }
+        BoardLock,
+        // Location 5: mount a breaker from the parts tray in a panel slot, or take one out.
+        BoardSlot }
 
     [Serializable] public sealed class EvidenceEvent
     {

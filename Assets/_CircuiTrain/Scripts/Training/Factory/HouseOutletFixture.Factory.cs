@@ -28,6 +28,10 @@ namespace CircuiTrain.Training
         readonly Dictionary<char,Renderer> tubes=new Dictionary<char,Renderer>();
         readonly Dictionary<char,Light> battenLamps=new Dictionary<char,Light>();
         readonly List<Vector3> machineCable=new List<Vector3>();
+        /// <summary>Lord Overload's tap: the cable he ran from circuit 9's box to a light (shown only while it is there).</summary>
+        MeshFilter tapCable;
+        // The tap cable's sheath, and the bends it and its conductors take along the wall.
+        const float TapSheath=.0068f, TapBend=.02f;
         Vector3 homeRunLow, homeRunHigh, machineRunLow, machineRunHigh, mainBreaker, neutralBar, groundBarPoint, switchPoint;
         bool flickerA, flickerB, litA, litB;
 
@@ -116,20 +120,69 @@ namespace CircuiTrain.Training
                 float x=BlockX(role);
                 CableMesh.Build(feed.sharedMesh,new List<Vector3>{new Vector3(x*.4f,.045f,h*.5f+.03f),new Vector3(x*.6f,.04f,.04f),new Vector3(x,.026f,.016f),new Vector3(x,.024f,.010f)},WireRadius*1.25f,.01f,10);
             }
-            // The machines' cable up the wall from the table to the gland under the box.
+            // The machines' cable from the table, clipped flat to the wall the way it is run: straight up,
+            // across under the box, and up into the gland.
             machineCable.Clear();
             var feedAt=bay!=null && bay.MachineFeed!=null ? bay.MachineFeed.position:anchor.TransformPoint(new Vector3(.2f,.03f,-1f));
             var start=anchor.InverseTransformPoint(feedAt);
             var gland=new Vector3(.035f,.03f,-h*.5f-.014f);
-            machineCable.AddRange(new[]{start+new Vector3(0,.01f,0),new Vector3(start.x,.028f,start.z+.08f),new Vector3(gland.x+.03f,.028f,gland.z-.18f),new Vector3(gland.x,.03f,gland.z-.05f),gland});
+            float across=gland.z-.16f;
+            machineCable.AddRange(new[]{start+new Vector3(0,.01f,0),new Vector3(start.x,.02f,start.z+.08f),new Vector3(start.x,.02f,across),
+                new Vector3(gland.x,.02f,across),new Vector3(gland.x,.03f,gland.z-.05f),gland});
             var cable=MeshObject(anchor,"Machines' cable",heavySheath);
             CableMesh.Build(cable.sharedMesh,machineCable,.0075f,.04f,12);
-            for(int i=0;i<3;i++) {
-                var clip=Box(anchor,"Cable clip",Vector3.Lerp(machineCable[1],machineCable[2],(i+1)/4f),new Vector3(.02f,.012f,.008f),zinc);
-                clip.localPosition=new Vector3(clip.localPosition.x,.012f,clip.localPosition.z);
-            }
+            ClipAlong(anchor,machineCable[1],machineCable[2]); ClipAlong(anchor,machineCable[2],machineCable[3]);
+            tapCable=MeshObject(anchor,"Tap cable",heavySheath);
             MakeTails(u,true);
             return u;
+        }
+        /// <summary>Saddle clips about every 30 cm along a straight run of cable on the wall (anchor space).</summary>
+        void ClipAlong(Transform anchor,Vector3 from,Vector3 to)
+        {
+            var along=to-from; int count=Mathf.Max(1,Mathf.FloorToInt(along.magnitude/.3f));
+            bool across=Mathf.Abs(along.x)>Mathf.Abs(along.z);
+            for(int i=1;i<=count;i++) {
+                var clip=Box(anchor,"Cable clip",Vector3.Lerp(from,to,i/(count+1f)),across ? new Vector3(.008f,.016f,.02f):new Vector3(.02f,.016f,.008f),zinc);
+                clip.localPosition=new Vector3(clip.localPosition.x,.018f,clip.localPosition.z);
+            }
+        }
+        /// <summary>The light whose block a machines' tail is hooked on, or being hooked onto: Lord Overload's tap.</summary>
+        char TapLight(WiringBoard state,BoardPoint tail)
+        {
+            var end=state.End(tail);
+            bool wrapping=wrapDegrees!=0 && wrapEnd==tail && !end.Seated && end.Strip!=StripLength.None;
+            if(!end.Seated && !wrapping) return '\0';
+            var screw=wrapping ? wrapScrew:end.Terminal;
+            if(WiringBoard.IsMachineScrew(screw)) return '\0';
+            char light=WiringBoard.OutletOf(screw);
+            return (light=='A' || light=='B') && Find(light)!=null ? light:'\0';
+        }
+        /// <summary>
+        /// The tap's run, circuit 9's box to a light, in the box's anchor space: out of the top knockout on
+        /// the light's side, up the wall, along it above the light and down into the batten's channel
+        /// beside its drop. <paramref name="lift"/> sets a conductor off the cable's middle, out from the
+        /// wall, so the three run inside the sheath.
+        /// </summary>
+        List<Vector3> TapRun(Unit box,char light,float lift)
+        {
+            var batten=Find(light);
+            Vector3 FromBatten(Vector3 p) => box.Anchor.InverseTransformPoint(batten.Anchor.TransformPoint(p));
+            const float boxTop=.065f, wall=.016f;
+            var entry=FromBatten(new Vector3(-.035f,.024f,ChannelHeight*.5f+.012f));
+            float above=FromBatten(new Vector3(0,0,ChannelHeight*.5f+.09f)).z;
+            float x=entry.x>=0 ? .045f:-.045f;
+            return new List<Vector3>{
+                new Vector3(x,.03f+lift,boxTop-.012f),new Vector3(x,.03f+lift,boxTop+.012f),new Vector3(x,wall+lift,boxTop+.05f),
+                new Vector3(x,wall+lift,above),new Vector3(entry.x,wall+lift,above),new Vector3(entry.x,entry.y+lift,entry.z+.03f),new Vector3(entry.x,entry.y+lift,entry.z)};
+        }
+        static float TapLift(int r) => Roles[r]==BoardRole.Line ? -.0034f:Roles[r]==BoardRole.Neutral ? .0034f:0;
+        void ApplyTapCable(WiringBoard state,Unit u)
+        {
+            if(tapCable==null) return;
+            char light='\0';
+            for(int r=0;r<3 && light=='\0';r++) light=TapLight(state,WiringBoard.Tail(u.Outlet,Roles[r]));
+            if(light=='\0') { tapCable.sharedMesh.Clear(); return; }
+            CableMesh.Build(tapCable.sharedMesh,TapRun(u,light,0),TapSheath,TapBend,12);
         }
         void BuildTerminalBlock(Unit u,string marks)
         {
@@ -284,6 +337,7 @@ namespace CircuiTrain.Training
             }
             for(int r=0;r<3;r++) { var screw=WiringBoard.Screw(u.Outlet,Roles[r]); SetScrew(screw,0,state.Tight(screw) ? 0:1); }
             for(int r=0;r<3;r++) BuildFactoryTail(state,u,r);
+            if(u.Outlet=='M') ApplyTapCable(state,u);
         }
         /// <summary>Breakers, the lock, the switch, and what is lit and running, from the board's own load flow.</summary>
         void ApplyFactory(WiringBoard state)
@@ -352,13 +406,21 @@ namespace CircuiTrain.Training
             bool machine=u.Outlet=='M';
             var inside=exit+new Vector3(0,0,machine ? -.025f:.025f);
             var route=new List<Vector3>{inside,exit};
-            var first=shape.Approach[0];
-            // The wire bows out from the wall between where it leaves and where it lands.
-            var bow=Vector3.Lerp(exit,first,.5f)+new Vector3(0,.018f+.02f*Mathf.Clamp01(Vector3.Distance(exit,first)/.3f),machine ? .01f:-.004f);
-            if(Vector3.Distance(exit,first)>.02f) route.Add(bow);
-            route.AddRange(shape.Approach);
+            char tapped=machine ? TapLight(state,tail):'\0';
+            if(tapped!='\0') {
+                // Lord Overload's tap: up through the open box and away in the tap cable, out of it only
+                // inside the light's channel, then onto the block.
+                route.AddRange(TapRun(u,tapped,TapLift(r)));
+                route.AddRange(shape.Approach);
+            } else {
+                var first=shape.Approach[0];
+                // The wire bows out from the wall between where it leaves and where it lands.
+                var bow=Vector3.Lerp(exit,first,.5f)+new Vector3(0,.018f+.02f*Mathf.Clamp01(Vector3.Distance(exit,first)/.3f),machine ? .01f:-.004f);
+                if(Vector3.Distance(exit,first)>.02f) route.Add(bow);
+                route.AddRange(shape.Approach);
+            }
             u.Grab[r]=shape.Grab;
-            CableMesh.Build(u.Tail[r].sharedMesh,route,machine ? WireRadius*1.25f:WireRadius,BendRadius,10);
+            CableMesh.Build(u.Tail[r].sharedMesh,route,machine ? WireRadius*1.25f:WireRadius,tapped!='\0' ? TapBend*.5f:BendRadius,10);
             u.TailRoute[r].Clear(); u.TailRoute[r].AddRange(route);
             u.CopperRoute[r].Clear(); u.CopperRoute[r].AddRange(shape.Copper);
             u.Copper[r].GetComponent<MeshRenderer>().sharedMaterial=state.End(tail).Old ? oldCopper:copperMat;
@@ -387,6 +449,7 @@ namespace CircuiTrain.Training
         /// <summary>Where the clamp closes round a conductor: the home run in the panel, or partway along a tail between its drop and its block.</summary>
         public Vector3 ClampPosition(BoardPoint point)
         {
+            if(power) return PowerClampPosition(point);
             if(point==BoardPoint.HomeRun || !WiringBoard.Lands(point)) return HomeRunPosition;
             var u=Find(WiringBoard.OutletOf(point)); if(u==null) return transform.position;
             int r=(int)WiringBoard.RoleOf(point)-1; var route=u.TailRoute[r];
@@ -396,6 +459,7 @@ namespace CircuiTrain.Training
         /// <summary>Along the conductor at the clamp, for closing the jaw square round it.</summary>
         public Vector3 ClampDirection(BoardPoint point)
         {
+            if(power) return panelRoot!=null ? panelRoot.forward:Vector3.up;
             if(point==BoardPoint.HomeRun || !WiringBoard.Lands(point)) return HomeRunDirection;
             var u=Find(WiringBoard.OutletOf(point)); if(u==null) return Vector3.up;
             int r=(int)WiringBoard.RoleOf(point)-1; var route=u.TailRoute[r];

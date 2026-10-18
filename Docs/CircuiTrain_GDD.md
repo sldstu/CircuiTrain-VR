@@ -213,6 +213,17 @@ Every mission declares four sets of knowledge tags:
 
 Later missions must combine new learning with relevant prior learning. These relationships drive prerequisites, targeted refreshers, instructor reporting, and the final qualification refresher.
 
+### 8.4 Pacing for every reader
+
+Owner decision, 2026-10-18: slow readers must never be left behind.
+
+- **Text waits for Next.** Each explanation beat and each line of a WATCH demonstration stays on screen until the learner presses Next. Next lights up only once that part has played, so it never skips anything; the demonstration's clock stands still while it waits.
+- **The camera lets the result sink in.** In a guided introduction, after a step is done the camera stays on the finished work for 1.5 seconds before it moves to the next step. If the learner moves the camera meanwhile, their choice stands.
+- **Now remember.** After the explanation and before Start, Locations 3 to 5 show the job's steps on one card, in the order the guide and the scoring expect them, each with what it is for (for example: lab breaker off, then prove it dead; find what floats with Ω; tighten the strap and coupling; land the jumper; prove every bond; only then breaker on). The learner presses Got it. The same steps are listed on the pause menu's mission page.
+- **Retry from the start.** The pause menu's Retry starts any mission again from its beginning. A scored mission saves the current attempt as unfinished and starts a new one. A guided introduction goes back to its welcome and explanation; an unfinished first run is recorded as restarted (`<lesson>-lesson-restarted`), so the steps done before stay in the teacher's record, and a practice run starts over unrecorded.
+- **Real effort.** A screw takes three full turns of the screwdriver to tighten or loosen.
+- **See the work.** In a close-up, anything between the camera and the work (furniture, a machine, a person) turns part-transparent; the work, its fixture and the tools in hand never do.
+
 ## 9 World and curriculum structure
 
 **Owner scope, 2026-10-06, revised twice on 2026-10-08:** retain five locations. Location 1 (Ohmar's house and garage) has **Tool basics → First connection → Madame Short → Madame Short's revenge**, rebuilt on a TESDA-style 230 V AC wiring board. Locations 2-5 each have **Introduction (guided) → Solo job (no guidance) → Boss (an upgraded version of the solo job that also uses earlier locations' skills)**. There are **sixteen parts: six unscored lessons and ten scored missions**. A part opens only after the previous one is cleared: lessons completed, scored missions passed with 60 or more. The six curriculum topics remain content groupings, not separate mission chains. The previous eighteen regular missions, separate Phantom Phase encounter and standalone qualification refresher remain removed from the active route.
@@ -527,11 +538,48 @@ His health falls only with verified milestones: isolated and locked, the overloa
 
 ### 9.5 Power plant
 
-NPC Engr. Voltaire De Guzman. Protective Devices maps to ELC741302 LO 2.2 and embeds distribution-panel work from ELC741301 LO 1.3.
+NPC Engr. Volt (Engr. Voltaire De Guzman). Protective Devices maps to ELC741302 LO 2.2 and embeds distribution-panel work from ELC741301 LO 1.3.
 
-1. **Introduction:** teach the protective-device roles and simulated checks used in the final encounter. Fold essential cumulative review into this introduction instead of adding a qualification-refresher mission.
-2. **Solo job:** the same protective-device check without guidance. Scored.
-3. **Archibald the Arc:** resolve one protective-device fault on an isolated simulated panel and verify its final state. Retain the safe stop/report response for hazardous or unsupported conditions. No separate GFCI room, substation mission or live high-voltage servicing sequence is required.
+#### Location 5 design (owner, approved 2026-10-17)
+
+The power plant's low-voltage distribution room (230 V), one work wall with distribution panel DP-1. Every mission uses the same board gameplay and controls as Locations 1 to 4 (strip, hook, tighten, the meter and its clamp, the lock), plus two new hands-on actions: a spare breaker taken from the parts tray and snapped into an empty slot (or pulled out of one), and the panel's dead-front unscrewed and screwed back on. HP is the score in both scored missions with the same rules. Location 5 opens when Lord Overload is passed; the solo job opens after the introduction, Archibald after the solo job is passed. After Archibald the campaign ends.
+
+| ID | Part | Scored |
+|---|---|---|
+| `PWR-INTRO-01` | The new circuit (guided) | No (recorded) |
+| `PWR-SOLO-01` | The breaker that never trips (no guidance) | Yes, HP is the score |
+| `PWR-BOSS-01` | Archibald the Arc | Yes, HP is the score |
+
+**The room.** Built in Main beyond the factory bay (`PowerRoomSetup`, `CircuiTrain/Location 5/Build Power Room` or `Temp/circuitrain-power-setup.request`): painted block walls with a grey dado, two motor-control cabinets, a grounding and bonding training display, the CO2 extinguisher, the steel door with its authorized-personnel notice, a battery emergency light that comes on when the room's lights go out, and a barred window onto the transformer yard (the transformer behind a DANGER · HIGH VOLTAGE · KEEP OUT fence, floodlight poles, the boiler house and its stack). What runs comes from the board's own load flow: the room's lights (circuit 1) while the main is on, the exhaust fan (circuit 5) and the dehumidifier on outlet C (circuit 3).
+
+**The work wall.** Panel DP-1 (door open, the panel schedule on its inside): the 60 A main breaker, the line bus, a branch row (circuit 1 for the lights, slot B for circuit 3, slot A for circuit 5, a spare), the neutral bar and the ground bar, each on insulators, and the green bonding screw that joins the ground bar to the enclosure. The dead-front covers it all but the handles. Beside the panel the wireway, its cover open, where each circuit's three wires pass from their conduit into the panel: circuit 5's down from the fan, circuit 3's up from outlet C. The parts tray of spare breakers (15, 20 and 40 A) and the lockout station hang beside it; outlet C is in a surface box with the dehumidifier plugged in; the exhaust fan is high in the wall.
+
+**New in this location.**
+- The breaker protects the wire, so it is sized to the wire, not the load (PEC): 2.0 mm² (AWG 14) gets 15 A, 3.5 mm² (AWG 12) gets 20 A, 5.5 mm² (AWG 10) gets 30 A. A bigger breaker never trips before the wire overheats (PEC Rule 5 in the rule engine).
+- The panel schedule: each circuit's breaker and wire, read before choosing a breaker.
+- Landing a circuit in a panel: red on its own breaker's screw, white on the neutral bar, green on the ground bar, one wire under each screw.
+- The main breaker locked out and the bus proved dead before the dead-front comes off; the enclosure's bond tested with Ω.
+- The clamp reads one conductor: a circuit's red wire in the wireway, so a live circuit is measured without opening the panel.
+
+**Cumulative review.** The introduction ends its explanation with everything from before, which still counts: strip about 2 cm and hook clockwise (Location 1), each wire on its own colour's screw (Location 2), bond the metal and prove it with Ω (Location 3), lock out and prove it with the clamp (Location 4). Every earlier mistake still costs HP, and Archibald brings back every earlier boss's trick.
+
+**Who speaks.** Engr. Volt runs the room and keeps the plant running; he says what is wrong in his own words (a fan whose circuit was never finished, an outlet whose wire smells burnt, a panel left open and humming), never how to fix it. The neutral GUIDE and WATCH labels teach.
+
+**The plan.** Sheet E-5: the room's floor plan with the panelboard DP-1, outlet C, the exhaust fan (EF) and the room's lights, the home runs of circuits 1, 3 and 5 with their wire marks, the panel schedule table and a "breaker for the wire" table, each symbol in its legend.
+
+**Introduction (`PWR-INTRO-01`).** The panel is live, slot A empty and the fan's three wires loose in the panel. The guide first clamps circuit 3's red wire in the wireway (13.8 A, the dehumidifier) and points at its C20 breaker and at the fan's empty slot. Then the learner switches the main off, locks it out, takes the dead-front off, proves the bus dead, snaps the schedule's 20 A breaker into slot A, lands the fan's three wires, tests with Ω, puts the dead-front back, takes the lock off, switches the main and circuit 5 on, and proves it with the clamp (7.2 A). Engr. Volt then asks what was done and the guide recaps it.
+
+**Solo job (`PWR-SOLO-01`).** Circuit 3 sits on a 40 A breaker, its red wire's end burnt, its white wire loose on the neutral bar. Lock out, prove dead, take the wrong breaker out (its wire off first), fit the 20 A one, redo the burnt end, tighten the neutral, test, close, power and prove it with the clamp.
+
+**Archibald the Arc (`PWR-BOSS-01`).** The reconstruction of the accident: someone worked inside a live panel. The panel starts open and live, and any work inside it before it is off, locked and proved dead is the arc flash itself: Game Over at once. His tricks, one from each boss: the fan tapped under circuit 3's screws, two wires on each, 21 A on a 20 A wire (Lord Overload); a 40 A breaker on 3.5 mm² wire (his own); the enclosure's bonding screw loose (The Floater); bare copper on circuit 3's red wire against the enclosure (Madame Short); outlet C's line and neutral swapped (Revvy). His health falls only with verified milestones: locked out, the overload found with the clamp, the right breakers, the fan on its own breaker, the bond tightened and proved, circuit 3's red redone, outlet C right, and the finished, proved panel.
+
+**Mistakes.** The earlier locations' mistakes all apply. New ones: powering a circuit through a breaker too big for its wire (dangerous, 40), through a breaker the schedule does not call for (workmanship, 15), with two wires under one screw (workmanship, 15), and the arc flash in Archibald's fight.
+
+**Archibald (presentation).** A figure made of the arc itself: he hovers, jitters and flickers out for a frame now and then, faster as he weakens. His voice is synthesized: a thin whine over a frying sizzle and sharp snaps. His entrance: the open panel crackles, the room's lights flicker, an arc jumps out and he grows out of it. His defeat: every proved fix jolts him, he sputters and goes out, and the room's lights come back steady. On Game Over a white flash and he laughs. As in every boss fight, nothing pops up for a mistake.
+
+**The ending.** After Archibald's first defeat the campaign's ending plays once (it can be watched again from the result card): calm and non-graphic, the memory of the accident comes back (the same panel a year ago, open and live, no lock, no meter, a white flash), then Manong Ohmar in his garage closes the story ("Off. Lock. Prove it dead. Test before power. Every time.") and CAMPAIGN COMPLETE.
+
+**Verification.** EditMode tests (`PowerTests`): the panel's circuits and clamp, breaker sizing, the dead-front, slots, the arc flash, Archibald's tricks, the guide solving every job with 100 HP, unlock order, lesson replay, instructor import. The power plant walkthrough (`Temp/circuitrain-power-playmode.request`, report in `Docs/Validation/PowerPlayMode.txt`) plays all three missions and the ending in Main.
 
 ## 10 Mission anatomy
 
@@ -689,6 +737,8 @@ World-space VR UI must remain readable without fine pointer precision. Buttons r
 The mission map uses five spatial location nodes, segmented illuminated paths, and purple corruption on locked areas. It is a navigation layer, not a substitute for mission content.
 
 **Map presentation (owner, 2026-10-09).** Every location carries a name plate with its number and progress (Start here, 2 of 4 cleared, Cleared, Coming soon, Locked). The next place to play sits larger, breathes with an amber halo, pings a ring from its base and has a bouncing numbered pin; cleared locations glow green; locked ones stay dark with a padlock and a dim plate. The stick (or the arrow keys) moves a highlight between locations, locked ones included, ✕ opens one and ○ goes back; inside a location the stick moves between the mission cards, which start on the next mission. Mission cards have no stars; their badge is a play mark when open, a check when cleared and a padlock when locked. When a location opens for the first time (finishing Location 1 opens Location 2, whose missions are still coming soon), the next visit to the map plays its reveal once: black bars, the camera flies to the cleared location (LOCATION CLEARED), then to the new one, whose padlock rattles and bursts into sparks while the silhouette fills with colour, under NEW LOCATION UNLOCKED. A mission card that has just opened plays a small reveal of its own, with a NEW tag. Reveals are remembered per learner on the device.
+
+**Map arrivals (owner, 2026-10-18).** The location reveal plays only on the visit right after the mission that opened the location for the first time (the first pass of a location's last mission), once. A location that is already open is never shown locked, so a new device, a reinstall or progress brought in from elsewhere replays no old reveals. A boss beaten again gets its own short moment instead: the camera flies to the location with a green flare under "REVVY DEFEATED AGAIN" (the boss's name), the location's number and name, and the run's HP, plus a note when the next location is already open; nothing unlocks or locks. Archibald's first defeat shows "POWER PLANT · LOCATION 5 CLEARED · THE CAMPAIGN IS COMPLETE".
 
 **One look everywhere (owner, 2026-10-09).** The mission HUD, tool rack, board readouts, pause menu, end cards and progress page use the Login, Dashboard and map style: navy panels with the cut top-right corner, a hairline border and the amber corner tick, amber primary buttons with dark text, bold upper-case labels. Boss bars are panels with an icon tile, the HP number and a bar coloured from green through amber to red. Madame Short's portrait sits on a violet backdrop of drifting circuit traces and a glow that flares with her sparks, instead of a flat dark background.
 

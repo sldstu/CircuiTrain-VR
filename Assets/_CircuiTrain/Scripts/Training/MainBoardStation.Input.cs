@@ -9,8 +9,8 @@ namespace CircuiTrain.Training
     public sealed partial class MainBoardStation
     {
         enum Gesture { None, Strip, Hook, Turn, Unhook, Mount }
-        /// <summary>Degrees the pliers circle to close a hook, and the screwdriver turns to tighten or loosen.</summary>
-        public const float HookDegrees=240, TurnDegrees=360;
+        /// <summary>Degrees the pliers circle to close a hook, and the screwdriver turns (three full turns, like a real screw) to tighten or loosen.</summary>
+        public const float HookDegrees=240, TurnDegrees=1080;
         /// <summary>A strip drag this fraction of the screen height long pulls the full 4 cm.</summary>
         public const float StripScreenFraction=.30f;
         /// <summary>Dragging the pliers this fraction of the screen height away pulls a loose hook off its screw.</summary>
@@ -30,6 +30,13 @@ namespace CircuiTrain.Training
         public int SymbolHovered { get; private set; } = -1;
         /// <summary>The terminal being looked at closely (clicked with no tool in hand).</summary>
         public BoardPoint? Inspecting { get; private set; }
+        /// <summary>
+        /// In a job, with a probe on, BACK steps out to the whole wall and keeps the meter and its probes,
+        /// so the other probe can go on a part across the room. The introduction moves the camera there
+        /// itself, so in it BACK still puts the meter down.
+        /// </summary>
+        bool BackKeepsProbes => !Guided && SelectedTool==(int)BoardTool.Meter && (BlackProbe!=null || RedProbe!=null) && Zone!=BoardZone.Overview;
+        string MeterBack => BackKeepsProbes ? "step back, the probes stay on":"put down";
         public string ControlsHint => padMode && SymbolPicking ? "Stick: move between parts · ✕: choose"
             : padMode && Interactive ? PadHint
             : !Interactive ? SymbolPicking ? "Point at the part · Click to choose":""
@@ -37,8 +44,9 @@ namespace CircuiTrain.Training
             : gesture==Gesture.Hook ? "Keep circling the screw until the ring is full"
             : gesture==Gesture.Turn ? "Keep circling · clockwise tightens, counter-clockwise loosens"
             : gesture==Gesture.Unhook ? "Keep pulling away from the screw"
-            : SelectedTool==(int)BoardTool.Meter && OnFactory && MeterMode==MeterMode.Amps ? "Click a wire to close the clamp round it · Dial: click the meter, Q / E or wheel · Right click: put down"
-            : SelectedTool==(int)BoardTool.Meter ? "Click terminals to place probes · Dial: click the meter, Q / E or wheel · Right click: put down"
+            : HeldBreaker>0 ? "Holding the "+HeldBreaker+" A breaker · Click an empty slot to snap it in · Right click: put it back"
+            : SelectedTool==(int)BoardTool.Meter && HasClamp && MeterMode==MeterMode.Amps ? "Click a wire to close the clamp round it · Dial: click the meter, Q / E or wheel · Right click: "+MeterBack
+            : SelectedTool==(int)BoardTool.Meter ? "Click terminals to place probes · Dial: click the meter, Q / E or wheel · Right click: "+MeterBack
             : SelectedTool==(int)BoardTool.Stripper ? "Drag a wire end to strip it · Right click: put down"
             : SelectedTool==(int)BoardTool.Pliers && OnHouse ? (Carried!=null ? "Circle the screw the wire goes on · Right click: let go":"Click a wire end to pick it up · Drag a loose hook away to take it off · Right click: put down")
             : SelectedTool==(int)BoardTool.Pliers ? "Circle a screw to hook the wire · Drag a loose hook away to take it off · Right click: put down"
@@ -85,7 +93,9 @@ namespace CircuiTrain.Training
             if(back.WasPressedThisFrame()) {
                 if(gesture!=Gesture.None) CancelGesture();
                 else if(Carried!=null) { Carried=null; WorkshopSoundPlayer.Play(WorkshopCue.Cancel); }
+                else if(HeldBreaker>0) PutBreakerBack();
                 else if(Inspecting!=null) { Inspecting=null; WorkshopSoundPlayer.Play(WorkshopCue.Cancel); }
+                else if(BackKeepsProbes) { Zone=BoardZone.Overview; WorkshopSoundPlayer.Play(WorkshopCue.Cancel); }
                 else if(SelectedTool>=0) SelectTool(-1);
                 else if(Zone!=BoardZone.Overview) { Zone=BoardZone.Overview; WorkshopSoundPlayer.Play(WorkshopCue.Cancel); }
                 return;
@@ -104,6 +114,7 @@ namespace CircuiTrain.Training
             if(HoveredPoint!=null && SelectedTool>=0 && StartKeyboardGesture(HoveredPoint.Value)) return;
             if(!press.WasPressedThisFrame() || overUi) return;
             if(OnFactory && FactoryClick(cursor)) return;
+            if(OnPower && PowerClick(cursor)) return;
             if(Hit(cursor,Fixture.BreakerTarget,48)) { ToggleBreaker(); return; }
             if(!OnHouse && Hit(cursor,Board.SwitchTarget,36)) { ToggleSwitch(); return; }
             if(OnHouse && SelectedTool==(int)BoardTool.Screwdriver && Zone!=BoardZone.Overview) {
@@ -251,7 +262,7 @@ namespace CircuiTrain.Training
                     WorkshopSoundPlayer.Play(WorkshopCue.Cancel);
                     break;
                 case Gesture.Turn:
-                    if(!wrongWarned) Say(Mathf.Abs(value)<30 ? "Circle the screw to turn it.":"Keep turning: one full circle.",Tone.Warn,point);
+                    if(!wrongWarned) Say(Mathf.Abs(value)<30 ? "Circle the screw to turn it.":"Keep turning: three full turns.",Tone.Warn,point);
                     WorkshopSoundPlayer.Play(WorkshopCue.Cancel);
                     break;
                 case Gesture.Unhook:
@@ -259,7 +270,7 @@ namespace CircuiTrain.Training
                     WorkshopSoundPlayer.Play(WorkshopCue.Cancel);
                     break;
                 case Gesture.Mount:
-                    Say("Keep turning: one full circle.",Tone.Warn,point);
+                    Say("Keep turning: three full turns.",Tone.Warn,point);
                     WorkshopSoundPlayer.Play(WorkshopCue.Cancel);
                     break;
             }
@@ -341,6 +352,8 @@ namespace CircuiTrain.Training
         /// <summary>The screw, and for a loose end its tip and the last few centimetres of insulation.</summary>
         IEnumerable<Vector3> GrabPoints(BoardPoint point)
         {
+            // In the power room the clamp's only place is the wireway.
+            if(OnPower && ClampInHand) { yield return houseFixture.ClampPosition(point); yield break; }
             yield return Fixture.TerminalPosition(point);
             if(OnFactory && MeterMode==MeterMode.Amps && WiringBoard.Lands(point)) yield return houseFixture.ClampPosition(point);
             if(!state.Board.HasEnd(point) || state.Board.End(point).Seated) yield break;
@@ -441,6 +454,7 @@ namespace CircuiTrain.Training
         {
             if(!pointerExplain) PointAt(null,PointerKind.Tool,"");
             if(!Guided || CinematicOwned || session.Paused || state==null) {
+                if(!Guided) { lastStepKey=""; heldZone=null; }
                 if(!(session.IsConnectMission && session.Stage==TrainingStage.BoardSymbolTeaching) && !explainHighlight) guidance.Hide();
                 GuideLine=""; practice.BoardRailHint=-1; guideTarget=null; return;
             }
@@ -448,9 +462,11 @@ namespace CircuiTrain.Training
             var step=session.IsBasicsMission ? session.BasicsLesson.Step:BoardCoach.Next(state);
             string key=step.ToString();
             if(key!=lastStepKey) {
+                bool first=lastStepKey=="";
                 lastStepKey=key;
-                Zone=step.UsesPoint ? ZoneOf(step.Point):step.Kind==BoardStepKind.ProveDead || step.Kind==BoardStepKind.TestCircuit ? BoardZone.Supply:BoardZone.Overview;
+                GuideZone(step.UsesPoint ? ZoneOf(step.Point):step.Kind==BoardStepKind.ProveDead || step.Kind==BoardStepKind.TestCircuit ? BoardZone.Supply:BoardZone.Overview,first);
             }
+            UpdateGuideZone();
             string line=BoardCoach.Say(step,state);
             Transform target=null; var tool=step.Tool;
             practice.BoardRailHint=tool!=null && SelectedTool!=(int)tool.Value ? (int)tool.Value:-1;

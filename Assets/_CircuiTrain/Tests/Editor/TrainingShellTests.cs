@@ -129,8 +129,8 @@ namespace CircuiTrain.Tests
             CollectionAssert.AreEqual(new[]{"Tool basics","First connection","Madame Short","Madame Short's revenge"},entries.Take(4).Select(m=>Value(m,"title")));
             Assert.IsTrue(string.IsNullOrEmpty(Value(entries[0],"bossName"))); Assert.IsTrue(string.IsNullOrEmpty(Value(entries[1],"bossName")));
             Assert.AreEqual("Madame Short",Value(entries[2],"bossName")); Assert.AreEqual("Madame Short",Value(entries[3],"bossName"));
-            // Locations 1 to 4 are playable; Location 5 is still coming.
-            Assert.IsTrue(entries.Take(13).All(e=>Flag(e,"implemented"))); Assert.IsFalse(entries.Skip(13).Any(e=>Flag(e,"implemented")));
+            // Every location is playable, and the campaign ends with Archibald the Arc.
+            Assert.IsTrue(entries.All(e=>Flag(e,"implemented"))); Assert.IsTrue(string.IsNullOrEmpty(Value(entries[15],"nextMission")));
             for(int i=0;i<entries.Length-1;i++) Assert.AreEqual(Value(entries[i+1],"id"),Value(entries[i],"nextMission"));
             for(int location=0;location<4;location++)
                 CollectionAssert.AreEqual(new[]{"-INTRO-01","-SOLO-01","-BOSS-01"},entries.Skip(4+location*3).Take(3).Select(e=>Value(e,"id").Substring(3)));

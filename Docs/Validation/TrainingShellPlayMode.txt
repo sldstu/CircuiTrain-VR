@@ -1,4 +1,4 @@
-Started 2026-10-13T17:48:16.2878699Z
+Started 2026-10-16T16:24:23.7816323Z
 INPUT: temporary cloned settings route synthetic devices to Main; production settings are preserved.
 INPUT: native pointer/controller devices are temporarily suspended for repeatable samples and restored on exit.
 FOCUS: requested Main Game view once on entering Play Mode.
@@ -19,11 +19,21 @@ PASS Registration returns to login without signing in automatically
 PASS Original login password field remains visible
 PASS Registration prefills the username for login
 PASS Wrong password cannot enter training
+PASS A successful login opens the card that asks how to play
+PASS The phone is always a choice; in the Editor the VR glasses are off unless their preview is on
+PASS BACK on the card stays on the login
+PASS Logging in again opens the card again
+PASS PLAY WITH VR GLASSES turns on the glasses view, asks to fit the picture and is remembered
+PASS The picture size can be changed and stays in range
+PASS LEAVE VR on the fit page goes back to the choice, flat
+PASS CONTINUE goes on to the home screen in the glasses view
+PASS The glasses view turns off
 PASS Email/password login selects the account's automatically assigned learner record
 PASS With class accounts on, the game has no register link
 PASS With class accounts on, the instructor access link stays visible
 PASS An account registered on this device is a device account, not a class-list student's
 PASS With class accounts on, this device's own account still signs in to its progress, without Supabase
+PASS PLAY ON PHONE goes on with the flat screen
 PASS Local learner enters original dashboard
 PASS The sixteen-part campaign opens Tool basics while later missions wait for their prerequisites
 PASS A controller selects a dashboard button as soon as it is used: ResumeButton
@@ -50,4 +60,4 @@ PASS Original briefing enters Tool basics' Ohmar welcome without assessment evid
 PASS Main must contain its real playable workshop
 PASS The entire requested walkthrough reached its final completion sentinel
 PASS Main shell route reached Tool basics' welcome without creating assessment evidence
-PASSED 2026-10-13T17:48:43.0495538Z
+PASSED 2026-10-16T16:25:14.4190642Z

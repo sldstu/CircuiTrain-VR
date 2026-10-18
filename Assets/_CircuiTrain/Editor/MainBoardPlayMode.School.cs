@@ -45,6 +45,36 @@ namespace CircuiTrain.EditorTools
             }
         }
 
+        /// <summary>
+        /// A job's bond test done the way a player does it, by mouse: a click puts the black probe on the
+        /// ground bar in the panel, right click steps out to the whole wall with the meter still in hand
+        /// and the probe still on, and a click on the part across the room puts the red probe there
+        /// (straight away, or after zooming in on it).
+        /// </summary>
+        static IEnumerator ProbeAcrossTheRoom(MainBoardStation station,MainWorkshopExperience room,BoardStep step)
+        {
+            var fixture=station.HouseFixture;
+            station.SelectTool((int)BoardTool.Meter); station.SetMeterMode(MeterMode.Ohms); station.Focus(BoardZone.Panel);
+            var e=Seconds(1.3f); while(e.MoveNext()) yield return null;
+            e=ClickUntil(()=>Screen(room.ViewCamera,fixture.TerminalPosition(step.Point)),()=>station.BlackProbe==step.Point,
+                "In the panel, a click puts the black probe on the "+step.Point); while(e.MoveNext()) yield return null;
+            e=ClickUntil(()=>new Vector2(UnityEngine.Screen.width*.5f,UnityEngine.Screen.height*.5f),()=>station.Zone==BoardZone.Overview,
+                "In a job, right click with a probe on steps back to the whole wall",true); while(e.MoveNext()) yield return null;
+            Check(station.SelectedTool==(int)BoardTool.Meter && station.BlackProbe==step.Point,"The meter stays in hand and the black probe stays on the "+step.Point);
+            e=Seconds(1.3f); while(e.MoveNext()) yield return null;
+            e=ClickUntil(()=>Screen(room.ViewCamera,fixture.TerminalPosition(step.Other)),()=>station.RedProbe==step.Other || station.Zone!=BoardZone.Overview,
+                "From the whole wall, a click on the "+step.Other+" across the room goes to it"); while(e.MoveNext()) yield return null;
+            if(station.RedProbe!=step.Other) {
+                e=Seconds(1.3f); while(e.MoveNext()) yield return null;
+                e=ClickUntil(()=>Screen(room.ViewCamera,fixture.TerminalPosition(step.Other)),()=>station.RedProbe==step.Other,
+                    "Zoomed in on it, a click puts the red probe on the "+step.Other); while(e.MoveNext()) yield return null;
+            }
+            e=Seconds(1.2f); while(e.MoveNext()) yield return null;
+            Check(station.BlackProbe==step.Point && station.RedProbe==step.Other && station.MeterDisplay.Length>0,
+                "Both probes on, across the room: the meter reads "+station.MeterDisplay+" ("+station.Zone+")");
+            e=Shot("15b-lab-solo-probe-across"); while(e.MoveNext()) yield return null;
+        }
+
         static IEnumerator ExerciseLab()
         {
             var provider=UnityEngine.Object.FindAnyObjectByType<ProductionTrainingProvider>();
@@ -151,10 +181,34 @@ namespace CircuiTrain.EditorTools
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             e=Seconds(1.2f); while(e.MoveNext()) yield return null;
             Check(station.CurrentState=="none" && lab.Computers.Powered,"The drawing is put away and the lab's PCs run again");
+            e=Remember(room,"01k-lab-remember"); while(e.MoveNext()) yield return null;
             Check(room.DialogueSpeaker=="GUIDE" && room.DialogueLine.Contains("prove the outlet dead"),"Then the guide sets the lesson");
             e=Shot("01b-lab-guide"); while(e.MoveNext()) yield return null;
             e=Press(room,"Start"); while(e.MoveNext()) yield return null;
             Check(session.Stage==TrainingStage.BoardGuided && !session.BondLesson.BondShown,"Start: first make it safe");
+            {
+                Check(session.BoardAct(TrainingAction.BoardBreaker,"breaker","off") && session.BoardState.Board.BreakerState==BreakerState.Off,"One step in: the lab breaker is off");
+                room.OpenPauseMenu();
+                e=Seconds(.4f); while(e.MoveNext()) yield return null;
+                Check(FindButton(room,"Retry")!=null,"The pause menu offers Retry in the introduction");
+                e=Shot("01l-lab-pause-retry"); while(e.MoveNext()) yield return null;
+                e=Press(room,"Retry"); while(e.MoveNext()) yield return null;
+                e=Seconds(.3f); while(e.MoveNext()) yield return null;
+                var confirm=room.GetComponentsInChildren<UnityEngine.UI.Button>().FirstOrDefault(b=>b.name=="Retry" && b.transform.parent!=null && b.transform.parent.name=="Detail" && b.IsInteractable());
+                Check(confirm!=null,"Retry asks first");
+                confirm?.onClick.Invoke();
+                e=Seconds(.6f); while(e.MoveNext()) yield return null;
+                Check(session.Stage==TrainingStage.Orientation && session.BondLesson.Started && session.BoardState.Board.BreakerState==BreakerState.On
+                    && !session.ReplayingBond,"Retry: back to the beginning of the recorded lesson, the board as it started");
+                // Back through the welcome and the explanation, as a reader who keeps up.
+                for(float until=Time.unscaledTime+120;Time.unscaledTime<until && !room.StepsCardVisible;) {
+                    var next=FindButton(room,"Next"); if(next!=null) next.onClick.Invoke();
+                    yield return null;
+                }
+                e=Remember(room,"01m-lab-retry-remember"); while(e.MoveNext()) yield return null;
+                e=Press(room,"Start"); while(e.MoveNext()) yield return null;
+                Check(session.Stage==TrainingStage.BoardGuided && !session.BondLesson.BondShown && session.BoardState.Board.BreakerState==BreakerState.On,"Start again: the lesson from its first step");
+            }
             station.Focus(BoardZone.Overview);
             e=Seconds(1.5f); while(e.MoveNext()) yield return null;
             {
@@ -201,7 +255,7 @@ namespace CircuiTrain.EditorTools
             e=Seconds(6.5f); while(e.MoveNext()) yield return null;
             Check(station.PointerVisible && station.PointerText=="LOOSE SETSCREW","The arrow shows the loose coupling");
             e=Shot("04d-lab-demo-loose-coupling"); while(e.MoveNext()) yield return null;
-            for(int i=0;i<1600 && session.Stage==TrainingStage.BoardDemonstration;i++) yield return null;
+            for(int i=0;i<1600 && session.Stage==TrainingStage.BoardDemonstration;i++) { ReadDemo(); yield return null; }
             Check(session.Stage==TrainingStage.BoardGuided && session.BondLesson.BondShown && session.BoardState.FoundBreak,"The bond test is shown; the learner's turn");
             e=Frames(3); while(e.MoveNext()) yield return null;
             int broken=station.CurrentTraced;
@@ -219,7 +273,7 @@ namespace CircuiTrain.EditorTools
                     Log(fitting+" in view at "+v.ToString("F2"));
                     Check(v.z>0 && v.x>.08f && v.x<.88f && v.y>.2f && v.y<.88f,"Its screw is in view, clear of the HUD");
                 }
-                e=Until(()=>Circle(Screen(room.ViewCamera,station.Fixture.TerminalPosition(fitting)),36,400,22,shot),()=>session.BoardState.Board.Tight(fitting),
+                e=Until(()=>Circle(Screen(room.ViewCamera,station.Fixture.TerminalPosition(fitting)),36,ScrewCircle,ScrewSteps,shot),()=>session.BoardState.Board.Tight(fitting),
                     "Circling the "+fitting+" screw clockwise tightens it"); while(e.MoveNext()) yield return null;
             }
             Check(session.BoardState.Analysis.LooseFittings.Count==0 && session.BoardState.Mistakes.Count==0,"Every coupling and strap is tight, no mistake");
@@ -232,7 +286,8 @@ namespace CircuiTrain.EditorTools
             step=BoardCoach.Next(session.BoardState);
             Check(step.Kind==BoardStepKind.Strip && step.Point==BoardPoint.BondJumper,"Next: strip the green jumper's free end");
             station.SelectTool((int)BoardTool.Stripper);
-            e=Seconds(1.3f); while(e.MoveNext()) yield return null;
+            // The camera first stays on the finished step, then turns to the next.
+            e=Seconds(1.3f+MainBoardStation.StepCameraHold); while(e.MoveNext()) yield return null;
             Check(station.Zone==BoardZone.LabBox,"The camera looks into the open box");
             {
                 var cam=room.ViewCamera;
@@ -259,7 +314,7 @@ namespace CircuiTrain.EditorTools
                 ()=>session.BoardState.Board.TailAt(BoardPoint.BondScrew)==BoardPoint.BondJumper,"Circling the box's green screw hooks the jumper onto it"); while(e.MoveNext()) yield return null;
             station.SelectTool((int)BoardTool.Screwdriver);
             e=Seconds(.6f); while(e.MoveNext()) yield return null;
-            e=Until(()=>Circle(Screen(room.ViewCamera,station.Fixture.TerminalPosition(BoardPoint.BondScrew)),36,400,22),()=>session.BoardState.Board.Tight(BoardPoint.BondScrew),
+            e=Until(()=>Circle(Screen(room.ViewCamera,station.Fixture.TerminalPosition(BoardPoint.BondScrew)),36,ScrewCircle,ScrewSteps),()=>session.BoardState.Board.Tight(BoardPoint.BondScrew),
                 "Circling the box's green screw with the screwdriver tightens it"); while(e.MoveNext()) yield return null;
             e=Seconds(.6f); while(e.MoveNext()) yield return null;
             Check(session.BoardState.Analysis.BondingClean,"Every metal part is bonded again");
@@ -329,6 +384,7 @@ namespace CircuiTrain.EditorTools
             Check(room.DialogueSpeaker=="MA'AM AMPARO","The teacher speaks first");
             e=Shot("14-lab-solo-ready"); while(e.MoveNext()) yield return null;
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Remember(room,"14b-lab-solo-remember"); while(e.MoveNext()) yield return null;
             e=Press(room,"Start"); while(e.MoveNext()) yield return null;
             Check(session.Stage==TrainingStage.Assessment,"The solo job starts, no help");
             e=Seconds(1f); while(e.MoveNext()) yield return null;
@@ -338,8 +394,14 @@ namespace CircuiTrain.EditorTools
             e=Seconds(1.3f); while(e.MoveNext()) yield return null;
             CaptureArt(room.ViewCamera,BoardAssessment.SchSoloMissionId);
             station.Focus(BoardZone.Overview);
+            bool acrossTheRoom=false;
             for(int i=0;i<160 && session.Stage==TrainingStage.Assessment;i++) {
                 step=BoardCoach.Next(session.BoardState);
+                if(!acrossTheRoom && step.Kind==BoardStepKind.TestBond) {
+                    acrossTheRoom=true;
+                    e=ProbeAcrossTheRoom(station,room,step); while(e.MoveNext()) yield return null;
+                    continue;
+                }
                 e=StationStep(station,step); while(e.MoveNext()) yield return null;
                 e=Frames(2); while(e.MoveNext()) yield return null;
                 if(step.Kind==BoardStepKind.TestBond && step.Other==BoardPoint.Box1 && session.BoardState.FoundBreak && !session.BoardState.BondTested(BoardPoint.Box1) && i<6) {
@@ -376,6 +438,7 @@ namespace CircuiTrain.EditorTools
             e=Seconds(2.2f); while(e.MoveNext()) yield return null;
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             e=Seconds(.8f); while(e.MoveNext()) yield return null;
+            e=Remember(room,"18e-floater-remember"); while(e.MoveNext()) yield return null;
             Check(room.DialogueSpeaker=="GUIDE" && room.DialogueLine.Contains("Floater"),"The guide names The Floater and sets the job");
             var cinematic=room.BoardCinematic;
             var reactions=new System.Collections.Generic.List<BossReaction>();

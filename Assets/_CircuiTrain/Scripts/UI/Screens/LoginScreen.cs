@@ -113,6 +113,7 @@ namespace CircuiTrain.UI.Screens
         /// <inheritdoc />
         protected override void OnShow(ScreenContext context)
         {
+            LeaveVr();
             if (Services.Training != null) { ShowProductionAccess(); return; }
             profile = PlayerProfileStore.Load();
 
@@ -258,7 +259,7 @@ namespace CircuiTrain.UI.Screens
                 return;
             }
 
-            Flow.GoTo(nextScreen);
+            ShowVrSetup();
         }
 
         // -- Plumbing ------------------------------------------------------------------------------

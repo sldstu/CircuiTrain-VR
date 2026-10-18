@@ -88,16 +88,20 @@ namespace CircuiTrain.Training
                 "Lord Overload loads circuits past what they can carry. Find the overload with the clamp, give the machines their own circuit, fix what else he left and prove it.",
                 "Find the overload with the clamp","Move the machines to circuit 9","Fix light B and prove the row");
             parts[12].bossId=bossIds[3]; parts[12].bossName=bosses[3];
-            for(int location=4;location<5;location++) {
-                int index=1+location*3;
-                TrainingMissionDefinition Part(string suffix,string title,string next,bool scored,string briefing) => new TrainingMissionDefinition {
-                    id=prefixes[location]+suffix,title=title,moduleId=moduleIds[location],moduleTitle=titles[location],competency=units[location],
-                    nextMission=next,implemented=false,scored=scored,briefing=briefing,objectives=Array.Empty<string>() };
-                parts[index]=Part("-INTRO-01","Introduction · "+titles[location],prefixes[location]+"-SOLO-01",false,"This location's introduction is coming soon.");
-                parts[index+1]=Part("-SOLO-01","Solo job · "+titles[location],prefixes[location]+"-BOSS-01",true,"This location's solo job is coming soon.");
-                parts[index+2]=Part("-BOSS-01",bosses[location],location<4 ? prefixes[location+1]+"-INTRO-01":null,true,"This location's boss mission is coming soon.");
-                parts[index+2].bossId=bossIds[location]; parts[index+2].bossName=bosses[location];
-            }
+            // Location 5, the power plant's distribution room: a panel's breakers sized to their wire, the bond and the clamp.
+            TrainingMissionDefinition Power(string id,string title,string next,bool scored,string briefing,params string[] objectives) => new TrainingMissionDefinition {
+                id=id,title=title,moduleId=moduleIds[4],moduleTitle=titles[4],competency=units[4],nextMission=next,implemented=true,scored=scored,
+                briefing=briefing,objectives=objectives };
+            parts[13]=Power("PWR-INTRO-01","The new circuit","PWR-SOLO-01",false,
+                "In the power plant's distribution room, a new exhaust fan waits for its circuit in panel DP-1. Watch the clamp read a circuit at its breaker, then lock out the main, open the panel, fit the right breaker and wire the fan to it.",
+                "Watch the clamp read a circuit at its breaker","Main off, lock and tag, prove the panel dead","Fit the 20 A breaker and wire the fan","Test, close, power and prove it with the clamp");
+            parts[14]=Power("PWR-SOLO-01","The breaker that never trips","PWR-BOSS-01",true,
+                "Outlet C's circuit runs hot and its breaker never trips. Lock out the main, open the panel, find what is wrong, fix it and prove it. Every mistake costs HP.",
+                "Lock out and prove the panel dead","Fix circuit 3's breaker and wires","Power up and prove it with the clamp");
+            parts[15]=Power("PWR-BOSS-01",bosses[4],null,true,
+                "Archibald the Arc has hidden every trick you have beaten inside one panel. Never work inside it live: one arc and it is over. Find each fault, fix it and prove the panel.",
+                "Find the overload with the clamp","Lock out before you open the panel","Fix every trick and prove both circuits");
+            parts[15].bossId=bossIds[4]; parts[15].bossName=bosses[4];
             return parts;
         }
     }

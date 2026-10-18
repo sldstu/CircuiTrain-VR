@@ -238,7 +238,8 @@ namespace CircuiTrain.UI
         private void Update()
         {
             PadInput.Poll();
-            if (CurrentScreen == null || activeTransition != null || EventSystem.current == null)
+            // The VR setup card steers itself and sits over whichever screen opened it.
+            if (CurrentScreen == null || activeTransition != null || EventSystem.current == null || VrSetupPanel.IsOpen)
             {
                 return;
             }

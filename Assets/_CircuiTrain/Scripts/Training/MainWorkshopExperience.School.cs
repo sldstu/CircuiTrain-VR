@@ -59,24 +59,24 @@ namespace CircuiTrain.Training
         }
         void StartBondDemo()
         {
-            bondDemo=true; bondDemoAt=Time.unscaledTime; bondDemoBeat=-1; bondDemoLine="";
+            bondDemo=true; bondDemoAt=Time.unscaledTime; bondDemoBeat=-1; bondDemoLine=""; ResetDemoReading();
             boardStation.ResetPresentation();
         }
         void StopBondDemo()
         {
             if(!bondDemo) return;
-            bondDemo=false; bondDemoAt=-1; bondDemoBeat=-1; bondDemoLine="";
+            bondDemo=false; bondDemoAt=-1; bondDemoBeat=-1; bondDemoLine=""; ResetDemoReading();
             boardStation.PointOut(null,""); boardStation.HideCurrent();
             var board=boardStation.State?.Board;
             if(board!=null) boardStation.ShowMeter(MeterMode.Off,null,null,board);
         }
-        bool BondBeat(int index,float at,float elapsed) { if(bondDemoBeat>=index || elapsed<at) return false; bondDemoBeat=index; return true; }
+        bool BondBeat(int index,float at,float elapsed) => ReadBeat(ref bondDemoBeat,index,at,elapsed);
 
         /// <summary>The guide's bond test, as timed beats on the learner's own dead wall. It waits for the pause menu.</summary>
         void UpdateBondDemo()
         {
             if(!bondDemo) return;
-            if(menuOpen || session.Paused) { bondDemoAt+=Time.unscaledDeltaTime; return; }
+            if(DemoHeld) { bondDemoAt+=Time.unscaledDeltaTime; return; }
             float t=Time.unscaledTime-bondDemoAt;
             var board=session.BoardState?.Board ?? WiringBoard.Completed(BoardLayout.SchoolBond);
             if(BondBeat(0,0,t)) {
@@ -103,7 +103,7 @@ namespace CircuiTrain.Training
                 boardStation.PointOut(null,"");
                 bondDemoLine="Your turn: tighten the strap and the coupling, land the jumper on the box's green screw, then prove every bond. The green line shows how far the ground reaches.";
             }
-            if(t>=29f) { StopBondDemo(); Command(session.BoardDemonstrationCompleted); }
+            if(ReadEnd(29f,t)) { StopBondDemo(); Command(session.BoardDemonstrationCompleted); }
         }
 
         void UpdateSchoolPresentation()
@@ -134,12 +134,13 @@ namespace CircuiTrain.Training
         bool DrawSchoolControls()
         {
             var stage=session.Stage;
-            if(stage!=TrainingStage.Result && stage!=TrainingStage.IntroductionComplete) HideResults();
+            if(stage!=TrainingStage.Result && stage!=TrainingStage.IntroductionComplete && !StepsCardVisible) HideResults();
             if(session.IsSchoolIntro) {
                 switch(stage) {
                     case TrainingStage.Orientation:
                         if(TeacherFirst("Magandang umaga! Last week a student felt a tingle from the metal box behind my table. The scraped wire was fixed, but the inspector says our boxes are still \"floating\". I teach computers, not wiring. What does that mean?")) return true;
                         if(HouseExplanation()) return true;
+                        if(RememberFirst()) return true;
                         speaker.text="GUIDE";
                         Say("This lab has both breaks: a loose coupling and a jumper that was never landed. You will join the path again. First make it safe: lab breaker off, then prove the outlet dead.");
                         Button("Start",session.OrientationCompleted).interactable=stageElapsed>=1f; return true;
@@ -147,7 +148,7 @@ namespace CircuiTrain.Training
                         speaker.text=session.BondLesson.BondShown ? "GUIDE · BOND THE BOX":"GUIDE · MAKE IT SAFE";
                         Say(boardStation.GuideLine); return true;
                     case TrainingStage.BoardDemonstration:
-                        speaker.text="WATCH · THE BOND TEST"; Say(bondDemoLine); return true;
+                        speaker.text="WATCH · THE BOND TEST"; Say(bondDemoLine); DemoNext(); return true;
                     case TrainingStage.IntroductionComplete:
                         if(bondRecap) {
                             HideResults();
@@ -166,6 +167,7 @@ namespace CircuiTrain.Training
                     if(TeacherFirst(floater ? "Everything looks finished, but the students still feel a tingle on the PC cases. And something keeps drifting along the pipes near the panel when the lights flicker..."
                         :"The inspector put a red tag on the outlet box again. He says it is not grounded, and classes start on Monday. Can you fix it?")) return true;
                     if(HouseExplanation()) return true;
+                    if(RememberFirst()) return true;
                     speaker.text="GUIDE";
                     Say(floater ? "That's The Floater. It hides breaks in the ground path where everything looks connected. Trace them with the meter, restore every bond and prove it. No help this time: every mistake costs HP."
                         :"Same job, no help this time. Find what floats with the meter, bond it, prove every bond, then power the lab. Every mistake costs HP, and under 60 you start over.");

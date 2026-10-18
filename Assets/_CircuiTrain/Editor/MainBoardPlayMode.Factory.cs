@@ -130,6 +130,7 @@ namespace CircuiTrain.EditorTools
             Check(station.PointerText=="N · WHITE","... then the ground and N");
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             e=Seconds(1.2f); while(e.MoveNext()) yield return null;
+            e=Remember(room,"01h-bay-remember"); while(e.MoveNext()) yield return null;
             Check(room.DialogueSpeaker=="GUIDE" && room.DialogueLine.Contains("lock"),"Then the guide sets the lesson");
             Check(bay.RowLit && station.CurrentState=="none","The drawing is put away and the row is lit again");
             e=Press(room,"Start"); while(e.MoveNext()) yield return null;
@@ -147,7 +148,7 @@ namespace CircuiTrain.EditorTools
             e=Seconds(6.4f); while(e.MoveNext()) yield return null;
             Check(station.BlackProbe==BoardPoint.BLine && station.MeterDisplay=="0.16" && station.Zone==BoardZone.OutletB,"Then round light B's own red wire: 0.16 A");
             e=Shot("02b-bay-clamp-light-b"); while(e.MoveNext()) yield return null;
-            for(int i=0;i<1600 && session.Stage==TrainingStage.BoardDemonstration;i++) yield return null;
+            for(int i=0;i<1600 && session.Stage==TrainingStage.BoardDemonstration;i++) { ReadDemo(); yield return null; }
             Check(session.Stage==TrainingStage.BoardGuided && session.LightLesson.ClampShown,"The clamp is shown; the learner's turn");
 
             // Off, locked, proved dead: by mouse.
@@ -190,7 +191,8 @@ namespace CircuiTrain.EditorTools
             Check(step.Kind==BoardStepKind.Strip && WiringBoard.OutletOf(step.Point)=='A',"Next: strip light A's first wire ("+step.Point+")");
             var first=step.Point;
             station.SelectTool((int)BoardTool.Stripper);
-            e=Seconds(1.3f); while(e.MoveNext()) yield return null;
+            // The camera first stays on the finished step, then turns to the next.
+            e=Seconds(1.3f+MainBoardStation.StepCameraHold); while(e.MoveNext()) yield return null;
             Check(station.Zone==BoardZone.OutletA,"The camera turns to light A's terminal end");
             {
                 var cam=room.ViewCamera;
@@ -214,7 +216,7 @@ namespace CircuiTrain.EditorTools
                 ()=>session.BoardState.Board.TailAt(screw)==first,"Circling "+screw+" hooks the wire onto it"); while(e.MoveNext()) yield return null;
             station.SelectTool((int)BoardTool.Screwdriver);
             e=Seconds(.6f); while(e.MoveNext()) yield return null;
-            e=Until(()=>Circle(()=>Screen(room.ViewCamera,station.Fixture.TerminalPosition(screw)),30,400,22),()=>session.BoardState.Board.Tight(screw),"Circling "+screw+" with the screwdriver tightens it"); while(e.MoveNext()) yield return null;
+            e=Until(()=>Circle(()=>Screen(room.ViewCamera,station.Fixture.TerminalPosition(screw)),30,ScrewCircle,ScrewSteps),()=>session.BoardState.Board.Tight(screw),"Circling "+screw+" with the screwdriver tightens it"); while(e.MoveNext()) yield return null;
             Check(session.BoardState.Mistakes.Count==0,"No mistake so far");
             e=Shot("08-bay-first-wire"); while(e.MoveNext()) yield return null;
 
@@ -284,6 +286,7 @@ namespace CircuiTrain.EditorTools
             Check(room.DialogueSpeaker=="KUYA JOUEL","Kuya Jouel speaks first");
             e=Shot("13-bay-solo-ready"); while(e.MoveNext()) yield return null;
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Remember(room,"13b-bay-solo-remember"); while(e.MoveNext()) yield return null;
             e=Press(room,"Start"); while(e.MoveNext()) yield return null;
             Check(session.Stage==TrainingStage.Assessment,"The solo job starts, no help");
             e=Seconds(1f); while(e.MoveNext()) yield return null;
@@ -333,6 +336,7 @@ namespace CircuiTrain.EditorTools
             e=Seconds(2.4f); while(e.MoveNext()) yield return null;
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             e=Seconds(.8f); while(e.MoveNext()) yield return null;
+            e=Remember(room,"16e-overload-remember"); while(e.MoveNext()) yield return null;
             Check(room.DialogueSpeaker=="GUIDE" && room.DialogueLine.Contains("Lord Overload"),"The guide names Lord Overload and sets the job");
             var cinematic=room.BoardCinematic;
             var reactions=new System.Collections.Generic.List<BossReaction>();
@@ -357,9 +361,20 @@ namespace CircuiTrain.EditorTools
             Check(room.BossPortraitVisible && room.OverloadPortraitVisible,"His live portrait shows under his health bar");
             e=Shot("17-overload-fight"); while(e.MoveNext()) yield return null;
             reactions.Clear();
-            bool clampShot=false;
+            bool clampShot=false, tapByMouse=false;
             for(int i=0;i<240 && session.Stage==TrainingStage.Assessment;i++) {
                 step=BoardCoach.Next(session.BoardState);
+                if(!tapByMouse && step.Kind==BoardStepKind.Hook && WiringBoard.IsTap(step.Point)) {
+                    // The machines' cable and circuit 9's block by mouse, as a player does it.
+                    tapByMouse=true;
+                    var tap=step.Point; var onto=step.Other;
+                    station.SelectTool((int)BoardTool.Pliers); station.Focus(BoardZone.MachineBox);
+                    e=Seconds(1.3f); while(e.MoveNext()) yield return null;
+                    e=ClickUntil(()=>Screen(room.ViewCamera,station.Fixture.WireEndPosition(tap)),()=>station.Carried==tap,"By mouse, the pliers pick up the machines' "+tap); while(e.MoveNext()) yield return null;
+                    e=Until(()=>Circle(()=>Screen(room.ViewCamera,station.Fixture.TerminalPosition(onto)),30,320,18),()=>session.BoardState.Board.TailAt(onto)==tap,
+                        "Circling "+onto+" hooks it onto circuit 9's block"); while(e.MoveNext()) yield return null;
+                    continue;
+                }
                 e=StationStep(station,step); while(e.MoveNext()) yield return null;
                 e=Frames(2); while(e.MoveNext()) yield return null;
                 if(step.Kind==BoardStepKind.Clamp && !clampShot) {

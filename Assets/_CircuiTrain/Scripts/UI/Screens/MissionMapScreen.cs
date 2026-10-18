@@ -128,8 +128,12 @@ namespace CircuiTrain.UI.Screens
         private bool isSubscribedToProgress;
         private bool isSubscribedToMap;
 
-        /// <summary>A location opened since this learner last saw the map, held locked until its reveal.</summary>
+        /// <summary>The location the result just played has opened for the first time, held locked until its reveal.</summary>
         private (MapLocation target, MapWorldController.NodeBinding opened, MapLocation previous)? pendingReveal;
+        /// <summary>A moment on a location that opens nothing: a boss beaten again, or the last location cleared.</summary>
+        private (MapLocation location, string title, string subtitle, string kicker)? pendingMoment;
+        /// <summary>The result the pending reveal or moment greets, so it is greeted once.</summary>
+        private string arrivalResultId;
         private string revealingId;
 
         /// <inheritdoc />
@@ -189,10 +193,17 @@ namespace CircuiTrain.UI.Screens
 
             if (pendingReveal.HasValue)
             {
-                // A location opened since the last visit: show it opening before anything else.
+                // The mission just played opened a location for the first time: show it opening before anything else.
                 var due = pendingReveal.Value;
+                GreetResult();
                 revealingId = due.target.LocationId;
                 StartReveal(due.target, due.opened, due.previous);
+            }
+            else if (pendingMoment.HasValue)
+            {
+                var moment = pendingMoment.Value;
+                GreetResult();
+                StartMoment(moment.location, moment.title, moment.subtitle, moment.kicker);
             }
             else if (!string.IsNullOrEmpty(context.LocationId))
             {
@@ -331,17 +342,9 @@ namespace CircuiTrain.UI.Screens
                 });
             }
 
-            // A location waiting for its reveal stays locked on the map until the reveal opens it.
-            pendingReveal = null;
-            if (Services.Training != null && revealingId == null && !RevealPlaying)
-            {
-                var due = DueReveal(bindings);
-                if (due != null)
-                {
-                    int index = Array.IndexOf(locations, due);
-                    pendingReveal = (due, bindings[index], index > 0 ? locations[index - 1] : null);
-                }
-            }
+            // Only a location the result just played opened for the first time is held locked, for its reveal.
+            if (Services.Training != null && revealingId == null && !RevealPlaying) PlanArrival(bindings);
+            else { pendingReveal = null; pendingMoment = null; }
 
             string heldId = revealingId ?? pendingReveal?.target.LocationId;
             for (int i = 0; i < bindings.Count && heldId != null; i++)
