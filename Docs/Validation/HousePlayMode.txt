@@ -1,4 +1,4 @@
-Started 2026-10-18T14:03:30.9917135Z
+Started 2026-10-18T15:46:17.1853532Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Location 2 is locked for a new learner
@@ -29,6 +29,9 @@ PASS A fault in the fan: the ground carries the current straight back
 PASS and the breaker trips: no current, no live case
 PASS With the ground left off the fan still runs, nothing trips, and a hand on its case carries the current to the floor
 PASS The fan and the drawing are put away when the job starts
+PASS After the explanation, the job's steps in order: NOW REMEMBER · REDOING AN OUTLET (6 steps)
+PASS Nothing starts until the steps are read
+PASS Got it puts the steps away
 PASS Then the guide sets the lesson
 PASS Start: first make it safe
 LOG Guide: House breaker OFF first. Never work on a live outlet.
@@ -64,6 +67,9 @@ PASS Red line on brass, tight and clean
 PASS The camera is zoomed in on the work
 PASS Something between the camera and the work turns part-transparent (1 faded; work 0.29 m away, near clip 0.03, 1 nearby: 0 behind it, 0 too near, 0 not in the way)
 PASS Out of the way, it has its own material back
+PASS On a touchscreen, an on-screen Back shows while a tool is in hand
+PASS Touch Back puts the tool down, as right click does
+PASS A finger's tap on the tool rack picks up the wire stripper
 LOG TestCircuit:AN-AL reads OL (Ohms)
 PASS Circling the top screw clockwise fits outlet A in its box
 LOG CheckOutlet:AN-AL reads 230 (AcVolts)
@@ -83,9 +89,12 @@ PASS The solo job is now open
 PASS Next mission: the sala outlet
 PASS The homeowner speaks first
 PASS The solo job opens on Aling Kuryenta at standing height, no tool or meter left over
+PASS After the explanation, the job's steps in order: NOW REMEMBER · REDOING AN OUTLET (6 steps)
+PASS Nothing starts until the steps are read
+PASS Got it puts the steps away
 PASS Then the guide sets the solo job
 PASS The solo job starts, no help
-LOG Overview: outlet at (0.44, 0.19, 2.17), breaker at (0.25, 0.74, 1.80), camera (14.65, 1.83, 1.94) field 52
+LOG Overview: outlet at (0.44, 0.19, 2.17), breaker at (0.25, 0.74, 1.80), camera (14.65, 1.83, 1.95) field 52
 PASS The job overview shows the outlet and the panel's breaker clear of the HUD
 PASS Not in use, the meter is put away, not left lying on the floor
 LOG ProveDead:AN-AL reads 0.0 (AcVolts)
@@ -113,6 +122,9 @@ PASS Reversed polarity: the fan still runs, the line coming in through the wide 
 PASS Switched off it is still live: a hand cleaning the motor carries the current
 PASS Live ground: the fan will not start, its case live, nothing flowing, nothing tripping
 PASS The tingle: a hand on the live case carries the current to the floor
+PASS After the explanation, the job's steps in order: NOW REMEMBER · REVVY'S OUTLETS (6 steps)
+PASS Nothing starts until the steps are read
+PASS Got it puts the steps away
 PASS The guide names Revvy and sets the job
 PASS Start plays Revvy's entrance before the fight
 PASS He bursts out of the second outlet with his wires flying
@@ -154,4 +166,4 @@ LOG Revvy's card: SMALL | Touched the wiring before proving it dead with the met
 PASS Only at the end, the card names the mistake made during the fight
 PASS Details: the same mistake with how to do it right
 PASS Back to the missions: Revvy is put away, his voice and sparks with him
-PASSED 2026-10-18T14:06:54.8168177Z
+PASSED 2026-10-18T15:49:43.7154962Z

@@ -17,9 +17,6 @@ namespace CircuiTrain.Training
         Action finished;
         float elapsed,homeField;
         bool entrance;
-        Camera phoneShot;
-        RenderTexture phoneTexture;
-        GameObject phonePanel;
         public bool Active { get; private set; }
         public bool Entrance => Active && entrance;
         public float Elapsed => elapsed;
@@ -36,7 +33,6 @@ namespace CircuiTrain.Training
         {
             Stop(); entrance=introduction; finished=complete; elapsed=0; Active=true; homeField=view.fieldOfView;
             practice.CinematicInputBlocked=true; operation.CinematicOwned=true; rig.SuspendFraming(true);
-            if(Application.platform==RuntimePlatform.Android) BuildPhonePanel();
         }
         public void SkipEntrance() { if(Entrance) Complete(); }
         void Complete() { var callback=finished; finished=null; Stop(); callback?.Invoke(); }
@@ -45,8 +41,6 @@ namespace CircuiTrain.Training
             if(!Active) return;
             Active=false; practice.CinematicInputBlocked=false; practice.EndShortDemonstration();
             operation.CinematicOwned=false; rig.SuspendFraming(false); view.fieldOfView=homeField;
-            if(phonePanel!=null) phonePanel.SetActive(false);
-            if(phoneShot!=null) phoneShot.enabled=false;
         }
         void Update()
         {
@@ -58,7 +52,7 @@ namespace CircuiTrain.Training
         void LateUpdate()
         {
             if(!Active) return;
-            var camera=Application.platform==RuntimePlatform.Android ? phoneShot:view;
+            var camera=view;
             Vector3 target,offset; float field;
             if(entrance && Shot==1 && boss!=null) {
                 var renderer=boss.GetComponentInChildren<SkinnedMeshRenderer>();
@@ -73,22 +67,6 @@ namespace CircuiTrain.Training
             camera.transform.SetPositionAndRotation(target+offset*push,Quaternion.LookRotation(-offset,Vector3.up));
             camera.fieldOfView=field;
         }
-        void BuildPhonePanel()
-        {
-            if(phoneShot==null) {
-                var capture=new GameObject("Stationary phone cinematic capture"); capture.transform.SetParent(transform,false);
-                phoneShot=capture.AddComponent<Camera>(); phoneShot.CopyFrom(view); phoneShot.enabled=false;
-                phoneTexture=new RenderTexture(640,360,16,RenderTextureFormat.ARGB32) {name="Short circuit demonstration"}; phoneTexture.Create();
-                phoneShot.targetTexture=phoneTexture;
-                phonePanel=new GameObject("Workpiece cinematic window",typeof(Canvas),typeof(CanvasScaler)); phonePanel.transform.SetParent(transform,false);
-                phonePanel.GetComponent<Canvas>().renderMode=RenderMode.ScreenSpaceOverlay; phonePanel.GetComponent<Canvas>().sortingOrder=580;
-                var image=new GameObject("Animated close-up",typeof(RectTransform),typeof(RawImage)); image.transform.SetParent(phonePanel.transform,false);
-                var rect=image.GetComponent<RectTransform>(); rect.anchorMin=new Vector2(.12f,.28f); rect.anchorMax=new Vector2(.85f,.88f); rect.offsetMin=rect.offsetMax=Vector2.zero;
-                image.GetComponent<RawImage>().texture=phoneTexture; image.GetComponent<RawImage>().raycastTarget=false;
-            }
-            phonePanel.SetActive(true); phoneShot.enabled=true;
-        }
         void OnDisable() { Stop(); }
-        void OnDestroy() { if(phoneTexture!=null) { phoneTexture.Release(); Destroy(phoneTexture); } }
     }
 }

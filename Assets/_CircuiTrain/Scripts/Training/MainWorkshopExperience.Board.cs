@@ -73,6 +73,8 @@ namespace CircuiTrain.Training
         int circuitWhy;
         float circuitWhyAt;
         bool circuitWhyLocked, circuitShown, circuitSwitchOn;
+        /// <summary>The circuit's explanation has been read; the steps card and Start follow.</summary>
+        bool connectWhyDone;
         // Confirmations and warnings appear beside the work itself; this line keeps the controls.
         string BoardHint => boardStation.ControlsHint;
 
@@ -274,14 +276,16 @@ namespace CircuiTrain.Training
             if(session.IsFactoryMission) return DrawFactoryControls();
             if(session.IsPowerMission) return DrawPowerControls();
             var stage=session.Stage;
-            if(stage!=TrainingStage.Result && stage!=TrainingStage.IntroductionComplete) HideResults();
+            if(stage!=TrainingStage.Result && stage!=TrainingStage.IntroductionComplete && !StepsCardVisible) HideResults();
             if(session.IsBasicsMission) {
                 int index=Mathf.Clamp(session.BasicsLesson.Lesson,0,3);
                 string tool=BoardBasicsProgress.Names[index].ToUpperInvariant();
                 switch(stage) {
                     case TrainingStage.Orientation:
+                        if(LineFirst("MANONG OHMAR","This is the trainer board we wire on. The breaker is off and I proved it dead, so it is safe. Meet your four tools: watch me use each one, then you try.")) return true;
+                        if(RememberFirst()) return true;
                         speaker.text="MANONG OHMAR";
-                        Say("This is the trainer board we wire on. The breaker is off and I proved it dead, so it is safe. Meet your four tools: watch me use each one, then you try.");
+                        Say("Watch me use each tool first, then you try it on your own end.");
                         Button("Start",session.OrientationCompleted).interactable=stageElapsed>=1f; return true;
                     case TrainingStage.BasicsTeaching when index==3: {
                         speaker.text="MANONG OHMAR · MULTIMETER · WHY "+(meterWhy+1)+" OF "+MeterWhyLines.Length; Say(MeterWhyLines[meterWhy]);
@@ -307,11 +311,17 @@ namespace CircuiTrain.Training
                 int index=Mathf.Clamp(session.BoardSymbolIndex,0,3);
                 switch(stage) {
                     case TrainingStage.Orientation: {
+                        if(connectWhyDone) {
+                            if(RememberFirst()) return true;
+                            speaker.text="MANONG OHMAR";
+                            Say("First the parts' symbols, then we wire it together.");
+                            Button("Start",()=>Command(session.OrientationCompleted)); return true;
+                        }
                         speaker.text="MANONG OHMAR · HOW THE CIRCUIT WORKS · "+(circuitWhy+1)+" OF "+CircuitWhyLines.Length;
                         Say(CircuitWhyLines[circuitWhy]);
                         bool last=circuitWhy==CircuitWhyLines.Length-1;
-                        var next=Button(last ? "Start":"Next",()=> {
-                            if(last) Command(session.OrientationCompleted);
+                        var next=Button("Next",()=> {
+                            if(last) { connectWhyDone=true; dirty=true; }
                             else { circuitWhy++; circuitWhyAt=Time.unscaledTime; dirty=true; }
                         });
                         next.interactable=Time.unscaledTime-circuitWhyAt>=1f && stageElapsed>=1f; circuitWhyLocked=!next.interactable;
@@ -335,9 +345,12 @@ namespace CircuiTrain.Training
                 bool revenge=session.MissionId==BoardAssessment.RevengeMissionId;
                 switch(stage) {
                     case TrainingStage.Ready:
+                        string brief=revenge ? "She's back, and she hid more than one fault. Every mistake costs HP. Under 60, you start over."
+                            :"Madame Short got into the trainer board. No help from me this time. Make it safe, fix it, light the lamp.";
+                        if(LineFirst("MANONG OHMAR",brief)) return true;
+                        if(RememberFirst()) return true;
                         speaker.text="MANONG OHMAR";
-                        Say(revenge ? "She's back, and she hid more than one fault. Every mistake costs HP. Under 60, you start over."
-                            :"Madame Short got into the trainer board. No help from me this time. Make it safe, fix it, light the lamp.");
+                        Say(brief);
                         Button("Start",StartBoardBoss);
                         Button("Back to missions",()=>MissionsRequested?.Invoke()); return true;
                     case TrainingStage.Assessment: Say(""); return true;

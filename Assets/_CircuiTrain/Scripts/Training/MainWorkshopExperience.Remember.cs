@@ -11,7 +11,7 @@ namespace CircuiTrain.Training
     /// </summary>
     public sealed partial class MainWorkshopExperience
     {
-        string stepsStageKey="", stepsSeenKey="";
+        string stepsStageKey="", stepsSeenKey="", saidKey="";
         /// <summary>The "now remember" card is up.</summary>
         public bool StepsCardVisible => ResultsCardVisible && resultsKey.StartsWith("steps|",System.StringComparison.Ordinal);
 
@@ -20,8 +20,21 @@ namespace CircuiTrain.Training
         {
             string key=session.MissionId+"|"+session.Stage;
             if(key==stepsStageKey) return;
-            stepsStageKey=key; stepsSeenKey="";
+            stepsStageKey=key; stepsSeenKey=""; saidKey=""; connectWhyDone=false;
             if(StepsCardVisible) HideResults();
+        }
+        /// <summary>
+        /// Ohmar's (or the guide's) opening line with Next, once per stage, before the steps card.
+        /// True while it is up. A mission's Ready screen keeps its way back to the missions.
+        /// </summary>
+        bool LineFirst(string who,string line)
+        {
+            string key=session.MissionId+"|"+session.Stage;
+            if(saidKey==key || JobSteps.For(session.MissionId)==null || stepsSeenKey==key) return false;
+            speaker.text=who; Say(line);
+            Button("Next",()=> { saidKey=key; dirty=true; }).interactable=stageElapsed>=1f;
+            if(session.Stage==TrainingStage.Ready) Button("Back to missions",()=>MissionsRequested?.Invoke());
+            return true;
         }
         /// <summary>True while the steps card is up, after the explanation and before the guide's last line and Start.</summary>
         bool RememberFirst()

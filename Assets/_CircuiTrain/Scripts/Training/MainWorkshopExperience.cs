@@ -103,7 +103,6 @@ namespace CircuiTrain.Training
         }
         void Frame(FocusTarget target)
         {
-            if(Application.platform==RuntimePlatform.Android) return;
             if(target==null) { focusRig.Release(); return; }
             int index=Array.IndexOf(ActiveTools,target);
             Vector3 offset=index<0 ? Vector3.zero : target.transform.position-(Safety ? safetyFocusRest[index]:focusRest[index]);
@@ -180,6 +179,7 @@ namespace CircuiTrain.Training
             UpdateMissionLayout();
             UpdateLocationPresentation();
             UpdateBoardPresentation();
+            if(session.IsBoardMission) ObserveSteps();
             UpdatePauseMenu();
             UpdateGuideSkip();
             if(missionToast!=null && missionToast.gameObject.activeSelf && Time.unscaledTime>toastUntil) missionToast.gameObject.SetActive(false);

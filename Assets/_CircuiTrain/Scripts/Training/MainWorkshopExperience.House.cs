@@ -119,12 +119,13 @@ namespace CircuiTrain.Training
         bool DrawHouseControls()
         {
             var stage=session.Stage;
-            if(stage!=TrainingStage.Result && stage!=TrainingStage.IntroductionComplete) HideResults();
+            if(stage!=TrainingStage.Result && stage!=TrainingStage.IntroductionComplete && !StepsCardVisible) HideResults();
             if(session.IsResidentialIntro) {
                 switch(stage) {
                     case TrainingStage.Orientation:
                         if(HomeownerFirst("Ay, salamat at dumating kayo! The outlet in my sala gets warm and sparks when I plug in the electric fan. I don't know anything about wiring, so I'll leave it to you.")) return true;
                         if(HouseExplanation()) return true;
+                        if(RememberFirst()) return true;
                         speaker.text="GUIDE";
                         Say("Practise first on the trainer board on her wall: an old outlet like hers, in its box, fed from her house panel. First rule with outlets: breaker off at the panel, then prove it dead before you touch anything.");
                         Button("Start",session.OrientationCompleted).interactable=stageElapsed>=1f; return true;
@@ -145,6 +146,7 @@ namespace CircuiTrain.Training
                     if(HomeownerFirst(revvy ? "Something is wrong again. The electric fan runs in the sala outlet, but in the other one it won't start, and my hand tingled on its metal cover. And I keep seeing a wiry little thing near the plugs!"
                         :"My sala outlet smells burnt now, and the plug sparks every time. Please fix it before something catches fire.")) return true;
                     if(HouseExplanation()) return true;
+                    if(RememberFirst()) return true;
                     speaker.text="GUIDE";
                     Say(revvy ? "That's Revvy. He reverses things. Find every fault, fix it and check every outlet. No help this time: every mistake costs HP."
                         :"Old, burnt copper inside. Take the outlet out of the wall, redo every connection with fresh copper, put it back and check it. No help this time: every mistake costs HP, and under 60 you start over.");

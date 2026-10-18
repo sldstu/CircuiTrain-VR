@@ -219,10 +219,12 @@ Owner decision, 2026-10-18: slow readers must never be left behind.
 
 - **Text waits for Next.** Each explanation beat and each line of a WATCH demonstration stays on screen until the learner presses Next. Next lights up only once that part has played, so it never skips anything; the demonstration's clock stands still while it waits.
 - **The camera lets the result sink in.** In a guided introduction, after a step is done the camera stays on the finished work for 1.5 seconds before it moves to the next step. If the learner moves the camera meanwhile, their choice stands.
-- **Now remember.** After the explanation and before Start, Locations 3 to 5 show the job's steps on one card, in the order the guide and the scoring expect them, each with what it is for (for example: lab breaker off, then prove it dead; find what floats with Ω; tighten the strap and coupling; land the jumper; prove every bond; only then breaker on). The learner presses Got it. The same steps are listed on the pause menu's mission page.
+- **Now remember.** After the explanation and before Start, every mission of Locations 1 to 5 shows the job's steps on one card, in the order the guide and the scoring expect them, each with what it is for (for example: lab breaker off, then prove it dead; find what floats with Ω; tighten the strap and coupling; land the jumper; prove every bond; only then breaker on). The learner presses Got it. The same steps are listed on the pause menu's mission page.
 - **Retry from the start.** The pause menu's Retry starts any mission again from its beginning. A scored mission saves the current attempt as unfinished and starts a new one. A guided introduction goes back to its welcome and explanation; an unfinished first run is recorded as restarted (`<lesson>-lesson-restarted`), so the steps done before stay in the teacher's record, and a practice run starts over unrecorded.
 - **Real effort.** A screw takes three full turns of the screwdriver to tighten or loosen.
 - **See the work.** In a close-up, anything between the camera and the work (furniture, a machine, a person) turns part-transparent; the work, its fixture and the tools in hand never do.
+- **Cinematics stay timed.** Boss entrances, defeats and the ending keep their own timing (owner, 2026-10-18).
+- **The phone plays like the computer.** The Android build frames and zooms the work and plays the cinematic shots exactly as on the computer. A finger taps and drags like the mouse, and an on-screen Back replaces right click on a touchscreen.
 
 ## 9 World and curriculum structure
 

@@ -53,7 +53,7 @@ namespace CircuiTrain.Training
         }
         void UpdateCamera()
         {
-            if(!Active || CinematicOwned || Application.platform==RuntimePlatform.Android) { if(!CinematicOwned) ReleaseCamera(); else ownsCamera=false; return; }
+            if(!Active || CinematicOwned) { if(!CinematicOwned) ReleaseCamera(); else ownsCamera=false; return; }
             if(!ownsCamera) {
                 ownsCamera=true; rig.SuspendFraming(true);
                 if(homeFieldOfView<=0) homeFieldOfView=view.fieldOfView;

@@ -476,7 +476,6 @@ namespace CircuiTrain.Training
         /// <summary>Places the camera on an orbit around <paramref name="target"/> (yaw 0 looks toward the wall).</summary>
         void Shot(Vector3 target,float yaw,float pitch,float distance,float field,float focus)
         {
-            if(Application.platform==RuntimePlatform.Android) return;
             var rotation=Quaternion.Euler(pitch,yaw,0);
             var position=target-rotation*Vector3.forward*distance;
             if(shake>0) position+=Random.insideUnitSphere*shake*.035f*Mathf.Max(.25f,distance);

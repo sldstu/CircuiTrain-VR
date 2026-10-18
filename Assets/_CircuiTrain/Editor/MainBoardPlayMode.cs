@@ -538,6 +538,32 @@ namespace CircuiTrain.EditorTools
             Check(!station.IsSeeThrough(renderer) && renderer.sharedMaterial==own,"Out of the way, it has its own material back");
             UnityEngine.Object.Destroy(box);
         }
+        /// <summary>
+        /// Phone play, with a touchscreen plugged in: the on-screen Back appears with a tool in hand and
+        /// puts it down, and a finger's tap on the tool rack picks a tool up, as the mouse would.
+        /// </summary>
+        static IEnumerator TouchPlay(MainBoardStation station,MainWorkshopExperience room,string shot)
+        {
+            var touch=InputSystem.AddDevice<Touchscreen>();
+            try {
+                station.SelectTool((int)BoardTool.Screwdriver);
+                var e=Frames(4); while(e.MoveNext()) yield return null;
+                var back=station.GetComponentsInChildren<Button>(true).FirstOrDefault(b=>b.name=="Back");
+                Check(back!=null && back.gameObject.activeInHierarchy,"On a touchscreen, an on-screen Back shows while a tool is in hand");
+                e=Shot(shot); while(e.MoveNext()) yield return null;
+                back?.onClick.Invoke();
+                e=Frames(3); while(e.MoveNext()) yield return null;
+                Check(station.SelectedTool==-1,"Touch Back puts the tool down, as right click does");
+                var slot=room.PracticeController.ToolRailSlotPosition((int)BoardTool.Stripper);
+                InputSystem.QueueStateEvent(touch,new TouchState {touchId=1,phase=UnityEngine.InputSystem.TouchPhase.Began,position=slot});
+                e=Frames(3); while(e.MoveNext()) yield return null;
+                InputSystem.QueueStateEvent(touch,new TouchState {touchId=1,phase=UnityEngine.InputSystem.TouchPhase.Ended,position=slot});
+                e=Frames(3); while(e.MoveNext()) yield return null;
+                Check(station.SelectedTool==(int)BoardTool.Stripper,"A finger's tap on the tool rack picks up the wire stripper");
+            } finally { InputSystem.RemoveDevice(touch); }
+            station.SelectTool(-1);
+            var settle=Frames(3); while(settle.MoveNext()) yield return null;
+        }
         static IEnumerator Press(MainWorkshopExperience room,string label)
         {
             Button button=null;
@@ -602,6 +628,8 @@ namespace CircuiTrain.EditorTools
             var e=Seconds(1.4f); while(e.MoveNext()) yield return null;
             Check(session.Stage==TrainingStage.Orientation && room.MissionTitle.Contains("TOOL BASICS") && station.Active && station.Board.Built,"Mission 1 opens on the wiring board with Ohmar's welcome");
             e=Shot("01-m1-orientation"); while(e.MoveNext()) yield return null;
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Remember(room,"01b-m1-remember"); while(e.MoveNext()) yield return null;
             var startButton=(RectTransform)FindButton(room,"Start").transform;
             var dialogueBox=startButton.parent.parent as RectTransform;
             var buttonCorners=new Vector3[4]; var boxCorners=new Vector3[4];
@@ -731,6 +759,8 @@ namespace CircuiTrain.EditorTools
             e=Seconds(1.2f); while(e.MoveNext()) yield return null;
             Check(station.CurrentState=="flow" && room.DialogueLine.StartsWith("WHITE is the NEUTRAL"),"White is the neutral, the way back");
             e=Shot("04d-m2-neutral"); while(e.MoveNext()) yield return null;
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Remember(room,"04e-m2-remember"); while(e.MoveNext()) yield return null;
             e=Press(room,"Start"); while(e.MoveNext()) yield return null;
             Check(session.Stage==TrainingStage.BoardSymbolTeaching,"Ohmar starts with the four symbols");
             e=Frames(3); while(e.MoveNext()) yield return null;
@@ -847,6 +877,8 @@ namespace CircuiTrain.EditorTools
             Check(session.IsBoardBoss && session.Stage==TrainingStage.Ready,"Madame Short's mission waits for Start");
             e=Seconds(1.2f); while(e.MoveNext()) yield return null;
             e=Shot("15-m3-ready"); while(e.MoveNext()) yield return null;
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Remember(room,"15b-m3-remember"); while(e.MoveNext()) yield return null;
             e=Press(room,"Start"); while(e.MoveNext()) yield return null;
             e=ExpectUnskippable(room,"Madame Short's entrance"); while(e.MoveNext()) yield return null;
             e=WaitCinematic(room,"16-m3-entrance",1.5f,4.2f,7f); while(e.MoveNext()) yield return null;
@@ -924,6 +956,9 @@ namespace CircuiTrain.EditorTools
             // ------------------------------------------------ Mission 4: Madame Short's revenge
             e=Press(room,"Next mission"); while(e.MoveNext()) yield return null;
             Check(session.MissionId==BoardAssessment.RevengeMissionId && session.Stage==TrainingStage.Ready,"Next mission opens Madame Short's revenge");
+            e=Seconds(1.2f); while(e.MoveNext()) yield return null;
+            e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Remember(room,"22b-m4-remember"); while(e.MoveNext()) yield return null;
             e=Press(room,"Start"); while(e.MoveNext()) yield return null;
             e=ExpectUnskippable(room,"The revenge's first entrance"); while(e.MoveNext()) yield return null;
             e=WaitCinematic(room,"22-m4-entrance",1.5f,4.8f); while(e.MoveNext()) yield return null;

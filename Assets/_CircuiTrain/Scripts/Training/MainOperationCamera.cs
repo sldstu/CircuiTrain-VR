@@ -43,9 +43,8 @@ namespace CircuiTrain.Training
             bool lesson=(session.MissionId==HubToolsAssessment.MissionId || session.IsLocationOne || session.IsBasicsMission) &&
                 (session.Stage==TrainingStage.Teaching || session.Stage==TrainingStage.Demonstration || session.Stage==TrainingStage.Practice);
             bool lamp=practice.LampVisible && !(session.IsLocationOne && (session.MissionId==LocationOneAssessment.BossMissionId || session.IsShortCircuitMission || session.IsFirstLampMission) && session.Stage==TrainingStage.Ready);
-            // No XR pose is written here. Cardboard/phone looking can be integrated
-            // independently of this desktop presentation aid.
-            bool owns=Application.platform!=RuntimePlatform.Android && (lesson || lamp);
+            // No XR pose is written here: the phone and the VR glasses show this same framing.
+            bool owns=lesson || lamp;
             if(!owns) { Release(); return; }
             Active=true; rig.SuspendFraming(true);
             FrameWork(lamp);

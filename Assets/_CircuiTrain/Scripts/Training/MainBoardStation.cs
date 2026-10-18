@@ -128,7 +128,7 @@ namespace CircuiTrain.Training
             var glow=new GameObject("Ohmar's guidance"); glow.transform.SetParent(root,false); guidance=glow.AddComponent<WorkshopOperationGuidance>();
             var hover=new GameObject("Pointer highlight"); hover.transform.SetParent(root,false); hoverGlow=hover.AddComponent<WorkshopOperationGuidance>();
             hoverGlow.SetTint(new Color(1f,.80f,.32f,.55f));
-            BuildControls(); BuildAudio(); BuildOverlay();
+            BuildControls(); BuildAudio(); BuildOverlay(); BuildTouchBack();
             // The bench row is taken from the tools' scene poses now, before any lesson moves them.
             toolRest=new Vector3[tools.Length]; toolRestRotation=new Quaternion[tools.Length];
             toolScale=tools.Select(t=>t.transform.localScale).ToArray();
@@ -227,6 +227,7 @@ namespace CircuiTrain.Training
             UpdateCamera();
             UpdateSeeThrough();
             UpdateOverlay();
+            UpdateTouchBack();
             UpdateMeterInset();
             UpdatePointer();
             UpdateCurrent();

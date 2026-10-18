@@ -1,4 +1,4 @@
-Started 2026-10-18T14:17:53.4991650Z
+Started 2026-10-18T15:35:25.3668335Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Location 5 is locked for a new learner
@@ -172,4 +172,4 @@ PASS Revvy beaten again: a pass, not the first
 PASS Back on the map: REVVY DEFEATED AGAIN, and no new location unlocked
 PASS Nothing is locked for it
 PASS It shows once: the next visit is quiet
-PASSED 2026-10-18T14:22:41.6304179Z
+PASSED 2026-10-18T15:40:13.2335558Z

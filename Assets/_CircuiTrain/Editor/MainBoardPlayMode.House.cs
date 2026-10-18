@@ -225,6 +225,7 @@ namespace CircuiTrain.EditorTools
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             e=Seconds(1.0f); while(e.MoveNext()) yield return null;
             Check(!station.ApplianceShown && station.CurrentState=="none","The fan and the drawing are put away when the job starts");
+            e=Remember(room,"01i-res-remember"); while(e.MoveNext()) yield return null;
             Check(room.DialogueSpeaker=="GUIDE" && room.DialogueLine.Contains("prove it dead"),"Then the guide sets the lesson");
             e=Shot("01b-res-guide"); while(e.MoveNext()) yield return null;
             e=Press(room,"Start"); while(e.MoveNext()) yield return null;
@@ -318,6 +319,7 @@ namespace CircuiTrain.EditorTools
             e=Shot("09-res-line-done"); while(e.MoveNext()) yield return null;
             Check(session.BoardState.ScrewRight(BoardPoint.AL),"Red line on brass, tight and clean");
             e=SeeThrough(station,room,"09b-res-see-through"); while(e.MoveNext()) yield return null;
+            e=TouchPlay(station,room,"09c-res-touch-back"); while(e.MoveNext()) yield return null;
             // The rest of the lesson follows the guide's advice through the station's recorded actions.
             int shots=0;
             for(int i=0;i<80 && session.Stage==TrainingStage.BoardGuided;i++) {
@@ -367,6 +369,7 @@ namespace CircuiTrain.EditorTools
             Check(!station.MeterInsetVisible && station.SelectedTool<0 && room.ViewCamera.transform.position.y>ResidentialHouse.Find(false).transform.position.y+1.2f,"The solo job opens on Aling Kuryenta at standing height, no tool or meter left over");
             e=Shot("15-res-solo-ready"); while(e.MoveNext()) yield return null;
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            e=Remember(room,"15b-res-solo-remember"); while(e.MoveNext()) yield return null;
             Check(room.DialogueSpeaker=="GUIDE","Then the guide sets the solo job");
             e=Press(room,"Start"); while(e.MoveNext()) yield return null;
             Check(session.Stage==TrainingStage.Assessment,"The solo job starts, no help");
@@ -458,6 +461,7 @@ namespace CircuiTrain.EditorTools
             e=Seconds(1.9f); while(e.MoveNext()) yield return null;
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             e=Seconds(.8f); while(e.MoveNext()) yield return null;
+            e=Remember(room,"19f-revvy-remember"); while(e.MoveNext()) yield return null;
             Check(room.DialogueSpeaker=="GUIDE" && room.DialogueLine.Contains("Revvy"),"The guide names Revvy and sets the job");
             var reactions=new List<BossReaction>();
             room.RevvyPerformance.ReactionStarted+=reactions.Add;

@@ -37,7 +37,10 @@ namespace CircuiTrain.Training
         /// </summary>
         bool BackKeepsProbes => !Guided && SelectedTool==(int)BoardTool.Meter && (BlackProbe!=null || RedProbe!=null) && Zone!=BoardZone.Overview;
         string MeterBack => BackKeepsProbes ? "step back, the probes stay on":"put down";
-        public string ControlsHint => padMode && SymbolPicking ? "Stick: move between parts · ✕: choose"
+        /// <summary>The controls line under the dialogue; on a touchscreen it speaks of taps and the on-screen Back.</summary>
+        public string ControlsHint => Touchscreen.current!=null && !padMode
+            ? PointerHint.Replace("Right click","Back").Replace("Click","Tap").Replace("click","tap") : PointerHint;
+        string PointerHint => padMode && SymbolPicking ? "Stick: move between parts · ✕: choose"
             : padMode && Interactive ? PadHint
             : !Interactive ? SymbolPicking ? "Point at the part · Click to choose":""
             : gesture==Gesture.Strip ? "Pull to strip · Release to cut"
@@ -59,8 +62,9 @@ namespace CircuiTrain.Training
         void BuildControls()
         {
             controls=new InputActionMap("WiringBoard");
-            pointer=controls.AddAction("Pointer",InputActionType.PassThrough,"<Mouse>/position"); pointer.expectedControlType="Vector2";
-            press=controls.AddAction("Press",InputActionType.Button,"<Mouse>/leftButton");
+            // Any pointer: the mouse on a computer, a finger on the phone.
+            pointer=controls.AddAction("Pointer",InputActionType.PassThrough,"<Pointer>/position"); pointer.expectedControlType="Vector2";
+            press=controls.AddAction("Press",InputActionType.Button,"<Pointer>/press");
             back=controls.AddAction("Back",InputActionType.Button,"<Mouse>/rightButton");
             wheel=controls.AddAction("Dial",InputActionType.PassThrough,"<Mouse>/scroll/y"); wheel.expectedControlType="Axis";
             dialNext=controls.AddAction("DialNext",InputActionType.Button,"<Keyboard>/e");
@@ -90,7 +94,7 @@ namespace CircuiTrain.Training
                 if(dialNext.WasPressedThisFrame() || scroll>.1f) SetMeterMode(NextDial(1));
                 else if(dialPrevious.WasPressedThisFrame() || scroll<-.1f) SetMeterMode(NextDial(-1));
             }
-            if(back.WasPressedThisFrame()) {
+            if(back.WasPressedThisFrame() || ConsumeTouchBack()) {
                 if(gesture!=Gesture.None) CancelGesture();
                 else if(Carried!=null) { Carried=null; WorkshopSoundPlayer.Play(WorkshopCue.Cancel); }
                 else if(HeldBreaker>0) PutBreakerBack();
