@@ -28,6 +28,8 @@ namespace CircuiTrain.Training
         bool busy, again;
         float nextPump;
         public bool SignedIn => session!=null;
+        /// <summary>Signed in with a temporary password from the teacher: a new one must be chosen first.</summary>
+        public bool MustChangePassword => session!=null && session.mustChangePassword;
         public int Pending { get; private set; }
         public string LastError { get; private set; } = "";
         public DateTime LastUpload { get; private set; }
@@ -73,6 +75,16 @@ namespace CircuiTrain.Training
             Kick();
         }
         public void SignOut() { session=null; learnerId=null; }
+        /// <summary>Sets the signed-in student's own password in Supabase. Returns an error to show, or null when it is done.</summary>
+        public async Task<string> ChangePassword(string password)
+        {
+            if(session==null) return "Sign in again first.";
+            var reply=await client.ChangePassword(session.accessToken,password);
+            if(reply.Offline) return "Can't reach the server. Connect to the internet and try again.";
+            if(!reply.Ok) { LastError="Password: "+reply; return reply.Body.Contains("same") ? "Choose a password different from the temporary one.":"The password was not changed. Try another one (at least 8 characters)."; }
+            session.mustChangePassword=false;
+            return null;
+        }
 
         // ---------------------------------------------------------------- uploading
         /// <summary>Upload whatever is new, now (or as soon as the current upload finishes).</summary>

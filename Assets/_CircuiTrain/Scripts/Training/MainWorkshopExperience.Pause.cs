@@ -435,12 +435,13 @@ namespace CircuiTrain.Training
         void DrawSettingsPage()
         {
             GameUi.Heading(pauseDetail, "Heading", "Settings", 26).rectTransform.Let(r => GameUi.Row(r, 40, 40, 44));
-            Stepper("Volume", 110, () => GameSettings.Volume, v => GameSettings.Volume = v);
-            Stepper("Room sound", 196, () => GameSettings.Ambience, v => GameSettings.Ambience = v);
-            Toggle("Menu sounds", 282, () => GameSettings.MenuSounds, v => GameSettings.MenuSounds = v);
-            Toggle("Camera shake", 368, () => GameSettings.CameraShake, v => GameSettings.CameraShake = v);
+            Stepper("Volume", 100, () => GameSettings.Volume, v => GameSettings.Volume = v);
+            Stepper("Music", 176, () => GameSettings.Music, v => GameSettings.Music = v);
+            Stepper("Room sound", 252, () => GameSettings.Ambience, v => GameSettings.Ambience = v);
+            Toggle("Menu sounds", 328, () => GameSettings.MenuSounds, v => GameSettings.MenuSounds = v);
+            Toggle("Camera shake", 404, () => GameSettings.CameraShake, v => GameSettings.CameraShake = v);
             if (VrSession.Supported) DrawVrSettings();
-            DetailText("Note", "Settings are kept on this device.", 16, GameUi.TextDim, VrSession.Supported ? 712 : 470, 30);
+            DetailText("Note", "Settings are kept on this device.", 16, GameUi.TextDim, VrSession.Supported ? 708 : 484, 30);
         }
 
         /// <summary>The VR glasses switch and, while the glasses view is on, the picture's size and lens distance.</summary>
@@ -448,7 +449,7 @@ namespace CircuiTrain.Training
         {
             // The glasses are played with the controller: the screen cannot be touched inside them.
             bool ready = VrSession.Running || Gamepad.current != null || Application.isEditor;
-            Toggle(ready ? "VR glasses" : "VR glasses (connect the controller)", 454, () => VrSession.Running, on =>
+            Toggle(ready ? "VR glasses" : "VR glasses (connect the controller)", 480, () => VrSession.Running, on =>
             {
                 if (on && ready) VrSession.Enter();
                 else if (!on) VrSession.Exit();
@@ -456,10 +457,10 @@ namespace CircuiTrain.Training
                 ShowPausePage("settings");
             });
             if (!VrSession.Running) return;
-            Stepper("Picture size", 540, () => Mathf.RoundToInt(VrSession.Size * 100) + "%",
+            Stepper("Picture size", 556, () => Mathf.RoundToInt(VrSession.Size * 100) + "%",
                 () => Mathf.InverseLerp(VrSession.MinSize, VrSession.MaxSize, VrSession.Size),
                 () => VrSession.Size -= VrSession.SizeStep, () => VrSession.Size += VrSession.SizeStep);
-            Stepper("Lens distance", 626, () => Mathf.RoundToInt(VrSession.Spread * 100) + "%",
+            Stepper("Lens distance", 632, () => Mathf.RoundToInt(VrSession.Spread * 100) + "%",
                 () => Mathf.InverseLerp(VrSession.MinSpread, VrSession.MaxSpread, VrSession.Spread),
                 () => VrSession.Spread -= VrSession.SpreadStep, () => VrSession.Spread += VrSession.SpreadStep);
         }

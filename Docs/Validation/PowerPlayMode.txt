@@ -1,4 +1,4 @@
-Started 2026-10-18T15:35:25.3668335Z
+Started 2026-10-19T08:32:10.5901261Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Location 5 is locked for a new learner
@@ -22,6 +22,8 @@ PASS The camera is in the power room
 PASS The header names the mission: LOCATION 5 · MISSION 1 · THE NEW CIRCUIT
 PASS Engr. Volt speaks first, with no wiring advice
 PASS The room's lights are on and the dehumidifier runs; the new fan is still
+LOG Dashboard room picture rendered for location 5
+PASS The power plant has its own music, quietly: l5 at 0.19
 PASS The room's plan: the panelboard, DP-1
 PASS Then the real panel
 PASS The exhaust fan's symbol, EF on circuit 5
@@ -123,6 +125,7 @@ PASS His voice plays
 PASS After his entrance the fight starts with Archibald in the room
 PASS His live portrait shows under his health bar
 PASS The panel is open and live
+PASS Archibald's fight has his own music: arch at 0.19
 LOG Clamp:BL reads 21.0 A
 PASS The clamp finds it: 21.0 A on a 20 A wire
 PASS Nothing pops up in a boss fight
@@ -145,6 +148,7 @@ PASS He is gone: ARCHIBALD THE ARC DEFEATED
 PASS Then the campaign's ending
 PASS The memory comes back: A memory comes back. This room, a year ago. The same panel, open and live.
 PASS Manong Ohmar speaks in his garage: OHMAR: So now you remember. That is why I started you on the tools, one at a time.
+PASS The ending plays its own music: ending at 0.09
 PASS CAMPAIGN COMPLETE
 PASS The result card says ARCHIBALD THE ARC DEFEATED
 PASS He stays gone after his defeat
@@ -172,4 +176,4 @@ PASS Revvy beaten again: a pass, not the first
 PASS Back on the map: REVVY DEFEATED AGAIN, and no new location unlocked
 PASS Nothing is locked for it
 PASS It shows once: the next visit is quiet
-PASSED 2026-10-18T15:40:13.2335558Z
+PASSED 2026-10-19T08:37:06.4536642Z

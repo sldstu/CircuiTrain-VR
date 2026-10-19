@@ -106,6 +106,7 @@ namespace CircuiTrain.EditorTools
             Check(room.DialogueSpeaker=="MA'AM AMPARO" && !room.DialogueLine.Contains("breaker") && !room.DialogueLine.Contains("prove"),"Ma'am Amparo speaks first, as the teacher, with no wiring advice");
             Check(lab.Computers.Powered,"The lab's PCs are running");
             e=Shot("01-lab-orientation"); while(e.MoveNext()) yield return null;
+            CaptureRoom(room.ViewCamera,3);
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             // The guide shows the lab's wiring on the wall itself before the work starts, the problem first.
             e=Seconds(1.0f); while(e.MoveNext()) yield return null;

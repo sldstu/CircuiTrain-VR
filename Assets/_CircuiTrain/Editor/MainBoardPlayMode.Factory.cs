@@ -77,6 +77,7 @@ namespace CircuiTrain.EditorTools
             Check(room.DialogueSpeaker=="KUYA JOUEL" && !room.DialogueLine.Contains("breaker") && !room.DialogueLine.Contains("prove") && !room.DialogueLine.Contains("lock"),"Kuya Jouel speaks first, with no wiring advice");
             Check(bay.RowLit && bay.MachinesRunning && !station.HouseFixture.LightLit('A') && station.HouseFixture.LightLit('B'),"The row is lit, the machines run, light B is on and the new light A is dark");
             e=Shot("01-bay-orientation"); while(e.MoveNext()) yield return null;
+            CaptureRoom(room.ViewCamera,4);
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             // The bay's plan first: each symbol, then the real part it stands for.
             e=Seconds(1.0f); while(e.MoveNext()) yield return null;

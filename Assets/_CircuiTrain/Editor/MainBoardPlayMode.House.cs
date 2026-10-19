@@ -169,6 +169,7 @@ namespace CircuiTrain.EditorTools
             Check(room.MissionTitle.Contains("OUTLET BASICS"),"The header names the mission: "+room.MissionTitle);
             Check(room.DialogueSpeaker=="ALING KURYENTA" && !room.DialogueLine.Contains("breaker") && !room.DialogueLine.Contains("prove"),"Aling Kuryenta speaks first, as the homeowner, with no wiring advice");
             e=Shot("01-res-orientation"); while(e.MoveNext()) yield return null;
+            CaptureRoom(room.ViewCamera,2);
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             // First the plan on the wall: each symbol, then the real part it stands for.
             e=Seconds(1.0f); while(e.MoveNext()) yield return null;

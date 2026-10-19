@@ -1,4 +1,4 @@
-Started 2026-10-18T15:41:13.6601076Z
+Started 2026-10-18T17:32:21.9078216Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Main runs the wiring-board campaign
@@ -7,6 +7,7 @@ PASS A new learner can open only Tool basics
 LOG Locked message: Finish Tool basics first.
 PASS The real Main workshop opened
 PASS Mission 1 opens on the wiring board with Ohmar's welcome
+LOG Dashboard room picture rendered for location 1
 PASS After the explanation, the job's steps in order: NOW REMEMBER · YOUR FOUR TOOLS (4 steps)
 PASS Nothing starts until the steps are read
 PASS Got it puts the steps away
@@ -246,5 +247,5 @@ PASS Location 1 shows as cleared and Location 2 as open
 PASS Four scored attempts saved: 60, 100, game over, 100
 LOG Scores: HUB-MADAME-01=60 Passed, HUB-MADAME-01=100 Passed, HUB-MADAME-02=20 Failed, HUB-MADAME-02=100 Passed
 PASS Instructor import replays and accepts every board attempt and lesson
-LOG Retained internal learner: BOARD-SMOKE-20261018-154124
-PASSED 2026-10-18T15:45:18.5526642Z
+LOG Retained internal learner: BOARD-SMOKE-20261018-173234
+PASSED 2026-10-18T17:36:29.0583122Z

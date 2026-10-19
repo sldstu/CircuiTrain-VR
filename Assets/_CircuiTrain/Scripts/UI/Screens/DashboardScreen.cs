@@ -26,7 +26,7 @@ namespace CircuiTrain.UI.Screens
     /// player-scoped numbers: missions completed, total stars earned, and session time.
     /// </para>
     /// </summary>
-    public class DashboardScreen : UiScreen
+    public partial class DashboardScreen : UiScreen
     {
         /// <inheritdoc />
         public override ScreenId Id => ScreenId.Dashboard;
@@ -133,6 +133,7 @@ namespace CircuiTrain.UI.Screens
         /// </summary>
         protected override void OnInitialize()
         {
+            BuildHome();
             AddListener(missionsButton, OnMissionsPressed, nameof(missionsButton));
             AddListener(handbookButton, OnHandbookPressed, nameof(handbookButton));
             AddListener(optionsButton, OnOptionsPressed, nameof(optionsButton));
@@ -152,12 +153,17 @@ namespace CircuiTrain.UI.Screens
             RefreshPlayerStats();
             RefreshResumeSubtitle();
             Relayout();
+            RefreshHome();
         }
+
+        /// <inheritdoc />
+        protected override void OnHide() { PlayLogo(false); }
 
         /// <summary>Sidebar "MISSIONS" — opens Mission Select.</summary>
         /// <inheritdoc />
         public override Selectable DefaultSelection =>
-            resumeButton != null && resumeButton.IsInteractable() && resumeButton.gameObject.activeInHierarchy ? resumeButton
+            continueButton != null && continueButton.gameObject.activeInHierarchy ? continueButton
+            : resumeButton != null && resumeButton.IsInteractable() && resumeButton.gameObject.activeInHierarchy ? resumeButton
             : missionsButton != null && missionsButton.gameObject.activeInHierarchy ? missionsButton : base.DefaultSelection;
 
         public void OnMissionsPressed()

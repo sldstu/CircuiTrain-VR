@@ -9,7 +9,6 @@ namespace CircuiTrain.UI.Screens
     public partial class LoginScreen
     {
         const string LastUsernameKey="CircuiTrain.LastAccountUsername";
-        Button instructorLink;
         void ShowProductionAccess()
         {
             // Preserve every authored field, label, password control and registration handoff.
@@ -20,24 +19,15 @@ namespace CircuiTrain.UI.Screens
             bool ready=string.IsNullOrEmpty(provider.StartupError);
             loginSubmit.interactable=ready; registerSubmit.interactable=ready;
             loginIdField?.SetValue(PlayerPrefs.GetString(LastUsernameKey,profile?.username ?? ""));
-            // With class accounts the teacher creates every login in the dashboard: no registering here.
+            // The teacher creates every student's login in the dashboard: the game offers no registering and no instructor entrance.
             bool cloud=provider.CloudAccounts;
-            if(toRegisterLink!=null) toRegisterLink.gameObject.SetActive(!cloud);
+            if(toRegisterLink!=null) {
+                var row=toRegisterLink.transform.parent;
+                if(row!=null && row.Find("Prompt")!=null) row.gameObject.SetActive(false); else toRegisterLink.gameObject.SetActive(false);
+            }
+            AttachPasswordReveals();
             ShowView(register:!cloud && ready && !provider.HasAccounts && profile==null);
             if(!ready) Report(loginStatus,false,provider.StartupError);
-            if(instructorLink==null) {
-                instructorLink=Instantiate(toRegisterLink,stage,false); instructorLink.name="InstructorAccess";
-                // The register link it is copied from is hidden with class accounts; the instructor link never is.
-                instructorLink.gameObject.SetActive(true);
-                instructorLink.onClick=new Button.ButtonClickedEvent();
-                instructorLink.onClick.AddListener(()=> { Services.Training.LogoutInstructor(); Flow.GoTo(ScreenId.Training); });
-                var text=instructorLink.GetComponent<Text>() ?? instructorLink.GetComponentInChildren<Text>(true);
-                if(text!=null) { text.text="INSTRUCTOR ACCESS"; text.alignment=TextAnchor.MiddleCenter; }
-                var fitter=instructorLink.GetComponent<ContentSizeFitter>();
-                if(fitter!=null) { fitter.horizontalFit=ContentSizeFitter.FitMode.Unconstrained; fitter.verticalFit=ContentSizeFitter.FitMode.Unconstrained; }
-                instructorLink.GetComponent<RectTransform>().sizeDelta=new Vector2(stage.sizeDelta.x,52);
-                Relayout();
-            }
         }
         void LoginProduction()
         {
@@ -80,6 +70,7 @@ namespace CircuiTrain.UI.Screens
                 }
                 PlayerPrefs.SetString(LastUsernameKey,email.Trim().ToLowerInvariant()); PlayerPrefs.Save();
                 Report(loginStatus,true,message);
+                if(Services.Training.PasswordChangeRequired) { ShowNewPassword(); return; }
                 handoff=StartCoroutine(AfterDelay(Proceed));
             });
         }

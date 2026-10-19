@@ -46,6 +46,8 @@ namespace CircuiTrain.Training
     [Serializable] public sealed class CloudSession
     {
         public string accessToken, refreshToken, userId, email, studentId;
+        /// <summary>The teacher reset this account's password: the student must choose a new one before playing.</summary>
+        public bool mustChangePassword;
         public long expiresAt;
         public bool Expiring => DateTimeOffset.UtcNow.ToUnixTimeSeconds()>expiresAt-90;
     }
@@ -63,7 +65,9 @@ namespace CircuiTrain.Training
 
         [Serializable] sealed class PasswordGrant { public string email, password; }
         [Serializable] sealed class RefreshGrant { public string refresh_token; }
-        [Serializable] sealed class TokenUser { public string id, email; }
+        [Serializable] sealed class TokenMeta { public bool must_change_password; }
+        [Serializable] sealed class TokenUser { public string id, email; public TokenMeta user_metadata; }
+        [Serializable] sealed class PasswordChange { public string password; public TokenMeta data; }
         [Serializable] sealed class TokenReply { public string access_token, refresh_token; public long expires_in, expires_at; public TokenUser user; }
 
         public async Task<(CloudResponse response,CloudSession session)> SignIn(string email,string password)
@@ -81,8 +85,13 @@ namespace CircuiTrain.Training
             var token=JsonUtility.FromJson<TokenReply>(body);
             if(token==null || string.IsNullOrEmpty(token.access_token)) return null;
             long expires=token.expires_at>0 ? token.expires_at:DateTimeOffset.UtcNow.ToUnixTimeSeconds()+Math.Max(60,token.expires_in);
-            return new CloudSession {accessToken=token.access_token,refreshToken=token.refresh_token,expiresAt=expires,userId=token.user?.id,email=token.user?.email};
+            return new CloudSession {accessToken=token.access_token,refreshToken=token.refresh_token,expiresAt=expires,userId=token.user?.id,email=token.user?.email,
+                mustChangePassword=token.user?.user_metadata?.must_change_password ?? false};
         }
+
+        /// <summary>The signed-in user sets their own password, and the temporary-password mark is cleared with it.</summary>
+        public Task<CloudResponse> ChangePassword(string accessToken,string password) =>
+            Send("PUT","/auth/v1/user",JsonUtility.ToJson(new PasswordChange {password=password,data=new TokenMeta {must_change_password=false}}),accessToken,null);
 
         /// <summary>GET /rest/v1/{path} as the signed-in user.</summary>
         public Task<CloudResponse> Get(string path,string accessToken) => Send("GET","/rest/v1/"+path,null,accessToken,null);

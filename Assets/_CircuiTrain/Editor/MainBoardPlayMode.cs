@@ -364,6 +364,26 @@ namespace CircuiTrain.EditorTools
         /// Renders a mission card picture from the room camera, without the interface, into
         /// Resources/MissionArt (imported as a sprite by MissionArtImporter).
         /// </summary>
+        /// <summary>
+        /// The dashboard's Continue card picture for a location: its opening view, wide, without any
+        /// of the game's interface (the camera alone is rendered).
+        /// </summary>
+        static void CaptureRoom(Camera camera,int location)
+        {
+            const int width=1680, height=720;
+            var target=RenderTexture.GetTemporary(width,height,24,RenderTextureFormat.ARGB32);
+            var previous=camera.targetTexture;
+            camera.targetTexture=target; camera.Render(); camera.targetTexture=previous; camera.ResetAspect();
+            var active=RenderTexture.active; RenderTexture.active=target;
+            var picture=new Texture2D(width,height,TextureFormat.RGB24,false);
+            picture.ReadPixels(new Rect(0,0,width,height),0,0); picture.Apply();
+            RenderTexture.active=active; RenderTexture.ReleaseTemporary(target);
+            const string folder="Assets/_CircuiTrain/Resources/Dashboard/Rooms";
+            Directory.CreateDirectory(folder);
+            File.WriteAllBytes(folder+"/"+location+".png",picture.EncodeToPNG());
+            UnityEngine.Object.DestroyImmediate(picture);
+            Log("Dashboard room picture rendered for location "+location);
+        }
         static void CaptureArt(Camera camera,string missionId)
         {
             const int width=560, height=800;
@@ -628,6 +648,7 @@ namespace CircuiTrain.EditorTools
             var e=Seconds(1.4f); while(e.MoveNext()) yield return null;
             Check(session.Stage==TrainingStage.Orientation && room.MissionTitle.Contains("TOOL BASICS") && station.Active && station.Board.Built,"Mission 1 opens on the wiring board with Ohmar's welcome");
             e=Shot("01-m1-orientation"); while(e.MoveNext()) yield return null;
+            CaptureRoom(room.ViewCamera,1);
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             e=Remember(room,"01b-m1-remember"); while(e.MoveNext()) yield return null;
             var startButton=(RectTransform)FindButton(room,"Start").transform;

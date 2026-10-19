@@ -1,4 +1,4 @@
-Started 2026-10-18T15:28:40.8670217Z
+Started 2026-10-18T17:40:14.9591939Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Location 3 is locked for a new learner
@@ -16,6 +16,7 @@ PASS The camera is in the computer lab
 PASS The header names the mission: LOCATION 3 · MISSION 1 · BONDING THE LAB BOX
 PASS Ma'am Amparo speaks first, as the teacher, with no wiring advice
 PASS The lab's PCs are running
+LOG Dashboard room picture rendered for location 3
 PASS First the problem: a scrape makes the floating box live, nothing trips
 PASS A hand on the floating box carries the current to the floor: what the student felt
 PASS The lab's plan: the panelboard and its ground
@@ -164,4 +165,4 @@ PASS SCH-INTRO-01 shows as completed
 PASS SCH-SOLO-01 shows as completed
 PASS SCH-BOSS-01 shows as completed
 PASS Back to the missions: The Floater is put away, its voice and sparks with it
-PASSED 2026-10-18T15:32:04.8275909Z
+PASSED 2026-10-18T17:43:46.5542265Z

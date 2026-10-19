@@ -89,6 +89,8 @@ namespace CircuiTrain.EditorTools
             Check(room.DialogueSpeaker=="ENGR. VOLT" && !room.DialogueLine.Contains("breaker") && !room.DialogueLine.Contains("prove") && !room.DialogueLine.Contains("lock"),"Engr. Volt speaks first, with no wiring advice");
             Check(plant.LightsOn && plant.DehumidifierRunning && !plant.FanRunning,"The room's lights are on and the dehumidifier runs; the new fan is still");
             e=Shot("01-plant-orientation"); while(e.MoveNext()) yield return null;
+            CaptureRoom(room.ViewCamera,5);
+            Check(MusicPlayer.Track=="l5" && MusicPlayer.Level>0 && MusicPlayer.Level<=MusicPlayer.Ceiling,"The power plant has its own music, quietly: "+MusicPlayer.Track+" at "+MusicPlayer.Level.ToString("0.00"));
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             e=Seconds(1.0f); while(e.MoveNext()) yield return null;
             var sheet=fixture.Plan;
@@ -352,6 +354,7 @@ namespace CircuiTrain.EditorTools
             Check(room.BossPortraitVisible && room.ArchibaldPortraitVisible,"His live portrait shows under his health bar");
             Check(!session.BoardState.Board.DeadFrontOn && session.BoardState.Board.Energized,"The panel is open and live");
             e=Shot("18-archibald-fight"); while(e.MoveNext()) yield return null;
+            Check(MusicPlayer.Track=="arch" && MusicPlayer.Level>0 && MusicPlayer.Level<=MusicPlayer.Ceiling,"Archibald's fight has his own music: "+MusicPlayer.Track+" at "+MusicPlayer.Level.ToString("0.00"));
             reactions.Clear();
             bool clampShot=false;
             for(int i=0;i<260 && session.Stage==TrainingStage.Assessment;i++) {
@@ -388,6 +391,7 @@ namespace CircuiTrain.EditorTools
             e=Seconds(11.5f); while(e.MoveNext()) yield return null;
             Check(cinematic.Caption.StartsWith("OHMAR:"),"Manong Ohmar speaks in his garage: "+cinematic.Caption);
             e=Shot("21b-ending-ohmar"); while(e.MoveNext()) yield return null;
+            Check(MusicPlayer.Track=="ending" && MusicPlayer.Level>0 && MusicPlayer.Level<=MusicPlayer.Ceiling,"The ending plays its own music: "+MusicPlayer.Track+" at "+MusicPlayer.Level.ToString("0.00"));
             e=Seconds(9.0f); while(e.MoveNext()) yield return null;
             Check(cinematic.Title=="CAMPAIGN COMPLETE","CAMPAIGN COMPLETE");
             e=Shot("21c-campaign-complete"); while(e.MoveNext()) yield return null;

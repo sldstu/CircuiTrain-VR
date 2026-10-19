@@ -37,11 +37,31 @@ namespace CircuiTrain.Training
         public CloudSync Cloud => cloud;
         public bool CloudAccounts => cloud!=null && !CloudSettings.LocalOnly;
         public bool DeviceAccount(string identity) => repository.AccountExists(identity) && !repository.IsClassAccount(identity);
+        (string first,string last,string email)? pendingCloud;
+        public bool PasswordChangeRequired => pendingCloud!=null && cloud!=null && cloud.MustChangePassword;
+        public async void ChangeCloudPassword(string password,Action<bool,string> done)
+        {
+            try {
+                if(pendingCloud==null) { done(false,"Sign in again first."); return; }
+                string error=await cloud.ChangePassword(password);
+                if(error!=null) { done(false,error); return; }
+                var (first,last,email)=pendingCloud.Value; pendingCloud=null;
+                repository.UpsertCloudAccount(first,last,email,password);
+                if(!LoginAccount(email,password)) { done(false,"Password saved, but this device could not open your progress."); return; }
+                cloud.Bind(Account.learnerId);
+                done(true,"Password saved. Welcome, "+Account.first+".");
+            } catch(Exception ex) { Debug.LogException(ex); done(false,"The password was not changed: "+ex.Message); }
+        }
         public async void LoginCloud(string email,string password,Action<bool,string> done)
         {
             try {
                 var (result,first,last)=await cloud.SignIn(email,password);
                 switch(result) {
+                    case CloudSignIn.SignedIn when cloud.MustChangePassword:
+                        // A temporary password from the teacher: the student chooses their own before anything is opened.
+                        pendingCloud=(first,last,email);
+                        done(true,"Choose your own password to continue.");
+                        return;
                     case CloudSignIn.SignedIn:
                         // The device keeps its own copy of the account, so this student can sign in offline next time.
                         repository.UpsertCloudAccount(first,last,email,password);

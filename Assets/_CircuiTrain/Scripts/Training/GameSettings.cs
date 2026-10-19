@@ -5,7 +5,7 @@ using UnityEngine.Audio;
 namespace CircuiTrain.Training
 {
     /// <summary>
-    /// The player's settings from the pause menu: overall volume, room ambience, menu sounds and
+    /// The player's settings from the pause menu: overall volume, music, room ambience, menu sounds and
     /// camera shake. Kept on this device with PlayerPrefs and applied when the game starts. Until
     /// a setting is changed the game sounds exactly as it was mixed.
     /// </summary>
@@ -27,6 +27,13 @@ namespace CircuiTrain.Training
         {
             get => PlayerPrefs.GetInt(Prefix + "ambience", 7);
             set { PlayerPrefs.SetInt(Prefix + "ambience", Mathf.Clamp(value, 0, Steps)); PlayerPrefs.Save(); Apply(); }
+        }
+
+        /// <summary>Background music, 0 to 10. It starts at 6: quiet under the room and the voices.</summary>
+        public static int Music
+        {
+            get => PlayerPrefs.GetInt(Prefix + "music", 6);
+            set { PlayerPrefs.SetInt(Prefix + "music", Mathf.Clamp(value, 0, Steps)); PlayerPrefs.Save(); }
         }
 
         /// <summary>Clicks and hover sounds on buttons.</summary>

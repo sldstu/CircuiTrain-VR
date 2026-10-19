@@ -369,7 +369,27 @@ namespace CircuiTrain.EditorTools
                     while(flow.IsTransitioning) yield return null;
                     var classLogin=UnityEngine.Object.FindAnyObjectByType<LoginScreen>(); var classData=new SerializedObject(classLogin);
                     Check(provider.CloudAccounts && !((Button)classData.FindProperty("toRegisterLink").objectReferenceValue).gameObject.activeInHierarchy,"With class accounts on, the game has no register link");
-                    Check(classLogin.GetComponentsInChildren<Button>(true).Any(b=>b.name=="InstructorAccess" && b.gameObject.activeInHierarchy),"With class accounts on, the instructor access link stays visible");
+                    Check(!classLogin.GetComponentsInChildren<Button>(true).Any(b=>b.name=="InstructorAccess" && b.gameObject.activeInHierarchy),"The game has no instructor access link");
+                    var registerRow=((Button)classData.FindProperty("toRegisterLink").objectReferenceValue).transform.parent;
+                    Check(registerRow==null || !registerRow.gameObject.activeInHierarchy,"The game has no \"Don't have a profile?\" prompt");
+                    {
+                        var passwordBox=(AccessFieldView)classData.FindProperty("loginPasswordField").objectReferenceValue;
+                        var reveal=passwordBox.Input.transform.Find(PasswordReveal.ButtonName)?.GetComponent<Button>();
+                        Check(reveal!=null && reveal.gameObject.activeInHierarchy,"The password box has a SHOW button");
+                        passwordBox.SetValue("secret-123");
+                        reveal?.onClick.Invoke(); yield return null;
+                        Check(passwordBox.Input.contentType==InputField.ContentType.Standard,"SHOW reveals the typed password");
+                        ScreenCapture.CaptureScreenshot("Docs/Validation/MainLoginShowPassword.png"); yield return null; yield return null;
+                        reveal?.onClick.Invoke(); yield return null;
+                        Check(passwordBox.Input.contentType==InputField.ContentType.Password,"HIDE hides it again");
+                        passwordBox.SetValue("");
+                        // The step after a temporary password, as the student sees it.
+                        typeof(LoginScreen).GetMethod("ShowNewPassword",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).Invoke(classLogin,null);
+                        for(int i=0;i<4;i++) yield return null;
+                        Check(classLogin.NewPasswordShown,"A temporary password leads to \"Create a new password\"");
+                        ScreenCapture.CaptureScreenshot("Docs/Validation/MainLoginNewPassword.png"); yield return null; yield return null;
+                        classLogin.transform.Find("New password")?.gameObject.SetActive(false); yield return null;
+                    }
                     Check(provider.DeviceAccount(testCode),"An account registered on this device is a device account, not a class-list student's");
                     ((AccessFieldView)classData.FindProperty("loginIdField").objectReferenceValue).SetValue(testCode);
                     ((AccessFieldView)classData.FindProperty("loginPasswordField").objectReferenceValue).SetValue("internal-smoke-password");
@@ -398,6 +418,20 @@ namespace CircuiTrain.EditorTools
                 for(int i=0;i<20;i++) yield return null;
                 ScreenCapture.CaptureScreenshot("Docs/Validation/MainDesignedDashboard.png"); yield return null;
                 var dashboard=UnityEngine.Object.FindAnyObjectByType<DashboardScreen>();
+                Check(dashboard.ContinueMissionId==BoardAssessment.BasicsMissionId && dashboard.ContinueKicker.StartsWith("LOCATION 1",StringComparison.Ordinal),
+                    "The home screen's Continue card offers Location 1's Tool basics: "+dashboard.ContinueKicker);
+                Check(dashboard.LogoPlaying,"The animated logo loops in the upper middle of the home screen");
+                for(float until=Time.realtimeSinceStartup+4;Time.realtimeSinceStartup<until && MusicPlayer.Level<.02f;) yield return null;
+                Check(MusicPlayer.Track=="home" && MusicPlayer.Level>0 && MusicPlayer.Level<=MusicPlayer.Ceiling,"The home screen plays the home music, quietly: "+MusicPlayer.Track+" at "+MusicPlayer.Level.ToString("0.00"));
+                foreach(var (panel,shot) in new[]{("Handbook","MainDashboardHandbook"),("Settings","MainDashboardSettings")}) {
+                    var open=dashboard.GetComponentsInChildren<Button>().FirstOrDefault(b=>b.name==panel);
+                    Check(open!=null,"The home screen's menu has "+panel);
+                    open?.onClick.Invoke(); for(int i=0;i<6;i++) yield return null;
+                    Check(dashboard.OpenPanel==panel.ToLowerInvariant(),panel+" opens over the home screen");
+                    ScreenCapture.CaptureScreenshot("Docs/Validation/"+shot+".png"); yield return null; yield return null;
+                    dashboard.GetComponentsInChildren<Button>().FirstOrDefault(b=>b.name=="Close")?.onClick.Invoke(); yield return null;
+                    Check(dashboard.OpenPanel=="",panel+" closes again");
+                }
                 InputSystem.QueueStateEvent(gamepad,new GamepadState {leftStick=Vector2.down}); yield return null; yield return null;
                 InputSystem.QueueStateEvent(gamepad,new GamepadState()); yield return null; yield return null;
                 var dashboardSelection=EventSystem.current.currentSelectedGameObject;

@@ -1,4 +1,4 @@
-Started 2026-10-18T15:46:17.1853532Z
+Started 2026-10-18T17:36:32.2927305Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Location 2 is locked for a new learner
@@ -11,6 +11,7 @@ PASS The introduction opens in the house, on its trainer board
 PASS The camera is in Aling Kuryenta's house
 PASS The header names the mission: LOCATION 2 · MISSION 1 · OUTLET BASICS
 PASS Aling Kuryenta speaks first, as the homeowner, with no wiring advice
+LOG Dashboard room picture rendered for location 2
 PASS The guide starts on the job's plan: the duplex outlet symbol
 PASS Then the real outlet the symbol stands for
 PASS The panelboard symbol
@@ -166,4 +167,4 @@ LOG Revvy's card: SMALL | Touched the wiring before proving it dead with the met
 PASS Only at the end, the card names the mistake made during the fight
 PASS Details: the same mistake with how to do it right
 PASS Back to the missions: Revvy is put away, his voice and sparks with him
-PASSED 2026-10-18T15:49:43.7154962Z
+PASSED 2026-10-18T17:40:10.5431948Z
