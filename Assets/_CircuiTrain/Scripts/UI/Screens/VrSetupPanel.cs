@@ -1,4 +1,5 @@
 using System;
+using CircuiTrain.UI.HUD;
 using CircuiTrain.UI.Style;
 using CircuiTrain.Vr;
 using UnityEngine;
@@ -24,14 +25,14 @@ namespace CircuiTrain.UI.Screens
 
         static VrSetupPanel instance;
 
-        Text title, lead, padDetail, padChipText, note, glassesDetail, sizeValue, spreadValue;
+        Text title, lead, padDetail, padChipText, note, glassesDetail, sizeValue, spreadValue, liftValue, shiftValue;
         Image padChip, padChipBorder;
-        GameBar sizeBar, spreadBar;
+        GameBar sizeBar, spreadBar, liftBar, shiftBar;
         RectTransform choosePage, fitPage;
         Button phone, glasses, back, carryOn, leave;
         Action onStarted, onBack;
         bool open, fitting;
-        float shownAt, repeatAt;
+        float shownAt, repeatAt, alignAt;
 
         public static bool IsOpen => instance != null && instance.open;
 
@@ -80,6 +81,7 @@ namespace CircuiTrain.UI.Screens
             GameUi.Backdrop(root, "Backdrop", .9f);
             var card = GameUi.Panel(root, "Card", GameUi.WithAlpha(GameUi.PanelColor, .98f), null, true, true).rectTransform;
             GameUi.Place(card, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(CardWidth, CardHeight));
+            FitToCanvas.On(card);
             GameUi.Stripe(card, GameUi.Accent, 5f);
             title = GameUi.Heading(card, "Title", "", 50);
             GameUi.Row(title.rectTransform, 38, 64, Inset);
@@ -95,8 +97,10 @@ namespace CircuiTrain.UI.Screens
             back = PageButton(choosePage, "Back", Back, GameButtonKind.Secondary, 220);
 
             fitPage = Page(card, "Fit");
-            sizeBar = Setting(fitPage, 160, "Picture size", "◄ ►", out sizeValue);
-            spreadBar = Setting(fitPage, 326, "Lens distance", "▲ ▼", out spreadValue);
+            sizeBar = Setting(fitPage, 150, "Picture size", "◄ ►", out sizeValue);
+            spreadBar = Setting(fitPage, 236, "Lens distance", "▲ ▼", out spreadValue);
+            liftBar = Setting(fitPage, 322, "Up / down", "R ▲ ▼", out liftValue);
+            shiftBar = Setting(fitPage, 408, "Left / right", "R ◄ ►", out shiftValue);
             leave = PageButton(fitPage, "Leave VR", LeaveFit, GameButtonKind.Secondary, 240, -Inset - 300 - 16);
             carryOn = PageButton(fitPage, "Continue", Continue, GameButtonKind.Primary, 300);
             // The d-pad sets the picture here, so it must not also move between the buttons.
@@ -153,15 +157,16 @@ namespace CircuiTrain.UI.Screens
         static GameBar Setting(RectTransform page, float top, string heading, string keys, out Text value)
         {
             float width = CardWidth - Inset * 2;
-            var box = Box(page, top, 150, heading);
-            var label = GameUi.Heading(box, "Title", heading, 24, GameUi.Text);
-            GameUi.TopLeft(label.rectTransform, 30, 26, width - 260, 34);
-            var hint = GameUi.Label(box, "Keys", keys, 30, GameUi.Accent, FontStyle.Bold, TextAnchor.MiddleRight);
-            GameUi.Place(hint.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-28, -22), new Vector2(200, 40));
-            var bar = GameUi.Bar(box, "Value", GameUi.Accent, 16);
-            GameUi.TopLeft(bar.Rect, 30, 86, width - 200, 16);
+            // Four settings share the page, so each is one line: name, bar, value, keys.
+            var box = Box(page, top, 76, heading);
+            var label = GameUi.Heading(box, "Title", heading, 22, GameUi.Text);
+            GameUi.TopLeft(label.rectTransform, 26, 20, 250, 36);
+            var bar = GameUi.Bar(box, "Value", GameUi.Accent, 14);
+            GameUi.TopLeft(bar.Rect, 290, 31, width - 620, 14);
             value = GameUi.Label(box, "Percent", "", 20, GameUi.Text, FontStyle.Bold, TextAnchor.MiddleRight);
-            GameUi.TopLeft(value.rectTransform, width - 160, 74, 130, 40);
+            GameUi.TopLeft(value.rectTransform, width - 320, 18, 100, 40);
+            var hint = GameUi.Label(box, "Keys", keys, 24, GameUi.Accent, FontStyle.Bold, TextAnchor.MiddleRight);
+            GameUi.Place(hint.rectTransform, new Vector2(1, 1), new Vector2(1, 1), new Vector2(-24, -18), new Vector2(190, 40));
             return bar;
         }
 
@@ -212,6 +217,14 @@ namespace CircuiTrain.UI.Screens
                     var step = PadInput.Move(ref repeatAt, .3f, .07f);
                     if (step.x != 0) VrSession.Size += step.x * VrSession.SizeStep;
                     if (step.y != 0) VrSession.Spread += step.y * VrSession.SpreadStep;
+                    // The right stick moves both pictures: up/down and left/right.
+                    var aim = pad != null ? pad.rightStick.ReadValue() : Vector2.zero;
+                    if (aim.magnitude > .5f && Time.unscaledTime >= alignAt)
+                    {
+                        alignAt = Time.unscaledTime + .07f;
+                        if (Mathf.Abs(aim.x) > Mathf.Abs(aim.y)) VrSession.Shift += Mathf.Sign(aim.x) * VrSession.AlignStep;
+                        else VrSession.Lift += Mathf.Sign(aim.y) * VrSession.AlignStep;
+                    }
                 }
 
                 // With a controller, a choice is always selected, so ✕ picks it straight away.
@@ -236,7 +249,12 @@ namespace CircuiTrain.UI.Screens
                 spreadBar.Value = Mathf.InverseLerp(VrSession.MinSpread, VrSession.MaxSpread, VrSession.Spread);
                 sizeValue.text = Mathf.RoundToInt(VrSession.Size * 100) + "%";
                 spreadValue.text = Mathf.RoundToInt(VrSession.Spread * 100) + "%";
-                SetNote("◄ ► SIZE     ▲ ▼ LENS DISTANCE     ✕ CONTINUE", GameUi.Text);
+                liftBar.Value = Mathf.InverseLerp(-VrSession.MaxLift, VrSession.MaxLift, VrSession.Lift);
+                shiftBar.Value = Mathf.InverseLerp(-VrSession.MaxShift, VrSession.MaxShift, VrSession.Shift);
+                liftValue.text = VrSession.AlignText(VrSession.Lift);
+                shiftValue.text = VrSession.AlignText(VrSession.Shift);
+                SetNote("D-PAD: SIZE AND LENS     RIGHT STICK: MOVE THE PICTURE     ✕ CONTINUE", GameUi.Text);
+                ControllerOverlay.Show("D-pad: size and lens · Right stick: move the picture · ✕: continue · ○: leave");
                 return;
             }
 

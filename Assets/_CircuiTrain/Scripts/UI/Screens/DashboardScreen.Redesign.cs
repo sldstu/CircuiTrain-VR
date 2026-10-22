@@ -80,6 +80,8 @@ namespace CircuiTrain.UI.Screens
         VideoPlayer logoPlayer;
         RenderTexture logoTexture;
         RawImage logoImage;
+        RectTransform logoRect, logoShade;
+        float logoAspect = 16f / 9f;
 
         /// <summary>
         /// The game's animated logo, looping in the upper middle over the town. Its black background is
@@ -96,7 +98,8 @@ namespace CircuiTrain.UI.Screens
             shade.transform.SetParent(home, false);
             var shadeImage = shade.GetComponent<RawImage>(); shadeImage.texture = Glow(); shadeImage.raycastTarget = false;
             shadeImage.color = new Color(0.02f, 0.03f, 0.07f, .78f);
-            GameUi.Place((RectTransform)shade.transform, new Vector2(.5f, 1), new Vector2(.5f, .5f), new Vector2(-14, -280), new Vector2(1000, 430));
+            logoShade = (RectTransform)shade.transform;
+            GameUi.Place(logoShade, new Vector2(.5f, 1), new Vector2(.5f, .5f), new Vector2(-14, -280), new Vector2(1000, 430));
             var go = new GameObject("Logo loop", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
             go.transform.SetParent(home, false);
             logoImage = go.GetComponent<RawImage>();
@@ -106,7 +109,9 @@ namespace CircuiTrain.UI.Screens
             var fit = go.GetComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight; fit.aspectRatio = aspect;
             // Upper middle, between the menu and the progress panel, above the Continue card.
             // Its black is see-through, so the frame can reach behind the panels; only the logo shows.
-            GameUi.Place((RectTransform)go.transform, new Vector2(.5f, 1), new Vector2(.5f, .5f), new Vector2(-14, -280), new Vector2(1120, 1120 / aspect));
+            logoRect = (RectTransform)go.transform;
+            logoAspect = aspect;
+            GameUi.Place(logoRect, new Vector2(.5f, 1), new Vector2(.5f, .5f), new Vector2(-14, -280), new Vector2(1120, 1120 / aspect));
             logoTexture = new RenderTexture((int)Mathf.Max(16, clip.width), (int)Mathf.Max(16, clip.height), 0) { name = "Logo loop" };
             logoImage.texture = logoTexture;
             logoPlayer = go.AddComponent<VideoPlayer>();
@@ -115,6 +120,23 @@ namespace CircuiTrain.UI.Screens
             logoPlayer.renderMode = VideoRenderMode.RenderTexture; logoPlayer.targetTexture = logoTexture;
             logoPlayer.source = VideoSource.VideoClip; logoPlayer.clip = clip;
         }
+        /// <summary>
+        /// The logo stays between the menu and the progress panel: with bigger text the screen is
+        /// narrower in the layout's units, so the logo is made smaller to keep clear of both.
+        /// </summary>
+        void LateUpdate()
+        {
+            if (logoRect == null || home == null) return;
+            // The video's frame is wider than the logo in it: about 80 % of the frame is logo.
+            float room = home.rect.width - (40 + 380) - (40 + 400) - 56;
+            float width = Mathf.Clamp(room / .8f, 520, 1120);
+            if (Mathf.Abs(logoRect.sizeDelta.x - width) < 1) return;
+            logoRect.sizeDelta = new Vector2(width, width / logoAspect);
+            float scale = width / 1120f;
+            logoRect.anchoredPosition = new Vector2(-14, -280 * Mathf.Lerp(.75f, 1, scale));
+            if (logoShade != null) { logoShade.sizeDelta = new Vector2(1000, 430) * scale; logoShade.anchoredPosition = logoRect.anchoredPosition; }
+        }
+
         /// <summary>A round soft-edged spot: solid in the middle, fading out to the edges.</summary>
         static Texture2D Glow()
         {
@@ -353,7 +375,8 @@ namespace CircuiTrain.UI.Screens
             overlayPanel = backdrop;
             var panel = GameUi.Panel(backdrop, which == "handbook" ? "Handbook" : "Settings", GameUi.WithAlpha(GameUi.PanelColor, .98f), GameUi.Accent, true).rectTransform;
             bool book = which == "handbook";
-            GameUi.Place(panel, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, book ? new Vector2(1500, 780) : new Vector2(760, 640));
+            GameUi.Place(panel, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, book ? new Vector2(1500, 780) : new Vector2(760, 720));
+            FitToCanvas.On(panel);
             GameUi.Stripe(panel, GameUi.Accent, 5f);
             GameUi.Heading(panel, "Title", book ? "Handbook" : "Settings", 34, GameUi.Accent).rectTransform.Let(r => GameUi.TopLeft(r, 40, 28, 600, 44));
             var close = GameUi.Button(panel, "Close", ClosePanel, GameButtonKind.Secondary, 20);
@@ -430,6 +453,9 @@ namespace CircuiTrain.UI.Screens
             Stepper(panel, "Room sound", ref y, () => GameSettings.Ambience * 10 + "%", () => GameSettings.Ambience--, () => GameSettings.Ambience++);
             Toggle(panel, "Menu sounds", ref y, () => GameSettings.MenuSounds, v => GameSettings.MenuSounds = v);
             Toggle(panel, "Camera shake", ref y, () => GameSettings.CameraShake, v => GameSettings.CameraShake = v);
+            Stepper(panel, "Text size", ref y, () => GameSettings.TextSize + "%",
+                () => GameSettings.TextSize -= GameSettings.TextSizeStep, () => GameSettings.TextSize += GameSettings.TextSizeStep);
+            Toggle(panel, "Controller on screen", ref y, () => GameSettings.ControllerOnScreen, v => GameSettings.ControllerOnScreen = v);
             if (VrSession.Supported)
                 Toggle(panel, "VR glasses", ref y, () => VrSession.Running, on => { if (on) VrSession.Enter(); else VrSession.Exit(); VrSession.Preferred = VrSession.Running; });
             GameUi.Label(panel, "Note", "Settings are kept on this device.", 15, GameUi.TextDim, FontStyle.Normal, TextAnchor.UpperLeft)
@@ -443,12 +469,23 @@ namespace CircuiTrain.UI.Screens
             var value = GameUi.Label(panel, name + " value", read(), 22, GameUi.Accent, FontStyle.Bold, TextAnchor.MiddleCenter);
             GameUi.TopLeft(value.rectTransform, 490, y, 100, 56);
             var less = GameUi.Button(panel, name + " down", () => { down(); GameSettings.Apply(); value.text = read(); }, GameButtonKind.Secondary, 24);
-            less.GetComponentInChildren<Text>().text = "−";
+            StepperSign(less, "−");
             GameUi.TopLeft((RectTransform)less.transform, 410, y, 72, 56);
             var more = GameUi.Button(panel, name + " up", () => { up(); GameSettings.Apply(); value.text = read(); }, GameButtonKind.Secondary, 24);
-            more.GetComponentInChildren<Text>().text = "+";
+            StepperSign(more, "+");
             GameUi.TopLeft((RectTransform)more.transform, 598, y, 72, 56);
-            y += 76;
+            y += 66;
+        }
+
+        /// <summary>The − or + on a small stepper button, filling the button so it is never cut off.</summary>
+        static void StepperSign(Button button, string sign)
+        {
+            var text = button.GetComponentInChildren<Text>();
+            text.text = sign;
+            GameUi.Stretch(text.rectTransform);
+            text.alignment = TextAnchor.MiddleCenter;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
         }
 
         static void Toggle(RectTransform panel, string name, ref float y, Func<bool> read, Action<bool> write)
@@ -463,7 +500,7 @@ namespace CircuiTrain.UI.Screens
             }, GameButtonKind.Secondary, 20);
             button.GetComponentInChildren<Text>().text = read() ? "ON" : "OFF";
             GameUi.TopLeft((RectTransform)button.transform, 410, y, 260, 56);
-            y += 76;
+            y += 66;
         }
     }
 }

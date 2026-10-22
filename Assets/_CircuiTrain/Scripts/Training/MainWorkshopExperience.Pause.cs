@@ -47,7 +47,11 @@ namespace CircuiTrain.Training
             scaler.referenceResolution = new Vector2(1920, 1080);
             scaler.matchWidthOrHeight = .5f;
             GameUi.Backdrop(go.transform, "Backdrop", .84f);
-            var column = GameUi.Panel(go.transform, "Menu", GameUi.WithAlpha(GameUi.PanelColor, .97f), null, true, true);
+            // The menu column and its page sit side by side in one body, kept inside the screen at any text size.
+            var body = GameUi.Rect("Body", go.transform);
+            GameUi.Place(body, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(1450, 760));
+            FitToCanvas.On(body);
+            var column = GameUi.Panel(body, "Menu", GameUi.WithAlpha(GameUi.PanelColor, .97f), null, true, true);
             GameUi.Place(column.rectTransform, new Vector2(.5f, .5f), new Vector2(1, .5f), new Vector2(-30, 0), new Vector2(560, 760));
             GameUi.Stripe(column.rectTransform, GameUi.Accent, 5f);
             var title = GameUi.Heading(column.rectTransform, "Title", "Paused", 58, GameUi.Accent);
@@ -76,7 +80,7 @@ namespace CircuiTrain.Training
             pauseHint.rectTransform.pivot = new Vector2(.5f, 0);
             pauseHint.rectTransform.anchoredPosition = new Vector2(0, 26);
             pauseHint.rectTransform.sizeDelta = new Vector2(-88, 26);
-            var detail = GameUi.Panel(go.transform, "Detail", GameUi.WithAlpha(GameUi.PanelColor, .95f), null, true, true);
+            var detail = GameUi.Panel(body, "Detail", GameUi.WithAlpha(GameUi.PanelColor, .95f), null, true, true);
             pauseDetail = detail.rectTransform;
             GameUi.Place(pauseDetail, new Vector2(.5f, .5f), new Vector2(0, .5f), new Vector2(0, 0), new Vector2(720, 760));
             go.SetActive(false);
@@ -207,7 +211,8 @@ namespace CircuiTrain.Training
                 if (pausePage == "main") ClosePauseMenu();
                 else
                 {
-                    pausePage = "main";
+                    // The VR picture page is part of Settings, so back goes there first.
+                    pausePage = pausePage == "vr" ? "settings" : "main";
                     DrawPause();
                 }
 
@@ -257,6 +262,7 @@ namespace CircuiTrain.Training
             {
                 case "controls": DrawControlsPage(); break;
                 case "settings": DrawSettingsPage(); break;
+                case "vr": DrawVrPage(); break;
                 case "confirm": DrawConfirmPage(); break;
                 default: DrawMissionPage(); break;
             }
@@ -398,6 +404,16 @@ namespace CircuiTrain.Training
         void DrawControlsPage()
         {
             GameUi.Heading(pauseDetail, "Heading", "Controls", 26).rectTransform.Let(r => GameUi.Row(r, 40, 40, 44));
+            if (Gamepad.current != null)
+            {
+                // With a controller connected: the same labelled map as in Tool basics' introduction.
+                var map = CircuiTrain.UI.HUD.ControllerDiagram.Build(pauseDetail, 290, 170, CircuiTrain.UI.HUD.ControllerDiagram.BoardControls, 18);
+                map.anchorMin = map.anchorMax = new Vector2(.5f, 1); map.pivot = new Vector2(.5f, 1);
+                map.anchoredPosition = new Vector2(0, -130);
+                DetailText("Skip", "Hold ✕ to skip a scene you have seen. Without the controller: 1–4 pick a tool, right click goes back, Esc pauses.", 16, GameUi.TextDim, 470, 60);
+                return;
+            }
+
             string[,] rows =
             {
                 { "STICK", "Move between parts", "MOUSE", "Point at a part" },
@@ -435,21 +451,28 @@ namespace CircuiTrain.Training
         void DrawSettingsPage()
         {
             GameUi.Heading(pauseDetail, "Heading", "Settings", 26).rectTransform.Let(r => GameUi.Row(r, 40, 40, 44));
-            Stepper("Volume", 100, () => GameSettings.Volume, v => GameSettings.Volume = v);
-            Stepper("Music", 176, () => GameSettings.Music, v => GameSettings.Music = v);
-            Stepper("Room sound", 252, () => GameSettings.Ambience, v => GameSettings.Ambience = v);
-            Toggle("Menu sounds", 328, () => GameSettings.MenuSounds, v => GameSettings.MenuSounds = v);
-            Toggle("Camera shake", 404, () => GameSettings.CameraShake, v => GameSettings.CameraShake = v);
-            if (VrSession.Supported) DrawVrSettings();
-            DetailText("Note", "Settings are kept on this device.", 16, GameUi.TextDim, VrSession.Supported ? 708 : 484, 30);
+            Stepper("Volume", Row(0), () => GameSettings.Volume, v => GameSettings.Volume = v);
+            Stepper("Music", Row(1), () => GameSettings.Music, v => GameSettings.Music = v);
+            Stepper("Room sound", Row(2), () => GameSettings.Ambience, v => GameSettings.Ambience = v);
+            Toggle("Menu sounds", Row(3), () => GameSettings.MenuSounds, v => GameSettings.MenuSounds = v);
+            Toggle("Camera shake", Row(4), () => GameSettings.CameraShake, v => GameSettings.CameraShake = v);
+            Stepper("Text size", Row(5), () => GameSettings.TextSize + "%",
+                () => Mathf.InverseLerp(GameSettings.MinTextSize, GameSettings.MaxTextSize, GameSettings.TextSize),
+                () => GameSettings.TextSize -= GameSettings.TextSizeStep, () => GameSettings.TextSize += GameSettings.TextSizeStep);
+            Toggle("Controller on screen", Row(6), () => GameSettings.ControllerOnScreen, v => GameSettings.ControllerOnScreen = v);
+            if (VrSession.Supported) DrawVrSwitch();
+            if (!VrSession.Running) DetailText("Note", "Settings are kept on this device.", 16, GameUi.TextDim, Row(VrSession.Supported ? 8 : 7), 30);
         }
 
-        /// <summary>The VR glasses switch and, while the glasses view is on, the picture's size and lens distance.</summary>
-        void DrawVrSettings()
+        const float SettingsGap = 70;
+        float Row(int i) => 100 + i * SettingsGap;
+
+        /// <summary>The VR glasses switch and, while the glasses view is on, the way to the picture's fit.</summary>
+        void DrawVrSwitch()
         {
             // The glasses are played with the controller: the screen cannot be touched inside them.
             bool ready = VrSession.Running || Gamepad.current != null || Application.isEditor;
-            Toggle(ready ? "VR glasses" : "VR glasses (connect the controller)", 480, () => VrSession.Running, on =>
+            Toggle(ready ? "VR glasses" : "VR glasses (connect the controller)", Row(7), () => VrSession.Running, on =>
             {
                 if (on && ready) VrSession.Enter();
                 else if (!on) VrSession.Exit();
@@ -457,12 +480,27 @@ namespace CircuiTrain.Training
                 ShowPausePage("settings");
             });
             if (!VrSession.Running) return;
-            Stepper("Picture size", 556, () => Mathf.RoundToInt(VrSession.Size * 100) + "%",
+            var fit = GameUi.Button(pauseDetail, "VR picture", () => ShowPausePage("vr"), GameButtonKind.Secondary, 20, GameUi.Skin.iconChevron);
+            GameUi.TopLeft((RectTransform)fit.transform, 44, Row(8) + 4, 574, 50);
+        }
+
+        /// <summary>The VR picture's size, lens distance and position, on a page of their own.</summary>
+        void DrawVrPage()
+        {
+            GameUi.Heading(pauseDetail, "Heading", "VR picture", 26).rectTransform.Let(r => GameUi.Row(r, 40, 40, 44));
+            Stepper("Picture size", Row(0), () => Mathf.RoundToInt(VrSession.Size * 100) + "%",
                 () => Mathf.InverseLerp(VrSession.MinSize, VrSession.MaxSize, VrSession.Size),
                 () => VrSession.Size -= VrSession.SizeStep, () => VrSession.Size += VrSession.SizeStep);
-            Stepper("Lens distance", 632, () => Mathf.RoundToInt(VrSession.Spread * 100) + "%",
+            Stepper("Lens distance", Row(1), () => Mathf.RoundToInt(VrSession.Spread * 100) + "%",
                 () => Mathf.InverseLerp(VrSession.MinSpread, VrSession.MaxSpread, VrSession.Spread),
                 () => VrSession.Spread -= VrSession.SpreadStep, () => VrSession.Spread += VrSession.SpreadStep);
+            Stepper("Up / down", Row(2), () => VrSession.AlignText(VrSession.Lift),
+                () => Mathf.InverseLerp(-VrSession.MaxLift, VrSession.MaxLift, VrSession.Lift),
+                () => VrSession.Lift -= VrSession.AlignStep, () => VrSession.Lift += VrSession.AlignStep);
+            Stepper("Left / right", Row(3), () => VrSession.AlignText(VrSession.Shift),
+                () => Mathf.InverseLerp(-VrSession.MaxShift, VrSession.MaxShift, VrSession.Shift),
+                () => VrSession.Shift -= VrSession.AlignStep, () => VrSession.Shift += VrSession.AlignStep);
+            DetailText("Note", "○ or Esc goes back to Settings.", 16, GameUi.TextDim, Row(4), 30);
         }
 
         void Stepper(string name, float y, Func<int> read, Action<int> write) =>
@@ -478,12 +516,23 @@ namespace CircuiTrain.Training
             GameUi.TopLeft(bar.Rect, 300, y + 24, 80, 10);
             void Show() { value.text = text(); bar.Value = level(); }
             var less = GameUi.Button(pauseDetail, name + " down", () => { down(); Show(); }, GameButtonKind.Secondary, 26);
-            less.GetComponentInChildren<Text>().text = "–";
+            StepperSign(less, "–");
             GameUi.TopLeft((RectTransform)less.transform, 390, y + 4, 58, 50);
             var more = GameUi.Button(pauseDetail, name + " up", () => { up(); Show(); }, GameButtonKind.Secondary, 26);
-            more.GetComponentInChildren<Text>().text = "+";
+            StepperSign(more, "+");
             GameUi.TopLeft((RectTransform)more.transform, 560, y + 4, 58, 50);
             Show();
+        }
+
+        /// <summary>The − or + on a small stepper button, filling the button so it is never cut off.</summary>
+        static void StepperSign(Button button, string sign)
+        {
+            var text = button.GetComponentInChildren<Text>();
+            text.text = sign;
+            GameUi.Stretch(text.rectTransform);
+            text.alignment = TextAnchor.MiddleCenter;
+            text.horizontalOverflow = HorizontalWrapMode.Overflow;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
         }
 
         void Toggle(string name, float y, Func<bool> read, Action<bool> write)

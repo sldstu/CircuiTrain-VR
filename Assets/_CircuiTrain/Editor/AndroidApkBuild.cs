@@ -64,6 +64,9 @@ namespace CircuiTrain.EditorTools
             try
             {
                 EditorUserBuildSettings.buildAppBundle = false;
+                // The bolt is the app's icon on the phone.
+                var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_CircuiTrain/Art/UI/Brand/AppIcon.png");
+                if (icon != null) PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
                 Directory.CreateDirectory(Path.GetDirectoryName(ApkPath));
                 var options = new BuildPlayerOptions
                 {

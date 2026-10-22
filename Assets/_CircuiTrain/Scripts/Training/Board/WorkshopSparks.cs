@@ -147,7 +147,7 @@ namespace CircuiTrain.Training
 
         Material Additive(string name,Color color,Texture texture)
         {
-            var m=new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) {name=name};
+            var m=RuntimeMaterials.Particles(name,true);
             m.SetFloat("_Surface",1); m.SetFloat("_Blend",2);
             m.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend",(float)BlendMode.One); m.SetFloat("_ZWrite",0);
             m.SetOverrideTag("RenderType","Transparent"); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
@@ -156,7 +156,7 @@ namespace CircuiTrain.Training
         }
         Material Alpha(string name,Color color,Texture texture)
         {
-            var m=new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) {name=name};
+            var m=RuntimeMaterials.Particles(name,false);
             m.SetFloat("_Surface",1); m.SetFloat("_Blend",0);
             m.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend",(float)BlendMode.OneMinusSrcAlpha); m.SetFloat("_ZWrite",0);
             m.SetOverrideTag("RenderType","Transparent"); m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");

@@ -276,13 +276,14 @@ namespace CircuiTrain.Training
             if(session.IsFactoryMission) return DrawFactoryControls();
             if(session.IsPowerMission) return DrawPowerControls();
             var stage=session.Stage;
-            if(stage!=TrainingStage.Result && stage!=TrainingStage.IntroductionComplete && !StepsCardVisible) HideResults();
+            if(stage!=TrainingStage.Result && stage!=TrainingStage.IntroductionComplete && !StepsCardVisible && !ControlsCardVisible) HideResults();
             if(session.IsBasicsMission) {
                 int index=Mathf.Clamp(session.BasicsLesson.Lesson,0,3);
                 string tool=BoardBasicsProgress.Names[index].ToUpperInvariant();
                 switch(stage) {
                     case TrainingStage.Orientation:
                         if(LineFirst("MANONG OHMAR","This is the trainer board we wire on. The breaker is off and I proved it dead, so it is safe. Meet your four tools: watch me use each one, then you try.")) return true;
+                        if(ControlsFirst()) return true;
                         if(RememberFirst()) return true;
                         speaker.text="MANONG OHMAR";
                         Say("Watch me use each tool first, then you try it on your own end.");

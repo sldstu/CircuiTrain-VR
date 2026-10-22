@@ -6,6 +6,8 @@ using System.Text;
 using CircuiTrain.Training;
 using CircuiTrain.UI;
 using CircuiTrain.UI.Data;
+using CircuiTrain.UI.HUD;
+using CircuiTrain.UI.Style;
 using CircuiTrain.UI.Screens;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -348,6 +350,9 @@ namespace CircuiTrain.EditorTools
             Pad(Vector2.zero); yield return null; yield return null;
         }
         /// <summary>Holds A and circles the stick clockwise, as seen on screen, through the given angle.</summary>
+        /// <summary>What the controller on screen showed lit while ✕ was held for the last circling picture.</summary>
+        static string litWhileHeld="";
+        static float brightWhileHeld;
         static IEnumerator PadCircle(float degrees,int steps,string midShot=null)
         {
             Vector2 At(float a) => new Vector2(Mathf.Cos(a*Mathf.Deg2Rad),Mathf.Sin(a*Mathf.Deg2Rad));
@@ -356,7 +361,7 @@ namespace CircuiTrain.EditorTools
             Pad(Vector2.zero,GamepadButton.South); yield return null; yield return null;
             for(int i=0;i<=steps;i++) {
                 Pad(At(90-degrees*i/steps),GamepadButton.South); yield return null;
-                if(midShot!=null && i==steps*2/3) { var e=Shot(midShot); while(e.MoveNext()) { Pad(At(90-degrees*i/steps),GamepadButton.South); yield return null; } }
+                if(midShot!=null && i==steps*2/3) { litWhileHeld=ControllerOverlay.Lit; brightWhileHeld=ControllerOverlay.Brightness; var e=Shot(midShot); while(e.MoveNext()) { Pad(At(90-degrees*i/steps),GamepadButton.South); yield return null; } }
             }
             Pad(Vector2.zero); yield return null; yield return null;
         }
@@ -650,6 +655,11 @@ namespace CircuiTrain.EditorTools
             e=Shot("01-m1-orientation"); while(e.MoveNext()) yield return null;
             CaptureRoom(room.ViewCamera,1);
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
+            for(int i=0;i<120 && !room.ControlsCardVisible;i++) yield return null;
+            Check(room.ControlsCardVisible && room.ResultsHeadline=="YOUR CONTROLLER","With a controller connected, the introduction shows a map of it: "+string.Join(" | ",room.ResultsRows));
+            e=Shot("01a-m1-your-controller"); while(e.MoveNext()) yield return null;
+            e=Press(room,"Got it"); while(e.MoveNext()) yield return null;
+            e=Seconds(.5f); while(e.MoveNext()) yield return null;
             e=Remember(room,"01b-m1-remember"); while(e.MoveNext()) yield return null;
             var startButton=(RectTransform)FindButton(room,"Start").transform;
             var dialogueBox=startButton.parent.parent as RectTransform;
@@ -691,12 +701,26 @@ namespace CircuiTrain.EditorTools
             Check(session.BoardState.Board.Tight(ohmars),"Ohmar's screw is tight");
             e=Seconds(.6f); while(e.MoveNext()) yield return null;
             e=PadPressUntil(GamepadButton.North,()=>station.PadMode && station.SelectedTool==(int)BoardTool.Screwdriver,"Controller: Y picks up the screwdriver"); while(e.MoveNext()) yield return null;
+            Check(ControllerOverlay.Echoing && ControllerOverlay.LastEcho.StartsWith("△"),"Pressing △ names it on the controller drawing ("+ControllerOverlay.LastEcho+")");
+            e=Shot("02f2-m1-button-echo"); while(e.MoveNext()) yield return null;
             e=Frames(6); while(e.MoveNext()) yield return null;
             Check(station.PadPoint==mine,"The controller highlight starts on the learner's screw, where Ohmar points");
+            Check(station.MarkedPart!=null,"Amber corners frame the part the controller is on");
+            Check(station.ControllerPrompt.StartsWith("✕ Hold"),"Beside the corners a big prompt says what ✕ and the stick do there: "+station.ControllerPrompt);
+            e=Shot("02g0-m1-controller-target"); while(e.MoveNext()) yield return null;
+            Check(ControllerOverlay.Visible,"A copy of the controller is on the screen while one is connected");
+            var box=room.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(r=>r.name=="Dialogue");
+            Check(box!=null && box.offsetMin.x>0,"The dialogue box moves right, clear of the controller drawing");
+            var hud=room.GetComponentsInChildren<CanvasScaler>(true).FirstOrDefault(scaler=>scaler.uiScaleMode==CanvasScaler.ScaleMode.ScaleWithScreenSize);
+            Check(hud!=null && Mathf.Abs(hud.referenceResolution.y-1080f*100/GameSettings.TextSize)<1,
+                "Text size "+GameSettings.TextSize+"%: the mission's screens are drawn that much bigger");
             e=Until(()=>PadPush(Vector2.right),()=>station.PadPoint==ohmars,"Pushing the stick right moves the highlight to the next screw"); while(e.MoveNext()) yield return null;
             e=Until(()=>PadPush(Vector2.left),()=>station.PadPoint==mine,"Pushing it left moves it back"); while(e.MoveNext()) yield return null;
             e=Until(()=>PadCircle(ScrewCircle,ScrewPadSteps,"02g-m1-controller-tighten"),()=>session.BasicsLesson.Lesson==3,"Controller: holding A and circling the stick clockwise tightens the screw"); while(e.MoveNext()) yield return null;
             Check(session.BoardState.Board.Tight(mine),"The learner's screw is tight");
+            Check(litWhileHeld.Split(',').Contains("Cross") && brightWhileHeld>.95f,"Holding ✕ lights ✕ on the controller drawing at full brightness (lit: "+litWhileHeld+", brightness "+brightWhileHeld.ToString("0.00")+")");
+            e=Seconds(2.6f); while(e.MoveNext()) yield return null;
+            Check(ControllerOverlay.Brightness<.35f,"A moment after the last press the drawing fades back to faint ("+ControllerOverlay.Brightness.ToString("0.00")+")");
             // 4. Multimeter, with the controller: Y on to the meter, X turns the dial, A places each probe.
             e=WatchBasics(session,"02h-m1-ohmar-tests",4.0f); while(e.MoveNext()) yield return null;
             e=Seconds(.6f); while(e.MoveNext()) yield return null;
@@ -737,6 +761,7 @@ namespace CircuiTrain.EditorTools
             e=Shot("03c-pause-menu"); while(e.MoveNext()) yield return null;
             e=Press(room,"Controls"); while(e.MoveNext()) yield return null;
             Check(room.PausePage=="controls","Controls lists the controller and the mouse controls");
+            Check(room.GetComponentsInChildren<RectTransform>(true).Any(r=>r.name=="Controller map" && r.gameObject.activeInHierarchy),"With a controller, the Controls page shows the controller's map");
             e=Shot("03d-pause-controls"); while(e.MoveNext()) yield return null;
             e=PadPress(GamepadButton.East); while(e.MoveNext()) yield return null;
             Check(room.PauseMenuOpen && room.PausePage=="main","B steps back to the pause menu");

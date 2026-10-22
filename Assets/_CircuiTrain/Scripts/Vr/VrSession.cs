@@ -16,7 +16,8 @@ namespace CircuiTrain.Vr
     /// </summary>
     public sealed class VrSession : MonoBehaviour
     {
-        const string SizeKey = "CircuiTrain.VrPictureSize", SpreadKey = "CircuiTrain.VrLensSpread", PreferredKey = "CircuiTrain.VrPreferred";
+        const string SizeKey = "CircuiTrain.VrPictureSize", SpreadKey = "CircuiTrain.VrLensSpread", PreferredKey = "CircuiTrain.VrPreferred",
+            LiftKey = "CircuiTrain.VrPictureLift", ShiftKey = "CircuiTrain.VrPictureShift";
 
         /// <summary>PlayerPrefs switch that shows the glasses view in the Editor too (menu CircuiTrain/VR).</summary>
         public const string EditorPreviewKey = "CircuiTrain.VrInEditor";
@@ -25,12 +26,14 @@ namespace CircuiTrain.Vr
 
         /// <summary>How much one press of a setting changes <see cref="Size"/> and <see cref="Spread"/>.</summary>
         public const float SizeStep = .02f, SpreadStep = .005f;
+        /// <summary>How far the pictures can be moved up/down (share of the screen height) and left/right (share of the width), and one press of it.</summary>
+        public const float MaxLift = .25f, MaxShift = .15f, AlignStep = .005f;
 
         static VrSession instance;
         static bool running;
         static RenderTexture frame;
         static Material eyeMaterial;
-        static float size = -1, spread = -1;
+        static float size = -1, spread = -1, lift = float.NaN, shift = float.NaN;
 
         /// <summary>True on the phone; in the Editor only when the preview is switched on.</summary>
         public static bool Supported =>
@@ -74,6 +77,23 @@ namespace CircuiTrain.Vr
                 PlayerPrefs.SetFloat(SpreadKey, spread);
             }
         }
+
+        /// <summary>Moves both pictures up (positive) or down, for glasses that sit the lenses higher or lower than the screen's middle.</summary>
+        public static float Lift
+        {
+            get { if (float.IsNaN(lift)) lift = Mathf.Clamp(PlayerPrefs.GetFloat(LiftKey, 0), -MaxLift, MaxLift); return lift; }
+            set { lift = Mathf.Clamp(value, -MaxLift, MaxLift); PlayerPrefs.SetFloat(LiftKey, lift); }
+        }
+
+        /// <summary>Moves both pictures right (positive) or left, for a phone that is not centred in the glasses.</summary>
+        public static float Shift
+        {
+            get { if (float.IsNaN(shift)) shift = Mathf.Clamp(PlayerPrefs.GetFloat(ShiftKey, 0), -MaxShift, MaxShift); return shift; }
+            set { shift = Mathf.Clamp(value, -MaxShift, MaxShift); PlayerPrefs.SetFloat(ShiftKey, shift); }
+        }
+
+        /// <summary>An alignment as the settings show it: 0 in the middle, + up or right, - down or left.</summary>
+        public static string AlignText(float value) { int v = Mathf.RoundToInt(value * 200); return v > 0 ? "+" + v : v.ToString(); }
 
         public static void Enter()
         {
@@ -188,7 +208,8 @@ namespace CircuiTrain.Vr
         static void DrawEyes(int width, int height)
         {
             float half = width * .5f, pictureWidth = Size * half, pictureHeight = pictureWidth * height / width, apart = Spread * width;
-            float bottom = (height - pictureHeight) * .5f;
+            float bottom = (height - pictureHeight) * .5f + Lift * height;
+            half += Shift * width;
             // The copy comes out upside down where texture rows start at the top (Direct3D, Metal, Vulkan).
             bool flip = SystemInfo.graphicsUVStartsAtTop;
             RenderTexture.active = null;

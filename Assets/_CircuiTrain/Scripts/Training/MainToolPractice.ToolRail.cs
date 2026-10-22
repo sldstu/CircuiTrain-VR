@@ -57,8 +57,8 @@ namespace CircuiTrain.Training
             toolRailSafeArea=new GameObject("Safe area",typeof(RectTransform)).GetComponent<RectTransform>();
             toolRailSafeArea.SetParent(root.transform,false);
             toolRail=RailPanel(toolRailSafeArea,"Tool rack",RailWood,GameUi.Skin.panelFill);
-            toolRail.anchorMin=toolRail.anchorMax=new Vector2(1,.64f); toolRail.pivot=new Vector2(1,.5f);
-            toolRail.anchoredPosition=new Vector2(-24,0); toolRail.sizeDelta=new Vector2(174,474);
+            toolRail.anchorMin=toolRail.anchorMax=new Vector2(1,1); toolRail.pivot=new Vector2(1,1);
+            toolRail.anchoredPosition=new Vector2(-24,-152); toolRail.sizeDelta=new Vector2(174,474);
             if(GameUi.Skin.panelBorder!=null) { var line=RailPanel(toolRail,"Border",RailEdge,GameUi.Skin.panelBorder); line.anchorMin=Vector2.zero; line.anchorMax=Vector2.one; line.offsetMin=line.offsetMax=Vector2.zero; }
             var spine=RailPanel(toolRail,"Brass spine",RailBrass); RailPlace(spine,7,14,3,446);
             var title=RailText(toolRail,"Title","TOOLS",20,TextAnchor.MiddleLeft); RailPlace(title.rectTransform,20,12,144,30);
@@ -124,7 +124,13 @@ namespace CircuiTrain.Training
             string mission=session.MissionId;
             bool boss=session.IsShortCircuitMission || session.IsBoardBoss || mission==BoardAssessment.RevvyMissionId
                 || mission==BoardAssessment.FloaterMissionId || mission==BoardAssessment.OverloadMissionId || mission==BoardAssessment.ArchibaldMissionId;
-            toolRail.anchorMin=toolRail.anchorMax=new Vector2(1,boss ? .46f:.64f);
+            // It hangs a set distance below the pause button (or the boss's portrait), as it does on a 1080 screen,
+            // and shrinks if bigger text leaves less room than its height.
+            float height=Mathf.Max(1,toolRailSafeArea.rect.height), reserve=boss ? 346:152, room=height-reserve-16;
+            float railScale=Mathf.Clamp(room/474f,.55f,1f);
+            toolRail.localScale=new Vector3(railScale,railScale,1);
+            toolRail.anchorMin=toolRail.anchorMax=new Vector2(1,1); toolRail.pivot=new Vector2(1,1);
+            toolRail.anchoredPosition=new Vector2(-24,-reserve);
             bool visible=!CinematicInputBlocked && (ShortControlsActive || LampActive || BridgeVisible || ToolLesson || BoardRailVisible);
             visible&=!session.Paused && !session.SavePending;
             int selected=BoardRailVisible ? BoardRailSelected:State?.Selected==true && InLesson ? State.Tool:-1;

@@ -256,7 +256,7 @@ namespace CircuiTrain.Training
             colour.color=gradient;
             var renderer=go.GetComponent<ParticleSystemRenderer>();
             renderer.renderMode=ParticleSystemRenderMode.Stretch; renderer.velocityScale=.05f; renderer.lengthScale=1.4f;
-            var material=Track(new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { name="Revvy tip spark" });
+            var material=Track(RuntimeMaterials.Particles("Revvy tip spark",true));
             material.SetFloat("_Surface",1); material.SetFloat("_Blend",2);
             material.SetFloat("_SrcBlend",(float)BlendMode.SrcAlpha); material.SetFloat("_DstBlend",(float)BlendMode.One); material.SetFloat("_ZWrite",0);
             material.SetOverrideTag("RenderType","Transparent"); material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); material.renderQueue=(int)RenderQueue.Transparent;

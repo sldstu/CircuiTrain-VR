@@ -1,4 +1,4 @@
-Started 2026-10-18T17:32:21.9078216Z
+Started 2026-10-21T16:41:14.6687896Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Main runs the wiring-board campaign
@@ -8,6 +8,7 @@ LOG Locked message: Finish Tool basics first.
 PASS The real Main workshop opened
 PASS Mission 1 opens on the wiring board with Ohmar's welcome
 LOG Dashboard room picture rendered for location 1
+PASS With a controller connected, the introduction shows a map of it: Previous tool | Move · circle to turn | Next tool | Pause | Pick a tool | Back · put down | Meter dial | Choose · hold to use
 PASS After the explanation, the job's steps in order: NOW REMEMBER · YOUR FOUR TOOLS (4 steps)
 PASS Nothing starts until the steps are read
 PASS Got it puts the steps away
@@ -32,11 +33,19 @@ PASS Ohmar demonstrates the insulated screwdriver on his own end
 PASS Then it is the learner's turn with the insulated screwdriver
 PASS Ohmar's screw is tight
 PASS Controller: Y picks up the screwdriver
+PASS Pressing △ names it on the controller drawing (△ Next tool)
 PASS The controller highlight starts on the learner's screw, where Ohmar points
+PASS Amber corners frame the part the controller is on
+PASS Beside the corners a big prompt says what ✕ and the stick do there: ✕ Hold · tighten | L Circle clockwise
+PASS A copy of the controller is on the screen while one is connected
+PASS The dialogue box moves right, clear of the controller drawing
+PASS Text size 130%: the mission's screens are drawn that much bigger
 PASS Pushing the stick right moves the highlight to the next screw
 PASS Pushing it left moves it back
 PASS Controller: holding A and circling the stick clockwise tightens the screw
 PASS The learner's screw is tight
+PASS Holding ✕ lights ✕ on the controller drawing at full brightness (lit: Cross,LeftStick, brightness 1.00)
+PASS A moment after the last press the drawing fades back to faint (0.28)
 PASS While the dial is explained, the meter is shown big on screen
 PASS Before the meter is shown: why we measure, V~, Ω and OFF, and why black goes in COM and red in VΩ (4 beats)
 PASS Ohmar demonstrates the multimeter on his own end
@@ -59,6 +68,7 @@ PASS Holding A skips the explanation and the demonstration on a replay
 PASS Esc opens the pause menu and stops the world
 PASS The pause menu offers Resume, Retry, Controls, Settings, Mission select and Main menu
 PASS Controls lists the controller and the mouse controls
+PASS With a controller, the Controls page shows the controller's map
 PASS B steps back to the pause menu
 LOG Volume setting before the test: stored=False value=10
 PASS Settings change the volume
@@ -247,5 +257,5 @@ PASS Location 1 shows as cleared and Location 2 as open
 PASS Four scored attempts saved: 60, 100, game over, 100
 LOG Scores: HUB-MADAME-01=60 Passed, HUB-MADAME-01=100 Passed, HUB-MADAME-02=20 Failed, HUB-MADAME-02=100 Passed
 PASS Instructor import replays and accepts every board attempt and lesson
-LOG Retained internal learner: BOARD-SMOKE-20261018-173234
-PASSED 2026-10-18T17:36:29.0583122Z
+LOG Retained internal learner: BOARD-SMOKE-20261021-164132
+PASSED 2026-10-21T16:45:30.4101432Z

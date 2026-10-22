@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using CircuiTrain.UI.Components;
 using CircuiTrain.UI.Data;
+using CircuiTrain.UI.HUD;
 using CircuiTrain.UI.Map;
 using CircuiTrain.UI.Style;
 using UnityEngine;
@@ -106,7 +107,11 @@ namespace CircuiTrain.UI.Screens
 
         void UpdateHintBar()
         {
-            if (!PadInput.Active || reveal != null)
+            bool popupOpen = locationPopup != null && locationPopup.activeSelf;
+            string hint = popupOpen ? "STICK  CHOOSE MISSION     ✕  OPEN     ○  CLOSE" : "STICK  CHOOSE LOCATION     ✕  OPEN     ○  BACK";
+            // The controller on screen says the same with its buttons, at the bottom right, clear of the location card.
+            ControllerOverlay.Show(hint, true);
+            if (!PadInput.Active || reveal != null || ControllerOverlay.Visible)
             {
                 if (hintBar != null) hintBar.gameObject.SetActive(false);
                 return;
@@ -114,8 +119,7 @@ namespace CircuiTrain.UI.Screens
 
             if (hintBar == null) BuildHintBar();
             hintBar.gameObject.SetActive(true);
-            bool popupOpen = locationPopup != null && locationPopup.activeSelf;
-            hintText.text = popupOpen ? "STICK  CHOOSE MISSION     ✕  OPEN     ○  CLOSE" : "STICK  CHOOSE LOCATION     ✕  OPEN     ○  BACK";
+            hintText.text = hint;
         }
 
         void BuildHintBar()

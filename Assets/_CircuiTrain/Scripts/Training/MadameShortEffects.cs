@@ -327,7 +327,7 @@ namespace CircuiTrain.Training
 
         Material Additive(string name, Color colour, Texture texture)
         {
-            var material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { name = name };
+            var material = RuntimeMaterials.Particles(name, true);
             material.SetFloat("_Surface", 1);
             material.SetFloat("_Blend", 2);
             material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
@@ -343,7 +343,7 @@ namespace CircuiTrain.Training
 
         Material Alpha(string name, Color colour, Texture texture)
         {
-            var material = new Material(Shader.Find("Universal Render Pipeline/Particles/Unlit")) { name = name };
+            var material = RuntimeMaterials.Particles(name, false);
             material.SetFloat("_Surface", 1);
             material.SetFloat("_Blend", 0);
             material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);

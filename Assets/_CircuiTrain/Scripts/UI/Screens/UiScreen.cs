@@ -45,6 +45,11 @@ namespace CircuiTrain.UI.Screens
             Services = services;
             Flow = flow;
             EnsureCanvasGroup();
+            // A screen's centred panel (briefing, results) stays inside the screen when the text size makes it bigger.
+            if (transform.Find("Panel") is RectTransform panel && panel.anchorMin == panel.anchorMax)
+            {
+                Style.FitToCanvas.On(panel, 12);
+            }
 
             OnInitialize();
             isInitialized = true;

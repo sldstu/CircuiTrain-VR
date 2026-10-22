@@ -267,7 +267,7 @@ namespace CircuiTrain.Training
                 : padKind==PadKind.Switch ? (OnFactory ? houseFixture.SwitchTarget:Board.SwitchTarget):padKind==PadKind.Zone ? padZone==BoardZone.Switch ? Board.SwitchBody
                 : padZone==BoardZone.Lamp ? Board.LampHolder:Board.PointTarget(BoardPoint.OutL):null;
             hoverGlow.NoMovement();
-            if(target!=null) hoverGlow.Highlight(target,Vector3.zero); else hoverGlow.Hide();
+            if(target!=null) { hoverGlow.Highlight(target,Vector3.zero); MarkPadTarget(target); } else hoverGlow.Hide();
         }
 
         /// <summary>First connection's symbol hunt with the controller: the stick moves between parts, A chooses.</summary>
@@ -293,7 +293,7 @@ namespace CircuiTrain.Training
                 }
             } else padRepeatAt=0;
             SymbolHovered=symbolPadIndex;
-            hoverGlow.NoMovement(); hoverGlow.Highlight(SymbolPart(symbolPadIndex),Vector3.zero);
+            hoverGlow.NoMovement(); hoverGlow.Highlight(SymbolPart(symbolPadIndex),Vector3.zero); MarkPadTarget(SymbolPart(symbolPadIndex));
             if(padUse.WasPressedThisFrame()) { padArmed=false; choose(symbolPadIndex); }
             return true;
         }

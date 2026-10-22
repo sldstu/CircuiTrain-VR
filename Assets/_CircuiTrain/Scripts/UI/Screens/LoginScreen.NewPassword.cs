@@ -43,6 +43,7 @@ namespace CircuiTrain.UI.Screens
             newPasswordPanel = backdrop;
             var panel = GameUi.Panel(backdrop, "Card", GameUi.WithAlpha(GameUi.PanelColor, .98f), GameUi.Accent, true).rectTransform;
             GameUi.Place(panel, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, new Vector2(640, 600));
+            FitToCanvas.On(panel);
             GameUi.Stripe(panel, GameUi.Accent, 5f);
             GameUi.TopLeft(GameUi.Heading(panel, "Title", "CREATE A NEW PASSWORD", 30, GameUi.Accent).rectTransform, 44, 36, 560, 40);
             var intro = GameUi.Label(panel, "Intro", "You signed in with a temporary password from your teacher. Choose your own password to continue: at least 8 characters.",

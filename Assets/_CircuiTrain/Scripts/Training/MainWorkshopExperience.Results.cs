@@ -51,6 +51,7 @@ namespace CircuiTrain.Training
             var card = GameUi.Panel(resultsRoot, "Card", GameUi.WithAlpha(GameUi.PanelColor, .97f), null, true, true);
             resultsCard = card.rectTransform;
             GameUi.Place(resultsCard, new Vector2(.5f, .5f), new Vector2(.5f, .5f), new Vector2(0, -10), new Vector2(width, height));
+            FitToCanvas.On(resultsCard);
             GameUi.Stripe(resultsCard, stripe, 6f);
             resultsButtons = GameUi.Rect("Buttons", resultsCard);
             resultsButtons.anchorMin = new Vector2(0, 0);

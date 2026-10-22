@@ -50,6 +50,29 @@ namespace CircuiTrain.Training
             set { PlayerPrefs.SetInt(Prefix + "shake", value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
+        /// <summary>The smallest and largest text size, in percent, and one press of the setting.</summary>
+        public const int MinTextSize = 100, MaxTextSize = 160, TextSizeStep = 10;
+#if UNITY_ANDROID || UNITY_IOS
+        // A phone's screen is small: everything starts bigger there.
+        const int DefaultTextSize = 130;
+#else
+        const int DefaultTextSize = 100;
+#endif
+
+        /// <summary>How big every screen's text and buttons are, in percent.</summary>
+        public static int TextSize
+        {
+            get => Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "text-size", DefaultTextSize), MinTextSize, MaxTextSize);
+            set { PlayerPrefs.SetInt(Prefix + "text-size", Mathf.Clamp(value, MinTextSize, MaxTextSize)); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>A copy of the PS4 controller on the screen while one is connected: its buttons light up when pressed.</summary>
+        public static bool ControllerOnScreen
+        {
+            get => PlayerPrefs.GetInt(Prefix + "controller-on-screen", 1) == 1;
+            set { PlayerPrefs.SetInt(Prefix + "controller-on-screen", value ? 1 : 0); PlayerPrefs.Save(); }
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         public static void Apply()
         {

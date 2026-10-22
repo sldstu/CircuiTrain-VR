@@ -84,8 +84,12 @@ namespace CircuiTrain.Training
             workbench=gameObject.AddComponent<MainWorkbenchInteraction>();
             if(!session.IsLocationOne && !session.IsBoardCampaign) workbench.Initialize(session,roomCamera,tools,destinations,bench,transform.Find("Disconnected practice board"));
             workbench.Changed+=()=> { if(workbench.OwnsInput && focusRig.Current!=workbench.Focus) Frame(workbench.Focus); UpdateMissionPresentation(); dirty=true; };
-            BuildHud(); BuildLocationPresentation(bench); BuildShortPresentation(); BuildBoardPresentation(bench); BuildHousePresentation(); BuildSchoolPresentation(); BuildRevvyPresentation(); BuildFloaterPresentation(); BuildFactoryPresentation(); BuildPowerPresentation();
-            BuildPauseMenu(); boardStation.PauseRequested+=OpenPauseMenu;
+            // Each part is built on its own: one that fails on a device is logged and the mission still opens,
+            // instead of everything after it being skipped and the player left on a dark screen.
+            foreach(var build in new System.Action[] { BuildHud,()=>BuildLocationPresentation(bench),BuildShortPresentation,()=>BuildBoardPresentation(bench),BuildHousePresentation,
+                BuildSchoolPresentation,BuildRevvyPresentation,BuildFloaterPresentation,BuildFactoryPresentation,BuildPowerPresentation,BuildPauseMenu })
+                try { build(); } catch(System.Exception ex) { Debug.LogException(ex); }
+            if(boardStation!=null) boardStation.PauseRequested+=OpenPauseMenu;
             session.Changed+=Changed; initialized=true;
             foreach(var tool in tools.Concat(safetyTools)) tool.GetComponentInChildren<GhostDemo>(true)?.UseWorldUpPresentation();
         }
@@ -388,6 +392,8 @@ namespace CircuiTrain.Training
             missionSafeArea=Rect("Workshop safe area",root.transform);
             caption=Text("Location",missionSafeArea,22,GameUi.Accent); caption.fontStyle=FontStyle.Bold; caption.gameObject.AddComponent<Shadow>().effectColor=new Color(0,0,0,.7f); caption.rectTransform.anchorMin=new Vector2(0,1); caption.rectTransform.anchorMax=new Vector2(0,1); caption.rectTransform.pivot=new Vector2(0,1); caption.rectTransform.anchoredPosition=new Vector2(38,-30); caption.rectTransform.sizeDelta=new Vector2(500,40);
             dialogue=Rect("Dialogue",missionSafeArea); dialogue.anchorMin=new Vector2(.12f,0); dialogue.anchorMax=new Vector2(.88f,0); dialogue.pivot=new Vector2(.5f,0); dialogue.anchoredPosition=new Vector2(0,24); dialogue.sizeDelta=new Vector2(0,280);
+            // The controller drawing in the bottom left pushes the box's left edge over while it shows.
+            dialogue.gameObject.AddComponent<CircuiTrain.UI.HUD.KeepClearOfController>();
             Plate(dialogue,GameUi.WithAlpha(GameUi.PanelColor,.95f));
             speaker=Text("Speaker",dialogue,19,new Color(1,.75f,.3f)); Position(speaker.rectTransform,18,0,30); speaker.fontStyle=FontStyle.Bold;
             line=Text("Dialogue line",dialogue,23,Color.white); Position(line.rectTransform,18,-30,88);

@@ -1,4 +1,4 @@
-Started 2026-10-19T09:24:10.2859854Z
+Started 2026-10-21T17:11:52.2007261Z
 INPUT: temporary cloned settings route synthetic devices to Main; production settings are preserved.
 INPUT: native pointer/controller devices are temporarily suspended for repeatable samples and restored on exit.
 FOCUS: requested Main Game view once on entering Play Mode.
@@ -19,13 +19,9 @@ PASS Registration returns to login without signing in automatically
 PASS Original login password field remains visible
 PASS Registration prefills the username for login
 PASS Wrong password cannot enter training
-FOCUS: False at 2026-10-19T09:24:35.4145408Z; frame=187
-FOCUS: True at 2026-10-19T09:24:35.4181754Z; frame=187
-FOCUS: False at 2026-10-19T09:24:35.5501074Z; frame=196
 PASS A successful login opens the card that asks how to play
 PASS The phone is always a choice; in the Editor the VR glasses are off unless their preview is on
 PASS BACK on the card stays on the login
-FOCUS: True at 2026-10-19T09:24:37.4575679Z; frame=444
 PASS Logging in again opens the card again
 PASS PLAY WITH VR GLASSES turns on the glasses view, asks to fit the picture and is remembered
 PASS The picture size can be changed and stays in range
@@ -78,4 +74,4 @@ PASS Original briefing enters Tool basics' Ohmar welcome without assessment evid
 PASS Main must contain its real playable workshop
 PASS The entire requested walkthrough reached its final completion sentinel
 PASS Main shell route reached Tool basics' welcome without creating assessment evidence
-PASSED 2026-10-19T09:24:47.5079689Z
+PASSED 2026-10-21T17:12:18.4617857Z

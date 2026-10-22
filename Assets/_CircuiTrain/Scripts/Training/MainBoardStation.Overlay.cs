@@ -113,6 +113,8 @@ namespace CircuiTrain.Training
                     }
                 }
             }
+            // With the controller, the big prompt beside the amber corners says this instead.
+            if(padMode && gesture==Gesture.None) text="";
             bool showReadout=text.Length>0;
             if(readout.gameObject.activeSelf!=showReadout) readout.gameObject.SetActive(showReadout);
             if(showReadout) {
