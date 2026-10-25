@@ -21,6 +21,8 @@ namespace CircuiTrain.Training
         readonly Dictionary<Transform, Renderer[]> markerRenderers = new Dictionary<Transform, Renderer[]>();
         readonly Vector3[] markerCorners = new Vector3[8];
 
+        /// <summary>Ohmar's blue guide glow is on a part now (for checks).</summary>
+        public bool GuideShowing => guidance != null && guidance.Visible;
         /// <summary>The part the controller's corners frame now, or null when they are hidden (for checks).</summary>
         public Transform MarkedPart => marker != null && marker.gameObject.activeSelf ? markerTarget : null;
 

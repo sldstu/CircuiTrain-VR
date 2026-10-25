@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using CircuiTrain.Training;
 using CircuiTrain.UI.Style;
+using CircuiTrain.Vr;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -67,7 +68,9 @@ namespace CircuiTrain.UI.HUD
         RectTransform root, tag, tagLine;
         CanvasGroup group, tagGroup;
         Text tagSymbol, tagText;
-        bool right;
+        bool right, inGlasses;
+        /// <summary>In the VR glasses the picture's edges are hard to see, so the drawing moves in from the corner.</summary>
+        const float GlassesInset = 70;
         float lastInput = -100, tagAt = -100;
         float lookAgain;
         string lastEcho = "";
@@ -78,7 +81,7 @@ namespace CircuiTrain.UI.HUD
         /// <summary>The drawing is on the screen now (faint or bright).</summary>
         public static bool Visible => instance != null && instance.root != null && instance.root.gameObject.activeSelf;
         /// <summary>How far from the left edge, in the screens' layout units, the drawing reaches while it is shown there.</summary>
-        public static float LeftReserve => Visible && !instance.right ? Margin + Width + 12 : 0;
+        public static float LeftReserve => Visible && !instance.right ? Margin + (instance.inGlasses ? GlassesInset : 0) + Width + 12 : 0;
         /// <summary>The drawing's brightness now: faint at rest, 1 while the controller is in use.</summary>
         public static float Brightness => instance != null && instance.group != null ? instance.group.alpha : 0;
         /// <summary>The last press named on the drawing ("△ Next tool"), for checks.</summary>
@@ -213,8 +216,10 @@ namespace CircuiTrain.UI.HUD
             right = rightSide;
             var corner = rightSide ? new Vector2(1, 0) : Vector2.zero;
             root.anchorMin = root.anchorMax = root.pivot = corner;
-            // Partly tucked under the bottom edge: the buttons show, the grips go off screen.
-            root.anchoredPosition = new Vector2(rightSide ? -Margin : Margin, -root.sizeDelta.y * Tucked);
+            // Partly tucked under the bottom edge: the buttons show, the grips go off screen. In the glasses it
+            // sits fully on the screen and in from the corner, where the lenses still show it clearly.
+            float inset = Margin + (inGlasses ? GlassesInset : 0);
+            root.anchoredPosition = new Vector2(rightSide ? -inset : inset, inGlasses ? GlassesInset * .5f : -root.sizeDelta.y * Tucked);
         }
 
         void LateUpdate()
@@ -232,7 +237,8 @@ namespace CircuiTrain.UI.HUD
             if (root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
             if (!show) return;
             bool side = rightFrame >= Time.frameCount - 1;
-            if (side != right) SetSide(side);
+            bool glasses = VrSession.Running;
+            if (side != right || glasses != inGlasses) { inGlasses = glasses; SetSide(side); }
 
             bool any = false;
             float scale = Width / ArtWidth, now = Time.unscaledTime;

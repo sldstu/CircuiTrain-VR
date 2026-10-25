@@ -7,6 +7,7 @@ using CircuiTrain.Training;
 using CircuiTrain.UI;
 using CircuiTrain.UI.Data;
 using CircuiTrain.UI.HUD;
+using CircuiTrain.Vr;
 using CircuiTrain.UI.Style;
 using CircuiTrain.UI.Screens;
 using UnityEditor;
@@ -708,6 +709,26 @@ namespace CircuiTrain.EditorTools
             Check(station.MarkedPart!=null,"Amber corners frame the part the controller is on");
             Check(station.ControllerPrompt.StartsWith("✕ Hold"),"Beside the corners a big prompt says what ✕ and the stick do there: "+station.ControllerPrompt);
             e=Shot("02g0-m1-controller-target"); while(e.MoveNext()) yield return null;
+            // The same moment in the VR glasses view: the guide, the corners and the controller drawing must all show in both eyes.
+            {
+                int preview=PlayerPrefs.GetInt(VrSession.EditorPreviewKey,0); bool preferred=VrSession.Preferred;
+                PlayerPrefs.SetInt(VrSession.EditorPreviewKey,1);
+                try {
+                    VrSession.Enter();
+                    e=Frames(4); while(e.MoveNext()) yield return null;
+                    // A click of the left stick (it does nothing on the board) lights the drawing up.
+                    for(int i=0;i<6;i++) { Pad(Vector2.zero,GamepadButton.LeftStick); yield return null; }
+                    e=Frames(2); while(e.MoveNext()) yield return null;
+                    Check(VrSession.Running,"The glasses view is on in the mission");
+                    Check(station.GuideShowing,"In the glasses view, Ohmar's blue guide glow shows on the part to work on");
+                    Check(station.MarkedPart!=null && station.ControllerPrompt.Length>0,"In the glasses view, the amber corners and the big prompt show: "+station.ControllerPrompt);
+                    Check(ControllerOverlay.LeftReserve>=8+70+400,"In the glasses view, the controller drawing moves in from the corner, where the lenses still show it");
+                    Check(ControllerOverlay.Visible && ControllerOverlay.Brightness>.9f,"In the glasses view, the controller drawing shows and lights up when a button is pressed ("+ControllerOverlay.Brightness.ToString("0.00")+")");
+                    e=Shot("02g1-m1-vr-guide-and-controller"); while(e.MoveNext()) { Pad(Vector2.zero,GamepadButton.LeftStick); yield return null; }
+                    Pad(Vector2.zero); yield return null;
+                } finally { VrSession.Exit(); PlayerPrefs.SetInt(VrSession.EditorPreviewKey,preview); VrSession.Preferred=preferred; }
+                e=Frames(4); while(e.MoveNext()) yield return null;
+            }
             Check(ControllerOverlay.Visible,"A copy of the controller is on the screen while one is connected");
             var box=room.GetComponentsInChildren<RectTransform>(true).FirstOrDefault(r=>r.name=="Dialogue");
             Check(box!=null && box.offsetMin.x>0,"The dialogue box moves right, clear of the controller drawing");

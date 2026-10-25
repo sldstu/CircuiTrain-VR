@@ -375,7 +375,7 @@ namespace CircuiTrain.UI.Screens
             overlayPanel = backdrop;
             var panel = GameUi.Panel(backdrop, which == "handbook" ? "Handbook" : "Settings", GameUi.WithAlpha(GameUi.PanelColor, .98f), GameUi.Accent, true).rectTransform;
             bool book = which == "handbook";
-            GameUi.Place(panel, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, book ? new Vector2(1500, 780) : new Vector2(760, 720));
+            GameUi.Place(panel, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, book ? new Vector2(1500, 780) : new Vector2(760, 790));
             FitToCanvas.On(panel);
             GameUi.Stripe(panel, GameUi.Accent, 5f);
             GameUi.Heading(panel, "Title", book ? "Handbook" : "Settings", 34, GameUi.Accent).rectTransform.Let(r => GameUi.TopLeft(r, 40, 28, 600, 44));
@@ -457,7 +457,13 @@ namespace CircuiTrain.UI.Screens
                 () => GameSettings.TextSize -= GameSettings.TextSizeStep, () => GameSettings.TextSize += GameSettings.TextSizeStep);
             Toggle(panel, "Controller on screen", ref y, () => GameSettings.ControllerOnScreen, v => GameSettings.ControllerOnScreen = v);
             if (VrSession.Supported)
+            {
                 Toggle(panel, "VR glasses", ref y, () => VrSession.Running, on => { if (on) VrSession.Enter(); else VrSession.Exit(); VrSession.Preferred = VrSession.Running; });
+                // The same fit page as after logging in: size, lens distance, up / down and left / right.
+                var fit = GameUi.Button(panel, "Fit the VR picture", () => VrSetupPanel.ShowFit(null), GameButtonKind.Secondary, 20, GameUi.Skin.iconChevron);
+                GameUi.TopLeft((RectTransform)fit.transform, 44, y, 626, 56);
+                y += 66;
+            }
             GameUi.Label(panel, "Note", "Settings are kept on this device.", 15, GameUi.TextDim, FontStyle.Normal, TextAnchor.UpperLeft)
                 .rectTransform.Let(r => GameUi.TopLeft(r, 44, y + 10, 600, 24));
         }

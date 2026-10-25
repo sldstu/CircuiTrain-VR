@@ -31,7 +31,7 @@ namespace CircuiTrain.UI.Screens
         RectTransform choosePage, fitPage;
         Button phone, glasses, back, carryOn, leave;
         Action onStarted, onBack;
-        bool open, fitting;
+        bool open, fitting, fitOnly;
         float shownAt, repeatAt, alignAt;
 
         public static bool IsOpen => instance != null && instance.open;
@@ -50,9 +50,23 @@ namespace CircuiTrain.UI.Screens
             panel.onStarted = started;
             panel.onBack = back;
             panel.open = true;
+            panel.fitOnly = false;
             panel.shownAt = Time.unscaledTime;
             panel.gameObject.SetActive(true);
             panel.ShowPage(false);
+        }
+
+        /// <summary>
+        /// Straight to the picture's fit, from Settings: turns the glasses view on if it is off. CONTINUE
+        /// keeps the glasses on, LEAVE VR turns them off; either way <paramref name="done"/> runs.
+        /// </summary>
+        public static void ShowFit(Action done)
+        {
+            Show(done, done);
+            instance.fitOnly = true;
+            VrSession.Preferred = true;
+            if (!VrSession.Running) VrSession.Enter();
+            instance.ShowPage(true);
         }
 
         public static void Hide()
@@ -198,7 +212,8 @@ namespace CircuiTrain.UI.Screens
             {
                 if (PadInput.Back())
                 {
-                    if (fitting) LeaveFit();
+                    // From Settings, back just closes the fit page with the glasses still on.
+                    if (fitting) { if (fitOnly) Continue(); else LeaveFit(); }
                     else Back();
                     return;
                 }
@@ -306,6 +321,15 @@ namespace CircuiTrain.UI.Screens
         void LeaveFit()
         {
             if (!open || !fitting) return;
+            if (fitOnly)
+            {
+                // Opened from Settings: leaving turns the glasses off and goes back to Settings.
+                VrSession.Exit();
+                VrSession.Preferred = false;
+                Finish(onBack);
+                return;
+            }
+
             VrSession.Exit();
             ShowPage(false);
         }

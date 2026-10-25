@@ -1,4 +1,4 @@
-Started 2026-10-21T16:41:14.6687896Z
+Started 2026-10-25T05:18:18.8716729Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Main runs the wiring-board campaign
@@ -37,6 +37,11 @@ PASS Pressing △ names it on the controller drawing (△ Next tool)
 PASS The controller highlight starts on the learner's screw, where Ohmar points
 PASS Amber corners frame the part the controller is on
 PASS Beside the corners a big prompt says what ✕ and the stick do there: ✕ Hold · tighten | L Circle clockwise
+PASS The glasses view is on in the mission
+PASS In the glasses view, Ohmar's blue guide glow shows on the part to work on
+PASS In the glasses view, the amber corners and the big prompt show: ✕ Hold · tighten | L Circle clockwise
+PASS In the glasses view, the controller drawing moves in from the corner, where the lenses still show it
+PASS In the glasses view, the controller drawing shows and lights up when a button is pressed (1.00)
 PASS A copy of the controller is on the screen while one is connected
 PASS The dialogue box moves right, clear of the controller drawing
 PASS Text size 130%: the mission's screens are drawn that much bigger
@@ -257,5 +262,5 @@ PASS Location 1 shows as cleared and Location 2 as open
 PASS Four scored attempts saved: 60, 100, game over, 100
 LOG Scores: HUB-MADAME-01=60 Passed, HUB-MADAME-01=100 Passed, HUB-MADAME-02=20 Failed, HUB-MADAME-02=100 Passed
 PASS Instructor import replays and accepts every board attempt and lesson
-LOG Retained internal learner: BOARD-SMOKE-20261021-164132
-PASSED 2026-10-21T16:45:30.4101432Z
+LOG Retained internal learner: BOARD-SMOKE-20261025-051832
+PASSED 2026-10-25T05:22:28.3970987Z
