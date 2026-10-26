@@ -66,11 +66,17 @@ namespace CircuiTrain.Training
             set { PlayerPrefs.SetInt(Prefix + "text-size", Mathf.Clamp(value, MinTextSize, MaxTextSize)); PlayerPrefs.Save(); }
         }
 
-        /// <summary>A copy of the PS4 controller on the screen while one is connected: its buttons light up when pressed.</summary>
+        public const string ControllerOnScreenKey = Prefix + "controller-on-screen";
+
+        /// <summary>
+        /// A copy of the PS4 controller on the screen while one is connected: its buttons light up when pressed.
+        /// Off until the player turns it on (Tool basics' controller card, or Settings), so players who know
+        /// the controller keep the whole screen.
+        /// </summary>
         public static bool ControllerOnScreen
         {
-            get => PlayerPrefs.GetInt(Prefix + "controller-on-screen", 1) == 1;
-            set { PlayerPrefs.SetInt(Prefix + "controller-on-screen", value ? 1 : 0); PlayerPrefs.Save(); }
+            get => PlayerPrefs.GetInt(ControllerOnScreenKey, 0) == 1;
+            set { PlayerPrefs.SetInt(ControllerOnScreenKey, value ? 1 : 0); PlayerPrefs.Save(); }
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]

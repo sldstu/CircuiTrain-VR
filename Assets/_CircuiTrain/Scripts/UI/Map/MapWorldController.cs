@@ -63,6 +63,23 @@ namespace CircuiTrain.UI.Map
         [Tooltip("Map scale at the end of a push-in toward a location.")]
         private float focusZoom = 1.35f;
 
+        /// <summary>The part of the map the locations were laid out on: a 16:9 screen at 100% text, in map units.</summary>
+        private static readonly Vector2 DesignedView = new Vector2(1920f, 1080f);
+
+        /// <summary>
+        /// The overview's scale: <see cref="overviewZoom"/>, pulled back on a screen that shows less of the map
+        /// than that layout (a wide phone, bigger text), so every location stays in view as it was placed.
+        /// </summary>
+        private float OverviewScale
+        {
+            get
+            {
+                var view = mapRoot != null ? mapRoot.parent as RectTransform : null;
+                if (view == null || view.rect.width <= 0f || view.rect.height <= 0f) return overviewZoom;
+                return overviewZoom * Mathf.Min(1f, view.rect.width / DesignedView.x, view.rect.height / DesignedView.y);
+            }
+        }
+
         [SerializeField]
         [Tooltip("Seconds the zoom takes.")]
         private float zoomSeconds = 0.55f;
@@ -317,7 +334,7 @@ namespace CircuiTrain.UI.Map
                 StopCoroutine(zoom);
             }
 
-            zoom = StartCoroutine(ZoomTo(Vector2.zero, overviewZoom, null));
+            zoom = StartCoroutine(ZoomTo(Vector2.zero, OverviewScale, null));
         }
 
         /// <summary>Assigns ids up front so <see cref="FindNode"/> can match before the first bind.</summary>
@@ -416,7 +433,7 @@ namespace CircuiTrain.UI.Map
             float above = MapNodeMarker.PinRoom, below = MapNodeMarker.PlateRoom;
             float height = view.rect.height * (1f - clearTop - clearBottom);
             float fit = Mathf.Min(height / Mathf.Max(1f, art.height + above + below), view.rect.width * .8f / Mathf.Max(1f, art.width));
-            scale = Mathf.Max(overviewZoom, Mathf.Min(scale, fit));
+            scale = Mathf.Max(OverviewScale, Mathf.Min(scale, fit));
             // The middle of the free band, from the view's centre, and the middle of building, pin and plate together.
             float middle = (clearBottom - clearTop) * .5f * view.rect.height;
             float stack = art.center.y + (above - below) * .5f;
@@ -488,7 +505,7 @@ namespace CircuiTrain.UI.Map
                 }
 
                 mapRoot.anchoredPosition = Vector2.zero;
-                mapRoot.localScale = Vector3.one * overviewZoom;
+                mapRoot.localScale = Vector3.one * OverviewScale;
                 return;
             }
 

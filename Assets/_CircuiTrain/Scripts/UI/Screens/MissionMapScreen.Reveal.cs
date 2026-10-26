@@ -126,7 +126,8 @@ namespace CircuiTrain.UI.Screens
         {
             var pill = GameUi.Pill(transform, "Controller hints", GameUi.WithAlpha(GameUi.PanelColor, .92f), GameUi.Border);
             hintBar = pill.rectTransform;
-            GameUi.Place(hintBar, Vector2.one, Vector2.one, new Vector2(-40, -44), new Vector2(700, 46));
+            // Bottom right, where the controller drawing would be: at the top it covered the title on a phone.
+            GameUi.Place(hintBar, new Vector2(1, 0), new Vector2(1, 0), new Vector2(-40, 40), new Vector2(700, 46));
             hintText = GameUi.Label(hintBar, "Hint", "", 17, GameUi.Text, FontStyle.Bold, TextAnchor.MiddleCenter);
             GameUi.Stretch(hintText.rectTransform, 16, 0, 16, 0);
         }

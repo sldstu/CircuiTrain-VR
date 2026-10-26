@@ -407,7 +407,7 @@ namespace CircuiTrain.Training
             if (Gamepad.current != null)
             {
                 // With a controller connected: the same labelled map as in Tool basics' introduction.
-                var map = CircuiTrain.UI.HUD.ControllerDiagram.Build(pauseDetail, 290, 170, CircuiTrain.UI.HUD.ControllerDiagram.BoardControls, 18);
+                var map = CircuiTrain.UI.HUD.ControllerDiagram.Build(pauseDetail, 230, 215, CircuiTrain.UI.HUD.ControllerDiagram.BoardControls, 17);
                 map.anchorMin = map.anchorMax = new Vector2(.5f, 1); map.pivot = new Vector2(.5f, 1);
                 map.anchoredPosition = new Vector2(0, -130);
                 DetailText("Skip", "Hold ✕ to skip a scene you have seen. Without the controller: 1–4 pick a tool, right click goes back, Esc pauses.", 16, GameUi.TextDim, 470, 60);

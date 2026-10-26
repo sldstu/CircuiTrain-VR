@@ -658,6 +658,14 @@ namespace CircuiTrain.EditorTools
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;
             for(int i=0;i<120 && !room.ControlsCardVisible;i++) yield return null;
             Check(room.ControlsCardVisible && room.ResultsHeadline=="YOUR CONTROLLER","With a controller connected, the introduction shows a map of it: "+string.Join(" | ",room.ResultsRows));
+            // The drawing in the corner starts off; the card's button turns it on. The Editor's own choice is put back after the controller checks.
+            bool controllerWasSet=PlayerPrefs.HasKey(GameSettings.ControllerOnScreenKey), controllerWas=GameSettings.ControllerOnScreen;
+            PlayerPrefs.DeleteKey(GameSettings.ControllerOnScreenKey); PlayerPrefs.Save();
+            e=Frames(3); while(e.MoveNext()) yield return null;
+            Check(!GameSettings.ControllerOnScreen && !ControllerOverlay.Visible,"The controller drawing in the corner is off until the player turns it on");
+            e=Press(room,"Controller on screen"); while(e.MoveNext()) yield return null;
+            e=Frames(3); while(e.MoveNext()) yield return null;
+            Check(GameSettings.ControllerOnScreen && ControllerOverlay.Visible,"The card's Controller on screen button turns the drawing on");
             e=Shot("01a-m1-your-controller"); while(e.MoveNext()) yield return null;
             e=Press(room,"Got it"); while(e.MoveNext()) yield return null;
             e=Seconds(.5f); while(e.MoveNext()) yield return null;
@@ -742,6 +750,7 @@ namespace CircuiTrain.EditorTools
             Check(litWhileHeld.Split(',').Contains("Cross") && brightWhileHeld>.95f,"Holding ✕ lights ✕ on the controller drawing at full brightness (lit: "+litWhileHeld+", brightness "+brightWhileHeld.ToString("0.00")+")");
             e=Seconds(2.6f); while(e.MoveNext()) yield return null;
             Check(ControllerOverlay.Brightness<.35f,"A moment after the last press the drawing fades back to faint ("+ControllerOverlay.Brightness.ToString("0.00")+")");
+            if(controllerWasSet) GameSettings.ControllerOnScreen=controllerWas; else { PlayerPrefs.DeleteKey(GameSettings.ControllerOnScreenKey); PlayerPrefs.Save(); }
             // 4. Multimeter, with the controller: Y on to the meter, X turns the dial, A places each probe.
             e=WatchBasics(session,"02h-m1-ohmar-tests",4.0f); while(e.MoveNext()) yield return null;
             e=Seconds(.6f); while(e.MoveNext()) yield return null;

@@ -67,6 +67,11 @@ namespace CircuiTrain.EditorTools
                 // The bolt is the app's icon on the phone.
                 var icon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_CircuiTrain/Art/UI/Brand/AppIcon.png");
                 if (icon != null) PlayerSettings.SetIcons(UnityEditor.Build.NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+                // The name under the icon and the version the phone shows. The package id stays
+                // com.circuitrain.game, so a new APK installs over the old one and keeps its progress.
+                PlayerSettings.productName = "CircuiTrain";
+                PlayerSettings.bundleVersion = "1.0.0";
+                PlayerSettings.Android.bundleVersionCode = Math.Max(PlayerSettings.Android.bundleVersionCode, 2);
                 Directory.CreateDirectory(Path.GetDirectoryName(ApkPath));
                 var options = new BuildPlayerOptions
                 {

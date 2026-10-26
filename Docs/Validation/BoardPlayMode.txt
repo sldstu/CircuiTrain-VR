@@ -1,4 +1,4 @@
-Started 2026-10-25T05:18:18.8716729Z
+Started 2026-10-26T15:23:47.0057915Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Main runs the wiring-board campaign
@@ -9,6 +9,8 @@ PASS The real Main workshop opened
 PASS Mission 1 opens on the wiring board with Ohmar's welcome
 LOG Dashboard room picture rendered for location 1
 PASS With a controller connected, the introduction shows a map of it: Previous tool | Move · circle to turn | Next tool | Pause | Pick a tool | Back · put down | Meter dial | Choose · hold to use
+PASS The controller drawing in the corner is off until the player turns it on
+PASS The card's Controller on screen button turns the drawing on
 PASS After the explanation, the job's steps in order: NOW REMEMBER · YOUR FOUR TOOLS (4 steps)
 PASS Nothing starts until the steps are read
 PASS Got it puts the steps away
@@ -262,5 +264,5 @@ PASS Location 1 shows as cleared and Location 2 as open
 PASS Four scored attempts saved: 60, 100, game over, 100
 LOG Scores: HUB-MADAME-01=60 Passed, HUB-MADAME-01=100 Passed, HUB-MADAME-02=20 Failed, HUB-MADAME-02=100 Passed
 PASS Instructor import replays and accepts every board attempt and lesson
-LOG Retained internal learner: BOARD-SMOKE-20261025-051832
-PASSED 2026-10-25T05:22:28.3970987Z
+LOG Retained internal learner: BOARD-SMOKE-20261026-152405
+PASSED 2026-10-26T15:28:09.1103218Z
