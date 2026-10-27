@@ -178,6 +178,8 @@ namespace CircuiTrain.Training
             meterCamera.nearClipPlane=.02f; meterCamera.farClipPlane=2; meterCamera.fieldOfView=34; meterCamera.enabled=false;
             Meter.SetBodyLayer(MeterLayer);
             meterInset.gameObject.SetActive(false);
+            // On a phone (bigger text) the close-up reaches down to the dialogue box: the box moves right of it.
+            CircuiTrain.UI.HUD.KeepClearOfController.Avoid(meterInset);
         }
         void UpdateMeterInset()
         {

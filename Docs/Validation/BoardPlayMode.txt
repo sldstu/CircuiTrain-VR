@@ -1,4 +1,4 @@
-Started 2026-10-27T12:16:16.4719791Z
+Started 2026-10-27T14:34:57.5716493Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Main runs the wiring-board campaign
@@ -208,6 +208,7 @@ LOG Mission card picture rendered for HUB-MADAME-01
 PASS Madame Short's entrance shows a hold-to-skip prompt on a replay
 PASS Holding A skips madame short's entrance on a replay
 PASS Replay starts a fresh attempt after the skipped entrance
+LOG Before Start: stage=Assessment paused=False savePending=False cinematic=False menu=False timeScale=1 pad=Gamepad pads=1
 PASS Start opens the pause menu in a fight
 PASS The fight is paused while the menu is open
 PASS Leaving a scored fight asks first
@@ -262,5 +263,5 @@ PASS Location 1 shows as cleared and Location 2 as open
 PASS Four scored attempts saved: 60, 100, game over, 100
 LOG Scores: HUB-MADAME-01=60 Passed, HUB-MADAME-01=100 Passed, HUB-MADAME-02=20 Failed, HUB-MADAME-02=100 Passed
 PASS Instructor import replays and accepts every board attempt and lesson
-LOG Retained internal learner: BOARD-SMOKE-20261027-121625
-PASSED 2026-10-27T12:21:31.8236393Z
+LOG Retained internal learner: BOARD-SMOKE-20261027-143513
+PASSED 2026-10-27T14:40:20.9922778Z

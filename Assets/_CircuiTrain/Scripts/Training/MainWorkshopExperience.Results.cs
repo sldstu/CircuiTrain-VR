@@ -71,7 +71,7 @@ namespace CircuiTrain.Training
 
         Button CardButton(string label, Action action, GameButtonKind kind = GameButtonKind.Secondary)
         {
-            var button = GameUi.Button(resultsButtons, label, () => Command(action), kind, 20);
+            var button = GameUi.Button(resultsButtons, label, () => { VoiceOver.PlayerAdvanced(); Command(action); }, kind, 20);
             button.gameObject.AddComponent<LayoutElement>().flexibleWidth = kind == GameButtonKind.Primary ? 1.4f : 1f;
             return button;
         }

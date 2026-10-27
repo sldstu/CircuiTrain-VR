@@ -69,6 +69,7 @@ namespace CircuiTrain.Training
         public void SkipGuide()
         {
             if (!ReplayingMission) return;
+            VoiceOver.PlayerAdvanced();
             if (session.IsBasicsMission)
             {
                 if (session.Stage == TrainingStage.BasicsTeaching) session.BeginBasicsDemonstration();

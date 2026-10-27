@@ -1,4 +1,4 @@
-Started 2026-10-27T12:15:30.3617095Z
+Started 2026-10-27T16:18:56.1796618Z
 INPUT: temporary cloned settings route synthetic devices to Main; production settings are preserved.
 INPUT: native pointer/controller devices are temporarily suspended for repeatable samples and restored on exit.
 FOCUS: requested Main Game view once on entering Play Mode.
@@ -43,7 +43,7 @@ PASS Local learner enters original dashboard
 PASS The sixteen-part campaign opens Tool basics while later missions wait for their prerequisites
 PASS The home screen's Continue card offers Location 1's Tool basics: LOCATION 1 · MANONG OHMAR'S HOUSE & GARAGE
 PASS The animated logo loops in the upper middle of the home screen
-PASS The home screen plays the home music, quietly: home at 0.16
+PASS The home screen plays the home music, quietly: home at 0.19
 PASS The home screen's menu has Handbook
 PASS Handbook opens over the home screen
 PASS Handbook closes again
@@ -74,4 +74,4 @@ PASS Original briefing enters Tool basics' Ohmar welcome without assessment evid
 PASS Main must contain its real playable workshop
 PASS The entire requested walkthrough reached its final completion sentinel
 PASS Main shell route reached Tool basics' welcome without creating assessment evidence
-PASSED 2026-10-27T12:15:58.2067137Z
+PASSED 2026-10-27T16:19:25.6869253Z

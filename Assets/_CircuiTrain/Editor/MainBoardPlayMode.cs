@@ -1021,6 +1021,8 @@ namespace CircuiTrain.EditorTools
             Check(session.Stage==TrainingStage.Assessment,"Replay starts a fresh attempt after the skipped entrance");
             // Pausing a scored fight: the attempt's clock stops; leaving asks first.
             e=Seconds(.6f); while(e.MoveNext()) yield return null;
+            Log("Before Start: stage="+session.Stage+" paused="+session.Paused+" savePending="+session.SavePending+" cinematic="+room.BoardCinematic.Active
+                +" menu="+room.PauseMenuOpen+" timeScale="+Time.timeScale+" pad="+(Gamepad.current!=null ? Gamepad.current.name:"none")+" pads="+Gamepad.all.Count);
             e=PadPressUntil(GamepadButton.Start,()=>room.PauseMenuOpen,"Start opens the pause menu in a fight"); while(e.MoveNext()) yield return null;
             Check(room.PauseMenuOpen && session.Paused,"The fight is paused while the menu is open");
             e=Shot("20b-m3-pause-in-fight"); while(e.MoveNext()) yield return null;

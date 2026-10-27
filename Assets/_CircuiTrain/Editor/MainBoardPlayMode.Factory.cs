@@ -256,7 +256,8 @@ namespace CircuiTrain.EditorTools
             }
             for(int i=0;i<200 && session.Stage!=TrainingStage.IntroductionComplete;i++) yield return null;
             Check(session.Stage==TrainingStage.IntroductionComplete && session.LightLesson.Complete && session.BoardState.Mistakes.Count==0,"The new light is in, with no mistake");
-            e=Seconds(1.2f); while(e.MoveNext()) yield return null;
+            // The recap line waits for the line before it to finish speaking.
+            for(float end=Time.unscaledTime+30f;room.DialogueSpeaker!="KUYA JOUEL" && Time.unscaledTime<end;) yield return null;
             Check(room.DialogueSpeaker=="KUYA JOUEL" && !room.ResultsCardVisible,"Kuya Jouel asks what was done, before the card");
             e=Shot("11a-bay-jouel-asks"); while(e.MoveNext()) yield return null;
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;

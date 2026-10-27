@@ -186,6 +186,7 @@ namespace CircuiTrain.Training
             if(session.IsBoardMission) ObserveSteps();
             UpdatePauseMenu();
             UpdateGuideSkip();
+            ShowHeldLine();
             if(missionToast!=null && missionToast.gameObject.activeSelf && Time.unscaledTime>toastUntil) missionToast.gameObject.SetActive(false);
             if(!Lamp && !Safety && !session.Paused && !session.SavePending && !practice.InputSuspended && !menuOpen) {
                 float previousElapsed=stageElapsed;
@@ -376,11 +377,26 @@ namespace CircuiTrain.Training
             Button("Record condition",()=>section="decide");
             Button("Handle item",()=>section="handle");
         }
+        string heldLine, heldSpeaker, shownSpeaker="";
+        /// <summary>The line the game wants in the box now (it may still be waiting for the voice before it).</summary>
+        string RequestedLine => heldLine ?? line.text;
         void Say(string value)
         {
-            line.text=value;
+            if(value!=line.text && VoiceOver.ShouldHold(value))
+            {
+                // The line on screen is still being spoken: the box keeps it, and its name, until the voice ends.
+                heldLine=value; heldSpeaker=speaker.text; speaker.text=shownSpeaker; return;
+            }
+            heldLine=null;
+            line.text=value; shownSpeaker=speaker.text;
             bool locationOne=session==null || !(session.IsResidentialMission || session.IsSchoolMission || session.IsFactoryMission || session.IsPowerMission);
             VoiceOver.Dialogue(VoiceCast.ForLabel(speaker.text,locationOne),value);
+        }
+        /// <summary>The voice has finished: the line that waited for it shows now, with its own voice.</summary>
+        void ShowHeldLine()
+        {
+            if(heldLine==null || VoiceOver.ShouldHold(heldLine)) return;
+            string next=heldLine; speaker.text=heldSpeaker; Say(next);
         }
         RectTransform Rect(string name,Transform parent) { var rt=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>(); rt.SetParent(parent,false); return rt; }
         Text Text(string name,Transform parent,int size,Color color)
@@ -429,7 +445,7 @@ namespace CircuiTrain.Training
         {
             // The menus' buttons: amber for the way forward, navy outline for the rest.
             var kind=Array.IndexOf(PrimaryActions,label)>=0 ? GameButtonKind.Primary:GameButtonKind.Secondary;
-            var button=GameUi.Button(actions,label,()=>Command(action),kind,17);
+            var button=GameUi.Button(actions,label,()=> { VoiceOver.PlayerAdvanced(); Command(action); },kind,17);
             if(firstButton==null) firstButton=button;
             return button;
         }

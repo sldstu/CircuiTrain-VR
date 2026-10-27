@@ -115,8 +115,8 @@ namespace CircuiTrain.Training
             UpdateExplanation();
             UpdateBondDemo();
             UpdateGroundReach();
-            if(bondDemo && line.text!=bondDemoLine) dirty=true;
-            if(session.IsSchoolIntro && session.Stage==TrainingStage.BoardGuided && line.text!=boardStation.GuideLine) dirty=true;
+            if(bondDemo && RequestedLine!=bondDemoLine) dirty=true;
+            if(session.IsSchoolIntro && session.Stage==TrainingStage.BoardGuided && RequestedLine!=boardStation.GuideLine) dirty=true;
         }
 
         string SchoolMissionTitle => session.MissionId==BoardAssessment.SchIntroMissionId ? "MISSION 1 · BONDING THE LAB BOX"

@@ -100,8 +100,8 @@ namespace CircuiTrain.Training
             if(!HouseMission) return;
             UpdateExplanation();
             UpdateHouseDemo();
-            if(houseDemo!=HouseDemo.None && line.text!=houseDemoLine) dirty=true;
-            if(session.IsResidentialIntro && session.Stage==TrainingStage.BoardGuided && line.text!=boardStation.GuideLine) dirty=true;
+            if(houseDemo!=HouseDemo.None && RequestedLine!=houseDemoLine) dirty=true;
+            if(session.IsResidentialIntro && session.Stage==TrainingStage.BoardGuided && RequestedLine!=boardStation.GuideLine) dirty=true;
         }
 
         string HouseMissionTitle => session.MissionId==BoardAssessment.ResIntroMissionId ? "MISSION 1 · OUTLET BASICS"

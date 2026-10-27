@@ -171,6 +171,12 @@ namespace CircuiTrain.Training
             dirty = true;
         }
 
+        static bool AnyPad(Func<Gamepad, bool> pressed)
+        {
+            foreach (var pad in Gamepad.all) if (pad.enabled && pressed(pad)) return true;
+            return false;
+        }
+
         /// <summary>Esc, Start and B drive the menu; it also opens when the game is paused from outside.</summary>
         void UpdatePauseMenu()
         {
@@ -185,9 +191,9 @@ namespace CircuiTrain.Training
             if (pauseButton != null)
                 pauseButton.gameObject.SetActive(!menuOpen && !cinematic && session.Stage != TrainingStage.Result && session.Stage != TrainingStage.IntroductionComplete);
             var keyboard = Keyboard.current;
-            var pad = Gamepad.current;
+            // Any connected controller counts, not only the one Unity last used.
             bool toggle = keyboard != null && keyboard.escapeKey.wasPressedThisFrame
-                || pad != null && pad.enabled && (pad.startButton.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame);
+                || AnyPad(p => p.startButton.wasPressedThisFrame || p.selectButton.wasPressedThisFrame);
             if (!menuOpen)
             {
                 // Losing focus pauses a scored attempt; show the menu so the way back is obvious.
@@ -205,7 +211,7 @@ namespace CircuiTrain.Training
 
             pauseHint.text = PadInput.Active ? "STICK  MOVE     ✕  SELECT     ○  BACK" : "ESC  RESUME";
             if (Time.frameCount == menuOpenedFrame) return;
-            bool back = toggle || pad != null && pad.enabled && pad.buttonEast.wasPressedThisFrame;
+            bool back = toggle || AnyPad(p => p.buttonEast.wasPressedThisFrame);
             if (back)
             {
                 if (pausePage == "main") ClosePauseMenu();

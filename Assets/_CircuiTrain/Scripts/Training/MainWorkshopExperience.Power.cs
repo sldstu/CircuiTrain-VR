@@ -146,8 +146,8 @@ namespace CircuiTrain.Training
             if(!PowerMission) return;
             UpdateExplanation();
             UpdatePanelDemo();
-            if(panelDemo && line.text!=panelDemoLine) dirty=true;
-            if(session.IsPowerIntro && session.Stage==TrainingStage.BoardGuided && line.text!=boardStation.GuideLine) dirty=true;
+            if(panelDemo && RequestedLine!=panelDemoLine) dirty=true;
+            if(session.IsPowerIntro && session.Stage==TrainingStage.BoardGuided && RequestedLine!=boardStation.GuideLine) dirty=true;
         }
 
         string PowerMissionTitle => session.MissionId==BoardAssessment.PwrIntroMissionId ? "MISSION 1 · THE NEW CIRCUIT"

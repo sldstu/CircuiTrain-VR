@@ -105,13 +105,16 @@ namespace CircuiTrain.UI.Screens
             logoImage = go.GetComponent<RawImage>();
             logoImage.material = new Material(shader) { name = "Logo loop screen blend" };
             logoImage.raycastTarget = false;
-            float aspect = clip.height > 0 ? clip.width / (float)clip.height : 16f / 9f;
+            // Without the video tool's sparkle watermark (see IntroSplash.LogoCrop).
+            logoImage.uvRect = IntroSplash.LogoCrop;
+            float aspect = IntroSplash.CroppedAspect(clip);
             var fit = go.GetComponent<AspectRatioFitter>(); fit.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight; fit.aspectRatio = aspect;
             // Upper middle, between the menu and the progress panel, above the Continue card.
             // Its black is see-through, so the frame can reach behind the panels; only the logo shows.
             logoRect = (RectTransform)go.transform;
             logoAspect = aspect;
-            GameUi.Place(logoRect, new Vector2(.5f, 1), new Vector2(.5f, .5f), new Vector2(-14, -280), new Vector2(1120, 1120 / aspect));
+            // Sized and placed in LateUpdate, which fits it between the panels and allows for the crop.
+            GameUi.Place(logoRect, new Vector2(.5f, 1), new Vector2(.5f, .5f), new Vector2(-14, -280), Vector2.zero);
             logoTexture = new RenderTexture((int)Mathf.Max(16, clip.width), (int)Mathf.Max(16, clip.height), 0) { name = "Logo loop" };
             logoImage.texture = logoTexture;
             logoPlayer = go.AddComponent<VideoPlayer>();
@@ -133,8 +136,11 @@ namespace CircuiTrain.UI.Screens
             if (Mathf.Abs(logoRect.sizeDelta.x - width) < 1) return;
             logoRect.sizeDelta = new Vector2(width, width / logoAspect);
             float scale = width / 1120f;
-            logoRect.anchoredPosition = new Vector2(-14, -280 * Mathf.Lerp(.75f, 1, scale));
-            if (logoShade != null) { logoShade.sizeDelta = new Vector2(1000, 430) * scale; logoShade.anchoredPosition = logoRect.anchoredPosition; }
+            var centre = new Vector2(-14, -280 * Mathf.Lerp(.75f, 1, scale));
+            // The crop's middle is above the whole frame's: the picture moves up by as much, so the logo stays put.
+            float frameHeight = width / (logoAspect * IntroSplash.LogoCrop.height);
+            logoRect.anchoredPosition = centre + new Vector2(0, (IntroSplash.LogoCrop.center.y - .5f) * frameHeight);
+            if (logoShade != null) { logoShade.sizeDelta = new Vector2(1000, 430) * scale; logoShade.anchoredPosition = centre; }
         }
 
         /// <summary>A round soft-edged spot: solid in the middle, fading out to the edges.</summary>

@@ -75,6 +75,8 @@ namespace CircuiTrain.Training
         /// <summary>The track for where the player is now.</summary>
         string Wanted()
         {
+            // The intro video has its own sound: the music starts after it.
+            if (IntroSplash.Playing) return "";
             var cinematic = room != null ? room.BoardCinematic : null;
             if (cinematic != null && cinematic.Current == MainBoardCinematic.Kind.Ending) return "ending";
             if (flow == null || flow.CurrentScreenId != ScreenId.Training) return "home";

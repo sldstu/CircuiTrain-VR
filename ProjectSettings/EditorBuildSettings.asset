@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_CircuiTrain/Scenes/Intro.unity
+    guid: b3e399b5d08ee194fbd842ef7a61bab4
+  - enabled: 1
     path: Assets/_CircuiTrain/Scenes/Main.unity
     guid: 18cdbad3626e9ef48b98af9d159c751e
   - enabled: 1

@@ -136,8 +136,8 @@ namespace CircuiTrain.Training
             if(!FactoryMission) return;
             UpdateExplanation();
             UpdateClampDemo();
-            if(clampDemo && line.text!=clampDemoLine) dirty=true;
-            if(session.IsFactoryIntro && session.Stage==TrainingStage.BoardGuided && line.text!=boardStation.GuideLine) dirty=true;
+            if(clampDemo && RequestedLine!=clampDemoLine) dirty=true;
+            if(session.IsFactoryIntro && session.Stage==TrainingStage.BoardGuided && RequestedLine!=boardStation.GuideLine) dirty=true;
         }
 
         string FactoryMissionTitle => session.MissionId==BoardAssessment.FacIntroMissionId ? "MISSION 1 · THE NEW LIGHT"

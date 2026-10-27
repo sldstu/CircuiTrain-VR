@@ -58,6 +58,25 @@ namespace CircuiTrain.EditorTools
             }
         }
 
+        /// <summary>
+        /// The videos (the intro and the home screen's logo loop) as VP8 on Android: some phones draw the
+        /// H.264 original as black, while Unity's own VP8 copy plays everywhere. Made once, at import.
+        /// </summary>
+        static void TranscodeLogoForAndroid()
+        {
+            foreach (var video in new[] { "Assets/_CircuiTrain/Resources/Dashboard/logo_loop.mp4", "Assets/_CircuiTrain/Resources/Dashboard/intro_wordmark.mp4" })
+            {
+                if (!(AssetImporter.GetAtPath(video) is UnityEditor.VideoClipImporter importer)) continue;
+                var current = importer.GetTargetSettings("Android");
+                if (current != null && current.enableTranscoding && current.codec == UnityEditor.VideoCodec.VP8) continue;
+                var settings = importer.defaultTargetSettings;
+                settings.enableTranscoding = true;
+                settings.codec = UnityEditor.VideoCodec.VP8;
+                importer.SetTargetSettings("Android", settings);
+                importer.SaveAndReimport();
+            }
+        }
+
         static void Build()
         {
             File.WriteAllText(Report, "BUILDING " + DateTime.Now + "\n");
@@ -72,6 +91,7 @@ namespace CircuiTrain.EditorTools
                 PlayerSettings.productName = "CircuiTrain";
                 PlayerSettings.bundleVersion = "1.0.0";
                 PlayerSettings.Android.bundleVersionCode = Math.Max(PlayerSettings.Android.bundleVersionCode, 2);
+                TranscodeLogoForAndroid();
                 Directory.CreateDirectory(Path.GetDirectoryName(ApkPath));
                 var options = new BuildPlayerOptions
                 {

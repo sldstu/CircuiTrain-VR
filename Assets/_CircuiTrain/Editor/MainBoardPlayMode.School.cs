@@ -340,8 +340,8 @@ namespace CircuiTrain.EditorTools
             }
             for(int i=0;i<200 && session.Stage!=TrainingStage.IntroductionComplete;i++) yield return null;
             Check(session.Stage==TrainingStage.IntroductionComplete && session.BondLesson.Complete && session.BoardState.Mistakes.Count==0,"Bonding the lab box complete, with no mistake");
-            e=Seconds(1.2f); while(e.MoveNext()) yield return null;
-            // Before the card, the recap: what the learner did, on their own finished wall.
+            // Before the card, the recap: what the learner did, on their own finished wall. It waits for the line before it to finish speaking.
+            for(float end=Time.unscaledTime+30f;room.DialogueSpeaker!="MA'AM AMPARO" && Time.unscaledTime<end;) yield return null;
             Check(room.DialogueSpeaker=="MA'AM AMPARO" && !room.ResultsCardVisible,"Ma'am Amparo asks what was changed, before the card");
             e=Shot("13a-lab-amparo-asks"); while(e.MoveNext()) yield return null;
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;

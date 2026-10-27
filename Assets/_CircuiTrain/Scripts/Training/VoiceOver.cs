@@ -11,7 +11,9 @@ namespace CircuiTrain.Training
     /// A line shows on screen exactly as before; its voice plays when there is a file for it. In the
     /// Editor every line that has no file yet is written to Docs/Voices/Voice_Lines.tsv, so playing
     /// (or running the walkthroughs) collects the script for the generator.
-    /// One line plays at a time: a new line, a cleared line or a skip stops the one before.
+    /// One line plays at a time. When the game moves the dialogue on by itself (a demonstration going on,
+    /// a step done), the box keeps its line until the voice ends (<see cref="ShouldHold"/>), so the words
+    /// and the voice stay together; when the player presses a button or skips, the next line comes at once.
     /// </summary>
     public static class VoiceOver
     {
@@ -19,6 +21,8 @@ namespace CircuiTrain.Training
         static VoicePlayer player;
         static string dialogue = "", caption = "";
         static bool dialogueSpeaking;
+        static float advancedAt = -10;
+        static string speaking = "";
         static readonly Dictionary<string, int> lastTaunt = new Dictionary<string, int>();
 
         /// <summary>A cinematic is playing: the dialogue box's lines stay silent until it ends.</summary>
@@ -34,10 +38,36 @@ namespace CircuiTrain.Training
             string id = voice + "|" + text;
             if (id == dialogue) return;
             dialogue = id;
+            // The same words again without the key hint "(4)": the line already being spoken goes on.
+            if (dialogueSpeaking && Holding && SameLine(speaking, text)) return;
             // A cleared box silences only its own line, not a boss's taunt.
             if (string.IsNullOrWhiteSpace(text) && !dialogueSpeaking) return;
             Speak(voice, text);
             dialogueSpeaking = true;
+            speaking = text;
+        }
+
+        /// <summary>The player pressed a dialogue button or skipped: the next line starts at once.</summary>
+        public static void PlayerAdvanced() => advancedAt = Time.unscaledTime;
+
+        /// <summary>
+        /// The dialogue box keeps its line a while longer: its voice is still speaking, the game (not the
+        /// player) moved on, and the new line says something else.
+        /// </summary>
+        public static bool ShouldHold(string text)
+        {
+            if (CinematicActive || !dialogueSpeaking || !Holding) return false;
+            if (Time.unscaledTime - advancedAt < .6f) return false;
+            return !SameLine(speaking, text);
+        }
+
+        /// <summary>Two lines that say the same thing, such as one with a key hint "(4)" and one without.</summary>
+        static bool SameLine(string a, string b)
+        {
+            a = System.Text.RegularExpressions.Regex.Replace(a ?? "", @"\s*\([^()]*\)", "").Trim();
+            b = System.Text.RegularExpressions.Regex.Replace(b ?? "", @"\s*\([^()]*\)", "").Trim();
+            if (a.Length < 12 || b.Length < 12) return a == b;
+            return a.StartsWith(b, System.StringComparison.Ordinal) || b.StartsWith(a, System.StringComparison.Ordinal);
         }
 
         /// <summary>A cinematic's caption, by the character it names or else the narrator.</summary>

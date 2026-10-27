@@ -215,7 +215,7 @@ namespace CircuiTrain.Training
                 if(session.Stage==TrainingStage.BasicsTeaching && !meterWhyNow && !session.Paused && stageElapsed>=4.5f) Command(session.BeginBasicsDemonstration);
                 else if(session.Stage==TrainingStage.BasicsDemonstration && !boardStation.BasicsDemoPlaying && !session.Paused)
                     boardStation.PlayBasicsDemo(session.BasicsLesson.Lesson,()=>Command(session.BasicsDemonstrationCompleted));
-                if(session.Stage==TrainingStage.BasicsPractice && line.text!=boardStation.GuideLine) dirty=true;
+                if(session.Stage==TrainingStage.BasicsPractice && RequestedLine!=boardStation.GuideLine) dirty=true;
                 if(feedback.text!=BoardHint && string.IsNullOrEmpty(error)) dirty=true;
             }
             if(session.IsConnectMission) PresentCircuitWhy();
@@ -238,7 +238,7 @@ namespace CircuiTrain.Training
                     });
                 }
                 if(feedback.text!=BoardHint && string.IsNullOrEmpty(error) && session.Stage!=TrainingStage.BoardSymbolPractice) dirty=true;
-                if(session.Stage==TrainingStage.BoardGuided || session.Stage==TrainingStage.BoardGuidedFix) { if(line.text!=boardStation.GuideLine) dirty=true; }
+                if(session.Stage==TrainingStage.BoardGuided || session.Stage==TrainingStage.BoardGuidedFix) { if(RequestedLine!=boardStation.GuideLine) dirty=true; }
             }
             if(session.IsScoredBoard && (session.Stage==TrainingStage.Assessment || session.Stage==TrainingStage.Result)) {
                 var state=boardStation.State; if(state==null) return;
