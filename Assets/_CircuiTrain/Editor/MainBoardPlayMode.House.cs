@@ -482,7 +482,7 @@ namespace CircuiTrain.EditorTools
             e=Shot("22-revvy-laughs"); while(e.MoveNext()) yield return null;
             Check(reactions.Contains(BossReaction.Entrance) && reactions.Contains(BossReaction.Laugh),"He arrives with his entrance and laughs");
             Check(UiSoundDirector.Instance?.Muted==true || room.RevvyPerformance.AudioPlaybackCount>voiced,"His voice plays");
-            for(int i=0;i<900 && cinematic.Active;i++) yield return null;
+            for(float end=Time.unscaledTime+60f;cinematic.Active && Time.unscaledTime<end;) yield return null;
             e=Seconds(1.3f); while(e.MoveNext()) yield return null;
             Check(session.Stage==TrainingStage.Assessment && room.RevvyInRoom,"After his entrance the fight starts with Revvy in the sala");
             Check(room.BossPortraitVisible && room.RevvyPortraitVisible,"His live portrait shows under his health bar");
@@ -533,7 +533,7 @@ namespace CircuiTrain.EditorTools
             e=Seconds(3.2f); while(e.MoveNext()) yield return null;
             Check(cinematic.Title=="REVVY DEFEATED" && cinematic.RevvyGone,"He vanishes: REVVY DEFEATED");
             e=Shot("27-revvy-defeated"); while(e.MoveNext()) yield return null;
-            for(int i=0;i<600 && (cinematic.Active || !room.ResultsCardVisible);i++) yield return null;
+            for(float end=Time.unscaledTime+60f;(cinematic.Active || !room.ResultsCardVisible) && Time.unscaledTime<end;) yield return null;
             Log("Revvy result: card="+room.ResultsCardVisible+" headline="+room.ResultsHeadline+" inRoom="+room.RevvyInRoom+" gone="+cinematic.RevvyGone+" stage="+session.Stage);
             Check(room.ResultsCardVisible && room.ResultsHeadline=="REVVY DEFEATED","The result card says REVVY DEFEATED");
             Check(!room.RevvyInRoom,"He stays gone after his defeat");

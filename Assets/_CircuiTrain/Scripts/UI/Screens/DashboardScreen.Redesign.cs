@@ -375,7 +375,7 @@ namespace CircuiTrain.UI.Screens
             overlayPanel = backdrop;
             var panel = GameUi.Panel(backdrop, which == "handbook" ? "Handbook" : "Settings", GameUi.WithAlpha(GameUi.PanelColor, .98f), GameUi.Accent, true).rectTransform;
             bool book = which == "handbook";
-            GameUi.Place(panel, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, book ? new Vector2(1500, 780) : new Vector2(760, 790));
+            GameUi.Place(panel, new Vector2(.5f, .5f), new Vector2(.5f, .5f), Vector2.zero, book ? new Vector2(1500, 780) : new Vector2(760, 856));
             FitToCanvas.On(panel);
             GameUi.Stripe(panel, GameUi.Accent, 5f);
             GameUi.Heading(panel, "Title", book ? "Handbook" : "Settings", 34, GameUi.Accent).rectTransform.Let(r => GameUi.TopLeft(r, 40, 28, 600, 44));
@@ -450,6 +450,7 @@ namespace CircuiTrain.UI.Screens
             float y = 110;
             Stepper(panel, "Volume", ref y, () => GameSettings.Volume * 10 + "%", () => GameSettings.Volume--, () => GameSettings.Volume++);
             Stepper(panel, "Music", ref y, () => GameSettings.Music * 10 + "%", () => GameSettings.Music--, () => GameSettings.Music++);
+            Stepper(panel, "Voices", ref y, () => GameSettings.Voices * 10 + "%", () => GameSettings.Voices--, () => GameSettings.Voices++);
             Stepper(panel, "Room sound", ref y, () => GameSettings.Ambience * 10 + "%", () => GameSettings.Ambience--, () => GameSettings.Ambience++);
             Toggle(panel, "Menu sounds", ref y, () => GameSettings.MenuSounds, v => GameSettings.MenuSounds = v);
             Toggle(panel, "Camera shake", ref y, () => GameSettings.CameraShake, v => GameSettings.CameraShake = v);

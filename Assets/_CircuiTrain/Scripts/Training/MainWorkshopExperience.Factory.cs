@@ -395,7 +395,7 @@ namespace CircuiTrain.Training
             boardCinematic.ResetOverload();
             if(bayRoom!=null && bayRoom.Boss!=null) bayRoom.Boss.SetActive(true);
             overloadPerformance?.SetHealth(1); overloadPortraitPerformance?.SetHealth(1);
-            boardCinematic.PlayOverloadEntrance(()=>Command(session.Begin));
+            boardCinematic.PlayOverloadEntrance(()=> { Command(session.Begin); BossArrived(); });
             dirty=true;
         }
 

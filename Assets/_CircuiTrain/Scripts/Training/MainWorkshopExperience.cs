@@ -376,7 +376,12 @@ namespace CircuiTrain.Training
             Button("Record condition",()=>section="decide");
             Button("Handle item",()=>section="handle");
         }
-        void Say(string value) { line.text=value; }
+        void Say(string value)
+        {
+            line.text=value;
+            bool locationOne=session==null || !(session.IsResidentialMission || session.IsSchoolMission || session.IsFactoryMission || session.IsPowerMission);
+            VoiceOver.Dialogue(VoiceCast.ForLabel(speaker.text,locationOne),value);
+        }
         RectTransform Rect(string name,Transform parent) { var rt=new GameObject(name,typeof(RectTransform)).GetComponent<RectTransform>(); rt.SetParent(parent,false); return rt; }
         Text Text(string name,Transform parent,int size,Color color)
         {

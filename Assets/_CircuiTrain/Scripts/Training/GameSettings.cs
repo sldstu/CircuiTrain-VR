@@ -36,6 +36,13 @@ namespace CircuiTrain.Training
             set { PlayerPrefs.SetInt(Prefix + "music", Mathf.Clamp(value, 0, Steps)); PlayerPrefs.Save(); }
         }
 
+        /// <summary>The characters' voices, 0 to 10.</summary>
+        public static int Voices
+        {
+            get => PlayerPrefs.GetInt(Prefix + "voices", 10);
+            set { PlayerPrefs.SetInt(Prefix + "voices", Mathf.Clamp(value, 0, Steps)); PlayerPrefs.Save(); }
+        }
+
         /// <summary>Clicks and hover sounds on buttons.</summary>
         public static bool MenuSounds
         {

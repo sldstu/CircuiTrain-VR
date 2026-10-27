@@ -1,4 +1,4 @@
-Started 2026-10-21T17:06:39.9195599Z
+Started 2026-10-27T11:48:44.7720627Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Location 5 is locked for a new learner
@@ -162,7 +162,7 @@ PASS The power plant: LOCATION 5 CLEARED, the campaign complete, no unlock revea
 PASS No location is shown locked while it plays
 PASS Then every location is open on the map
 PASS Visiting the map again replays nothing and locks nothing
-LOG loc-school-building opened: building (577.14, 132.61) to (1342.87, 550.77) of 1920x840
+LOG loc-school-building opened: building (557.59, 150.28) to (1362.42, 589.80) of 1920x840
 PASS Opening loc-school-building on the map shows its whole building, roof and all
 LOG loc-industrial-factory opened: building (809.14, 244.32) to (1110.86, 491.11) of 1920x840
 PASS Opening loc-industrial-factory on the map shows its whole building, roof and all
@@ -176,4 +176,4 @@ PASS Revvy beaten again: a pass, not the first
 PASS Back on the map: REVVY DEFEATED AGAIN, and no new location unlocked
 PASS Nothing is locked for it
 PASS It shows once: the next visit is quiet
-PASSED 2026-10-21T17:11:32.9675494Z
+PASSED 2026-10-27T11:54:12.6491698Z

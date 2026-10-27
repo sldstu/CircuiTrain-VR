@@ -1,4 +1,4 @@
-Started 2026-10-26T15:23:47.0057915Z
+Started 2026-10-27T12:16:16.4719791Z
 PASS Main's durable training provider started
 PASS Internal account signs in
 PASS Main runs the wiring-board campaign
@@ -7,6 +7,7 @@ PASS A new learner can open only Tool basics
 LOG Locked message: Finish Tool basics first.
 PASS The real Main workshop opened
 PASS Mission 1 opens on the wiring board with Ohmar's welcome
+PASS Ohmar's welcome is spoken in his voice
 LOG Dashboard room picture rendered for location 1
 PASS With a controller connected, the introduction shows a map of it: Previous tool | Move · circle to turn | Next tool | Pause | Pick a tool | Back · put down | Meter dial | Choose · hold to use
 PASS The controller drawing in the corner is off until the player turns it on
@@ -113,10 +114,7 @@ PASS Ohmar's first advice is to switch the breaker off
 PASS Clicking the breaker switches it OFF
 PASS Clicking the rack picks up the meter
 PASS Clicking the meter turns its dial to V~
-LOG Click repeated: Clicking N places the black probe
 PASS Clicking N places the black probe
-LOG Click repeated: Clicking L places the red probe
-LOG Click repeated: Clicking L places the red probe
 PASS Clicking L places the red probe
 PASS The meter reads 0.0 V and the board is proven dead
 PASS Right click puts the meter down
@@ -193,7 +191,7 @@ PASS Madame Short's defeat plays
 PASS Madame Short's defeat cannot be skipped the first time
 PASS 19-m3-victory cinematic started
 LOG 19-m3-victory shot 1 at 1.5s: The lamp is on, and every connection is clean. |  | current: flow
-LOG 19-m3-victory shot 2 at 3.0s:  |  | current: flow
+LOG 19-m3-victory shot 2 at 3.0s:  |  | current: none
 LOG 19-m3-victory shot 3 at 5.0s:  |  | current: none
 LOG 19-m3-victory shot 4 at 6.5s:  |  | current: none
 LOG 19-m3-victory shot 5 at 8.9s:  |  | current: none
@@ -250,7 +248,7 @@ LOG ProveDead reading 0.0 (AcVolts)
 LOG TestCircuit reading 176 (Ohms)
 PASS Retrying the revenge cleanly passes with 100
 PASS 26-m4-victory cinematic started
-LOG 26-m4-victory shot 1 at 3.1s:  |  | current: flow
+LOG 26-m4-victory shot 1 at 3.1s:  |  | current: none
 LOG 26-m4-victory shot 2 at 7.1s:  |  | current: none
 PASS HUB-BASICS-01 shows as completed
 PASS HUB-CONNECT-01 shows as completed
@@ -264,5 +262,5 @@ PASS Location 1 shows as cleared and Location 2 as open
 PASS Four scored attempts saved: 60, 100, game over, 100
 LOG Scores: HUB-MADAME-01=60 Passed, HUB-MADAME-01=100 Passed, HUB-MADAME-02=20 Failed, HUB-MADAME-02=100 Passed
 PASS Instructor import replays and accepts every board attempt and lesson
-LOG Retained internal learner: BOARD-SMOKE-20261026-152405
-PASSED 2026-10-26T15:28:09.1103218Z
+LOG Retained internal learner: BOARD-SMOKE-20261027-121625
+PASSED 2026-10-27T12:21:31.8236393Z

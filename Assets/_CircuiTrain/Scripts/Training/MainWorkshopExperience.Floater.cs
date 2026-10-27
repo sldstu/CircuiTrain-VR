@@ -106,7 +106,7 @@ namespace CircuiTrain.Training
             boardCinematic.ResetFloater();
             if(labRoom!=null && labRoom.Boss!=null) labRoom.Boss.SetActive(true);
             floaterPerformance?.SetHealth(1); floaterPortraitPerformance?.SetHealth(1);
-            boardCinematic.PlayFloaterEntrance(()=>Command(session.Begin));
+            boardCinematic.PlayFloaterEntrance(()=> { Command(session.Begin); BossArrived(); });
             dirty=true;
         }
     }

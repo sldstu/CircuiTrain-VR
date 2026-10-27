@@ -453,18 +453,19 @@ namespace CircuiTrain.Training
             GameUi.Heading(pauseDetail, "Heading", "Settings", 26).rectTransform.Let(r => GameUi.Row(r, 40, 40, 44));
             Stepper("Volume", Row(0), () => GameSettings.Volume, v => GameSettings.Volume = v);
             Stepper("Music", Row(1), () => GameSettings.Music, v => GameSettings.Music = v);
-            Stepper("Room sound", Row(2), () => GameSettings.Ambience, v => GameSettings.Ambience = v);
-            Toggle("Menu sounds", Row(3), () => GameSettings.MenuSounds, v => GameSettings.MenuSounds = v);
-            Toggle("Camera shake", Row(4), () => GameSettings.CameraShake, v => GameSettings.CameraShake = v);
-            Stepper("Text size", Row(5), () => GameSettings.TextSize + "%",
+            Stepper("Voices", Row(2), () => GameSettings.Voices, v => GameSettings.Voices = v);
+            Stepper("Room sound", Row(3), () => GameSettings.Ambience, v => GameSettings.Ambience = v);
+            Toggle("Menu sounds", Row(4), () => GameSettings.MenuSounds, v => GameSettings.MenuSounds = v);
+            Toggle("Camera shake", Row(5), () => GameSettings.CameraShake, v => GameSettings.CameraShake = v);
+            Stepper("Text size", Row(6), () => GameSettings.TextSize + "%",
                 () => Mathf.InverseLerp(GameSettings.MinTextSize, GameSettings.MaxTextSize, GameSettings.TextSize),
                 () => GameSettings.TextSize -= GameSettings.TextSizeStep, () => GameSettings.TextSize += GameSettings.TextSizeStep);
-            Toggle("Controller on screen", Row(6), () => GameSettings.ControllerOnScreen, v => GameSettings.ControllerOnScreen = v);
+            Toggle("Controller on screen", Row(7), () => GameSettings.ControllerOnScreen, v => GameSettings.ControllerOnScreen = v);
             if (VrSession.Supported) DrawVrSwitch();
-            if (!VrSession.Running) DetailText("Note", "Settings are kept on this device.", 16, GameUi.TextDim, Row(VrSession.Supported ? 8 : 7), 30);
+            if (!VrSession.Running) DetailText("Note", "Settings are kept on this device.", 16, GameUi.TextDim, Row(VrSession.Supported ? 9 : 8), 30);
         }
 
-        const float SettingsGap = 70;
+        const float SettingsGap = 63;
         float Row(int i) => 100 + i * SettingsGap;
 
         /// <summary>The VR glasses switch and, while the glasses view is on, the way to the picture's fit.</summary>
@@ -472,7 +473,7 @@ namespace CircuiTrain.Training
         {
             // The glasses are played with the controller: the screen cannot be touched inside them.
             bool ready = VrSession.Running || Gamepad.current != null || Application.isEditor;
-            Toggle(ready ? "VR glasses" : "VR glasses (connect the controller)", Row(7), () => VrSession.Running, on =>
+            Toggle(ready ? "VR glasses" : "VR glasses (connect the controller)", Row(8), () => VrSession.Running, on =>
             {
                 if (on && ready) VrSession.Enter();
                 else if (!on) VrSession.Exit();
@@ -481,7 +482,7 @@ namespace CircuiTrain.Training
             });
             if (!VrSession.Running) return;
             var fit = GameUi.Button(pauseDetail, "VR picture", () => ShowPausePage("vr"), GameButtonKind.Secondary, 20, GameUi.Skin.iconChevron);
-            GameUi.TopLeft((RectTransform)fit.transform, 44, Row(8) + 4, 574, 50);
+            GameUi.TopLeft((RectTransform)fit.transform, 44, Row(9) + 4, 574, 50);
         }
 
         /// <summary>The VR picture's size, lens distance and position, on a page of their own.</summary>

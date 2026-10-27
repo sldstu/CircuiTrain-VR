@@ -392,7 +392,7 @@ namespace CircuiTrain.Training
             boardCinematic.ResetArchibald();
             if(plantRoom!=null && plantRoom.Boss!=null) plantRoom.Boss.SetActive(true);
             archibaldPerformance?.SetHealth(1); archibaldPortraitPerformance?.SetHealth(1);
-            boardCinematic.PlayArchibaldEntrance(()=>Command(session.Begin));
+            boardCinematic.PlayArchibaldEntrance(()=> { Command(session.Begin); BossArrived(); });
             dirty=true;
         }
         /// <summary>After his defeat the first time, the campaign's ending plays; then the result card.</summary>

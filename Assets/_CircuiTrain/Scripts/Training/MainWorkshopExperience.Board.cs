@@ -393,7 +393,7 @@ namespace CircuiTrain.Training
             if(session.Stage==TrainingStage.Result) session.SelectMission(session.MissionId);
             boardStation.ResetPresentation();
             lastBoardMistakes=lastBoardMilestones=-1; boardResultAt=-1;
-            boardCinematic.PlayEntrance(session.MissionId==BoardAssessment.RevengeMissionId,()=>Command(session.Begin));
+            boardCinematic.PlayEntrance(session.MissionId==BoardAssessment.RevengeMissionId,()=> { Command(session.Begin); BossArrived(); });
             dirty=true;
         }
 

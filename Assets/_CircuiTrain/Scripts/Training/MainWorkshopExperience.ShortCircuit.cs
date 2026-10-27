@@ -99,8 +99,14 @@ namespace CircuiTrain.Training
             else if(lastShortMilestones>=0 && state.CompletedMilestones>lastShortMilestones) React(state.Complete ? BossReaction.Defeat:BossReaction.Hurt);
             lastShortMistakes=state.Mistakes; lastShortMilestones=state.CompletedMilestones;
         }
+        /// <summary>The voice of the boss in this fight.</summary>
+        string BossVoice => IsRevvy ? VoiceCast.Revvy : IsFloater ? VoiceCast.Floater : IsOverload ? VoiceCast.Overload : IsArchibald ? VoiceCast.Archibald : VoiceCast.Madame;
+        /// <summary>The fight starts: the boss says hello (heard only).</summary>
+        void BossArrived() => VoiceOver.Taunt(BossVoice,VoiceCast.Entrance(BossVoice,session.MissionId==BoardAssessment.RevengeMissionId),.4f);
         void React(BossReaction reaction)
         {
+            // A mistake: the boss laughs, then taunts (heard only: nothing shows in a boss fight).
+            if(reaction==BossReaction.Laugh) VoiceOver.Taunt(BossVoice,VoiceCast.Mistake(BossVoice),1.4f);
             if(IsRevvy) { ReactRevvy(reaction); return; }
             if(IsFloater) { ReactFloater(reaction); return; }
             if(IsOverload) { ReactOverload(reaction); return; }

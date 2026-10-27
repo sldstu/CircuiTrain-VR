@@ -1,0 +1,305 @@
+e49b889fd7645282	ohmar	This is the trainer board we wire on. The breaker is off and I proved it dead, so it is safe. Meet your four tools: watch me use each one, then you try.
+af5ac16d061a321e	ohmar	Watch me use each tool first, then you try it on your own end.
+dc4305f6b9696d84	ohmar	Wire stripper. It cuts the insulation and pulls it off, so bare copper can touch the screw. About 2 cm is right.
+9f5396209969bf85	ohmar	Watch. I grip my wire end and pull about 2 cm of insulation off.
+924544cc53b22d83	ohmar	Strip about 2 cm of insulation off this end. Pick up the stripper (4).
+f425b5cb91260f84	ohmar	Strip about 2 cm of insulation off this end.
+78e2dcc686c87d95	ohmar	Lineman's pliers. They bend the bare copper into a hook around the screw, always clockwise.
+e8d6a07e84cdd449	ohmar	Watch. I circle the screw with the pliers so the copper hooks clockwise.
+55fcfa8487cf88c3	ohmar	Hook the copper clockwise around the screw. Pick up the pliers (3).
+095e7d449d05d0d9	ohmar	Hook the copper clockwise around the screw.
+fe706c96cd8e6ae7	ohmar	Insulated screwdriver. It tightens the screw down on the hook so the wire cannot come loose.
+6658462822ac34c4	ohmar	Watch. Three full turns clockwise and the screw holds the hook tight.
+6cee5d405357ef45	ohmar	Tighten the screw clockwise. Pick up the screwdriver (1).
+e571ce13aac8c65e	ohmar	Tighten the screw clockwise.
+e9b94a6e855fefff	ohmar	Multimeter. Electricity can't be seen until it hurts you, so we never guess: we measure. The meter tells you if power is there, and if a circuit is complete.
+4225854c245ac4d9	ohmar	The dial picks what it measures. V~ reads AC voltage: is there power in the wires, and how much? Here that's 230 V. Use it to prove a circuit dead before you touch it.
+88c5e716fd518022	ohmar	Ω (ohms) reads resistance: is there a path through the wiring? Only with the power off, or the meter can be damaged. About 176 Ω is the lamp, 0 is a short, OL means open: no path. OFF saves the battery.
+e1d5bf451d505d78	ohmar	Black probe goes in COM, the common reference: on neutral (or ground), never on line. Red goes in VΩ, the side being measured: on line. Same colours every time, so every reading means the same thing.
+2d432482e54a8235	ohmar	Watch. Dial to Ω, black probe on N, red probe on L. About 176 Ω is the lamp: the circuit is complete.
+334902ed6231fa10	ohmar	Test before power. With the power off, Ω checks the wiring itself: about 176 Ω is the lamp (complete), 0 is a short, OL is an open. Meter on Ω, probe N and L. Pick up the meter (2).
+a45019ad77082cfa	ohmar	Turn the dial to Ω: it reads resistance, whether the wiring makes a path. Use it only with the power off. (Click the meter, or Q / E)
+2d8b7e91907e8ab5	ohmar	Black probe on N. Black goes in COM, the reference side: on neutral or ground, never on line.
+bc6b61f077361a22	ohmar	Red probe on L. Red goes in VΩ, the side being measured, so it goes on line.
+bb2a6503bbc6cc6a	ohmar	This is a 230 V trainer board, like the ones at TESDA. First, a finished lamp circuit, working. The power comes from the panel's breaker: the current goes out on L and must come back on N.
+d80b5963272d5739	ohmar	RED is the LINE. It brings the power from the supply's L terminal to the switch. While the breaker is on it is always live: never touch it.
+32b23528cc0e1e35	ohmar	The SWITCH opens and closes the line. Off: the current stops at the switch and the lamp goes dark, but the red wire before it stays live. On: it flows again, and YELLOW, the switch leg, carries it on to the lamp.
+ef9a24bbaf56b8bc	ohmar	WHITE is the NEUTRAL: the way back to the supply's N terminal. The lamp lights only because the current can get back. Now learn the parts' symbols, then we wire it together.
+20b222a4c25671ce	ohmar	First the parts' symbols, then we wire it together.
+1c10d956080c6710	ohmar	Supply: a circle with a wave. That's 230 V AC from the panel. L is live, N is neutral.
+08f975ca8150a849	ohmar	Find the supply on the board and click it.
+369dfb6d55f764db	ohmar	Switch: a break in the line. Flipping it opens or closes the path to the lamp.
+7c5877a4f1311944	ohmar	Find the switch on the board and click it.
+dc524cf85a03b7ee	ohmar	Lamp: a circle with a cross. It lights when current flows through it.
+946b8b18ca21f222	ohmar	Find the lamp on the board and click it.
+02bca5dc4fcbfa4d	ohmar	Wire: lines join the parts. Red is line, yellow is the switch leg, white is the return.
+8784cf4bd40c4b13	ohmar	Find the wire on the board and click it.
+327f956557205aea	ohmar	Breaker OFF first. Never work on a live board.
+a866d961f0c2cf78	ohmar	Prove it dead before you touch anything: a breaker can be the wrong one or faulty, and only the meter shows the power is really gone. Meter on V~, probe N and L. 0 V means safe. Pick up the meter (2).
+5710ce3b25db811a	ohmar	Turn the dial to V~: it reads AC voltage, whether power is in the wires and how much. (Click the meter, or Q / E)
+d97fe42c24f58255	ohmar	Too much bare copper. Strip it again, shorter: about 2 cm.
+f5eed58921102b4c	ohmar	Switch the lamp ON.
+37254e37a94a5672	ohmar	First, the right way. The current goes out on red, through the switch and the lamp, and back on white.
+fe5b41b7b61fd1a2	ohmar	Now watch what one careless strip does. He switches the breaker off and redoes the lamp holder's L wire.
+66d58ec09ad2429b	ohmar	He strips far too much insulation off...
+0dd1345bca039b17	ohmar	...and the extra bare copper now touches the N screw.
+8a22aa6aa04592e0	ohmar	He skips the test and switches on...
+499205ac76044307	ohmar	SHORT CIRCUIT! The current skips the lamp and rushes through the bare copper.
+7ef13ed49814f9e4	ohmar	The breaker trips and the current stops. That's its job: it saves the wire from overheating.
+8ce28456893f4387	ohmar	Look again, slowly. The lamp is skipped, so nothing holds the current back: it rushes, heats the wire and sparks.
+1fa063592d95ddad	ohmar	The right way, through the lamp: the lamp holds the current to a small, safe flow.
+e595d3c1137abcb6	ohmar	Never switch on before you test. Your turn: make it safe and fix it.
+d0a662d361bd8d23	ohmar	The lamp works.
+0ddd93dc50b079c7	ohmar	This connection is bad. Loosen the screw first. Pick up the screwdriver (1).
+773777d9a916b60b	ohmar	Too much bare copper here. Pull the hook off the screw. Pick up the pliers (3).
+3b4ce970a3cf7bfa	ohmar	Too much bare copper. Strip it again, shorter: about 2 cm. Pick up the stripper (4).
+29c86f3a91191d1f	ohmar	Madame Short got into the trainer board. No help from me this time. Make it safe, fix it, light the lamp.
+4b6bc686540cbaf6	ohmar	She lives in bad connections.
+3e49c5d5b45c79e3	ohmar	She's been at the trainer board.
+2c6d61bc020e3116	ohmar	No help this time. Make it safe. Fix it. Light the lamp.
+b8a175d68003fc69	madame	Hehe... hi! I live in loose wires. Will you make one for me?
+2634116ecc7f4e72	madame	Oops! Hehe... I love that one.
+3a6887e0ca0d9b50	madame	Ooh, bare copper! For me?
+52de6eaddaa7486f	madame	Hehe... closer... just a little closer...
+10c20ff6b9dfacbf	ohmar	The lamp is on, and every connection is clean.
+6a1402c61fbc7d0b	madame	No... not my short circuits!
+de52207ba34b8ec1	ohmar	She's back, and she hid more than one fault. Every mistake costs HP. Under 60, you start over.
+0fab25d78f217ad2	ohmar	This time she hid more than one fault.
+72c1ec3154206e5f	madame	I'm back! Hehe... and this time I hid more than one.
+9f39c2409684778b	ohmar	Your HP fell below 60. Madame Short wins this round.
+8988385a7fa7af55	kuryenta	Ay, salamat at dumating kayo! The outlet in my sala gets warm and sparks when I plug in the electric fan. I don't know anything about wiring, so I'll leave it to you.
+e7e73e4988971026	guide	Electricians read every job off a plan drawn with standard symbols. A circle with two lines is a duplex convenience outlet, grounding type: this outlet. The half-shaded box is the panelboard: the house panel, where the circuit starts.
+6d2adfe70d2cbc17	guide	The line ending in an arrow is the home run: circuit 3, straight to the panelboard. The three short marks across it are its three wires: line, neutral and ground. And three shrinking lines is the symbol for ground.
+987d4ece282fac2f	guide	Before you touch it, see how it works. The power comes from the house panel, through the wall, into this box. Plug in a fan and it runs: the current goes in on one wire and comes back on another.
+262960e2badad2b7	guide	Inside the box, RED is the LINE: it brings the power. It goes on the BRASS screw, which feeds the NARROW slot. While the breaker is on, it is live.
+2ea3df222c464b91	guide	WHITE is the NEUTRAL, the way back to the panel. It goes on the SILVER screw, which feeds the WIDE slot. Brass and silver are different metals so line and neutral never get mixed up.
+a24edd967ed23428	guide	GREEN is the GROUND. It goes on the GREEN screw, to the ROUND hole, then through the plug's round pin to the fan's METAL case. Normally no current flows in it at all: it is there for when something goes wrong.
+47e33781b531fd36	guide	Watch: a worn wire inside the fan touches its metal case. The ground carries the current straight back, so much of it that the breaker trips at once. The case never stays live.
+67bb42f823d41d9a	guide	Now the same fault with the green wire left off. Nothing trips and the fan still runs, but its metal case is live. Touch it, and the current goes through you to the floor. Never leave the ground off.
+c4afff568bcd3945	guide	Practise first on the trainer board on her wall: an old outlet like hers, in its box, fed from her house panel. First rule with outlets: breaker off at the panel, then prove it dead before you touch anything.
+b774136de7ce3370	guide	House breaker OFF first. Never work on a live outlet.
+c779d5e87a1c33a3	guide	Prove it dead before you touch anything: the breaker could be the wrong one, so only the meter shows there is no power. Meter on V~, probe N and L. 0 V means safe. Pick up the meter (2).
+9892f99929482dfc	guide	Black probe on the N (wide slot, silver screw). Black goes in COM, the reference side: on neutral or ground, never on line.
+253b64d911221de3	guide	Unscrew the outlet and pull it out of the box. Pick up the screwdriver (1).
+96dfe1d63cbf3b6d	guide	Unscrew the outlet and pull it out of the box. Two screws hold the plate to the box. Put the screwdriver on the top one and circle counter-clockwise.
+d15bd66af5c34bec	guide	Three screws, three wires. Brass is for the red line, silver for the white neutral, green for the green ground.
+ecb9546a184bcac7	guide	Look at the copper under the screws: black and brittle from years of heat. That is why it sparks. Old copper can break or arc, so every connection gets redone.
+a3bfd86a02c87ed2	guide	Ground first. Loosen the green screw and take the old wire off.
+f411eee6d07c0976	guide	Cut the old copper off and strip about 2 cm fresh: bright copper makes a good, cool connection.
+0b930dd4acb839b2	guide	Hook it clockwise round the green screw: the way the screw turns, so tightening pulls the hook in...
+652e5762ebf3017e	guide	...and tighten. If anything ever goes wrong, the ground keeps the metal parts safe.
+9e1afea2c45b1198	guide	Now you: take the red and white wires off, strip them fresh, then red to the brass screw and white to the silver one.
+2a08222eefbb4e45	guide	Old, heat-blackened copper on the brass L screw. Loosen it to take the wire off. Pick up the screwdriver (1).
+397db3a9d330bb5e	guide	Old, heat-blackened copper on the brass L screw. Loosen it to take the wire off.
+48fff643e826a77e	guide	Pull the bad hook of the red line wire off its screw. Pick up the pliers (3).
+d59ae3f7ef68541d	guide	Old, heat-blackened copper on the silver N screw. Loosen it to take the wire off. Pick up the screwdriver (1).
+a958fd1b6e7891f7	guide	Tighten the brass L screw. Pick up the screwdriver (1).
+b73e851764c08930	guide	Tighten the brass L screw.
+b03af96b92de0ba6	guide	Old, heat-blackened copper on the silver N screw. Loosen it to take the wire off.
+972d7614924c0b85	guide	Pull the bad hook of the white neutral wire off its screw. Pick up the pliers (3).
+fdbe4f92accaf79e	guide	This end is frayed. Strip the white neutral wire again for a clean end. Pick up the stripper (4).
+f543b0b776b738ac	guide	Hook the white neutral wire clockwise onto the silver N screw. Pick up the pliers (3).
+4e1582e11d71d49b	guide	Tighten the silver N screw. Pick up the screwdriver (1).
+887844c353dc140f	guide	Test before power. With the power off, Ω looks for a short between line and neutral: an outlet with nothing plugged in must read OL (open). Meter on Ω, probe N and L. Pick up the meter (2).
+341cfff3d03dd5b7	guide	Fold the wires in and screw the outlet into its box. Pick up the screwdriver (1).
+c60f61ea9fac1fe0	guide	Fold the wires in and screw the outlet into its box. Put it on the top screw and circle clockwise.
+c615000e33c01d62	guide	Tested and fitted. House breaker ON.
+12578882a15f3ff8	guide	Check it live. Three readings prove each wire is on the right screw, which no lamp can show. Meter on V~, probe N and L. Pick up the meter (2).
+c3bb85e31071cbf6	guide	Black probe on the ground (round hole, green screw). Black goes in COM, the reference side: on neutral or ground, never on line.
+60c6fac476823495	guide	Red probe on the N (wide slot, silver screw). Red goes in VΩ, the side being measured, so it goes on line.
+f3d7b47cf1db4f3c	guide	On this practice outlet, line and neutral are swapped on purpose. Watch the meter.
+de226a86d279aac1	guide	Between the slots: 230 V. A lamp would still light, so it looks fine.
+7877cade81017df8	guide	Line to ground: 0 V. That's wrong: the narrow slot should be the live one.
+85a1853e14ca8a2e	guide	Neutral to ground: 230 V. Reversed polarity. Only the meter shows it, so always do all three checks.
+c4b3635d2c39934f	kuryenta	My sala outlet smells burnt now, and the plug sparks every time. Please fix it before something catches fire.
+39c49f1e89b8c3d0	guide	Old, burnt copper inside. Take the outlet out of the wall, redo every connection with fresh copper, put it back and check it. No help this time: every mistake costs HP, and under 60 you start over.
+cc4cb7f49053a888	kuryenta	Something is wrong again. The electric fan runs in the sala outlet, but in the other one it won't start, and my hand tingled on its metal cover. And I keep seeing a wiry little thing near the plugs!
+3e93016a3a1e9386	guide	Check the plan first. Circuit 3 feeds two duplex outlets: A in the sala, then B beside it. Revvy has been at both.
+65396ae7cadead71	guide	First, the sala outlet. Revvy swapped the red and white wires: the line now feeds the WIDE slot. Plug in the fan and it still runs, so nobody notices.
+0babe2da741e7ca3	guide	Switch the fan off: its switch cuts the narrow-slot wire, which is now the neutral. The motor stays live. Reach in to clean it, and the current goes through your hand.
+f78bbbbd5048acae	guide	On the second outlet he put the line on the GREEN screw. Plugged in there, the fan won't even start, but its metal case is live, and nothing trips.
+d290cc7572a64dbb	guide	That is the tingle Aling Kuryenta felt on the fan's cover. A bigger shock could kill. Find every fault Revvy left, fix it, and check every outlet.
+1e0bc569cecc10ee	guide	That's Revvy. He reverses things. Find every fault, fix it and check every outlet. No help this time: every mistake costs HP.
+b2cb9e09464310f4	guide	He reverses things.
+478974c72864823c	guide	He's been inside Aling Kuryenta's outlets.
+fe28dc57b3db86bd	guide	Wires swapped, and a live ground. Nothing has tripped yet.
+94730bda7f952134	guide	No help this time. Make it safe, find every fault, check every outlet.
+29a91b149802665e	revvy	Left is right, right is left! Let's swap everything!
+d766e842ebb74592	revvy	Hehehe! Backwards again!
+941ecd7987a4bf29	revvy	Ooh, wrong screw! My favourite!
+1f023aa6f157bbed	revvy	Swap, swap, swap!
+3299e1ef38862d1d	guide	Every outlet reads right: line, neutral and ground where they belong.
+36e196f66800879f	revvy	Nooo! Not my backwards wires!
+2eb5f1097d5aece7	amparo	Magandang umaga! Last week a student felt a tingle from the metal box behind my table. The scraped wire was fixed, but the inspector says our boxes are still "floating". I teach computers, not wiring. What does that mean?
+490ba29558e291b9	guide	First, the tingle. Inside this box a scraped red wire touched the metal. Nothing switched off, so the box sat at 230 V, and a hand on it carried the current through the body to the floor.
+6e7b2a2db3a046cd	guide	Here is the lab's plan, in standard symbols: the panelboard and its ground, a circle with a J for the junction box, and a circle with two lines for the teacher's duplex outlet. The thick line is the EMT conduit on the wall: here it is also the ground path. Detail A shows the green bonding jumper.
+d75b12d3f5c94705	guide	The cure is a ground path. Here the steel pipe itself is the ground wire: from the ground bar, along the pipe, through every coupling and box, then a green jumper to the outlet. Every joint must be metal touching metal.
+61ac6e1d8e99ebf2	guide	With the whole path joined, the same scrape sends the current racing down the pipe to the ground bar. So much flows that the breaker trips at once, and the box is never left live.
+9d694f8fa843ee46	guide	A coupling joins two lengths of pipe, and its setscrew must bite into the pipe. Loose, the ground stops right here and everything after it floats. Tight, it passes on. The strap beside it holds the pipe still.
+a39bbd8bc88960e9	guide	Inside the box, the outlet's green screw gets the ground only through this green jumper on the box's own green screw. Left loose, the outlet's round hole, and every PC plugged in, floats. Landed and tight, they are grounded.
+ab58817c7563611e	guide	This lab has both breaks: a loose coupling and a jumper that was never landed. You will join the path again. First make it safe: lab breaker off, then prove the outlet dead.
+15d59a185a8cc365	guide	Lab breaker OFF first. Never work on a live circuit.
+cdd3d90f5813a2d4	guide	Watch the meter. The power is off, so the dial goes to Ω. The black probe goes on the ground bar: ground itself.
+f8785220eceb2e39	guide	Red on the junction box. The meter sends a tiny test current from the bar along the pipe: the green line. It gets through, so a beep and about 0 Ω. Bonded.
+ee7035bdcfda35a4	guide	Now the teacher's outlet box: OL. The test current can't get through: the green line stops before the box. It looks connected, but it floats.
+b63e9393aa5c4e5c	guide	It stops at this coupling: its setscrew never bit the pipe. And inside the box, the green jumper was never landed. Two breaks.
+6100c694ffedba9c	guide	Your turn: tighten the strap and the coupling, land the jumper on the box's green screw, then prove every bond. The green line shows how far the ground reaches.
+79daa27b626cac37	guide	The strap nearest the outlet hangs loose. Tighten it so the conduit holds firm. Pick up the screwdriver (1).
+0a67bef52f9decf0	guide	The strap nearest the outlet hangs loose. Tighten it so the conduit holds firm.
+0e316af103b8cccf	guide	The coupling nearest the outlet is loose, so the conduit after it carries no ground. Tighten its setscrew.
+6db753b8755de6ab	guide	Strip about 2 cm off the green jumper. Pick up the stripper (4).
+786732b614fef14c	guide	Strip about 2 cm off the green jumper.
+cab02d1442f084d6	guide	Hook the green jumper clockwise onto the box's green screw. Pick up the pliers (3).
+7138badc3aff3916	guide	Pick up the green jumper with the pliers.
+cc6d5ba7d5461914	guide	Hook the green jumper clockwise onto the box's green screw.
+d7aa39276fcffea2	guide	Tighten the box's green screw. Pick up the screwdriver (1).
+030abf6bbdabf46f	guide	Tighten the box's green screw.
+3c1e05adf56631f1	guide	Fold the wires in and screw the outlet back into its box. Put it on the top screw and circle clockwise.
+6150b50a8562b7d3	guide	Prove the bond with the meter on Ω: black on the ground bar, red on the junction box. About 0 Ω means bonded; OL means it floats. Pick up the meter (2).
+f8a1c88cd7492fdf	guide	Red probe on the outlet box: the metal being tested. If it is bonded, the meter beeps.
+6a42203ea155f367	guide	Red probe on the outlet's ground hole: the metal being tested. If it is bonded, the meter beeps.
+7d784cf9511c6b3c	guide	Put the meter down before the power goes back on. (Right click)
+5d8c54210de8a833	amparo	Salamat! So the students can touch the box now? Before you go, what exactly did you change?
+e543c1c39bcb350d	guide	First you switched the lab breaker off and proved the outlet dead with the meter. Only then did you touch anything.
+06864ba9f0f4aea9	guide	You tightened the coupling until its screw bit the pipe, and the strap so the pipe stays still. Now the ground passes along the whole pipe.
+7d83af5a7d6d1bdd	guide	You landed the green jumper on the box's green screw. Now the outlet's round hole, and every PC plugged into it, is joined to the ground.
+42bea66c57f0434d	guide	Then the meter proved it: every box read about 0 Ω to the ground bar. This green line is the ground path your work made whole.
+5e60b118bbdfb784	guide	Now if a wire ever scrapes this box, the current races down your ground path and the breaker trips at once. No student gets the tingle again.
+27fd6ab702b851cb	amparo	The inspector put a red tag on the outlet box again. He says it is not grounded, and classes start on Monday. Can you fix it?
+e213a38b945704f6	guide	Same job, no help this time. Find what floats with the meter, bond it, prove every bond, then power the lab. Every mistake costs HP, and under 60 you start over.
+0d2317d96cc76872	amparo	Everything looks finished, but the students still feel a tingle on the PC cases. And something keeps drifting along the pipes near the panel when the lights flicker...
+4727e566ab3a543d	guide	Follow the ground from the bar: it stops at this coupling. Its setscrew looks tight, but it never bit the pipe. Past it, the conduit and the outlet box carry no ground at all.
+055d401b63fc1822	guide	Inside the box, the green jumper runs to the outlet's own silver screw, the neutral. A plug-in tester says all is well, but the PCs' metal cases now hang on the neutral, and the box's green screw holds nothing.
+90107c571d9ed2da	guide	With one scrape anywhere, the box goes live and nothing trips: that is the tingle the students feel. Trace the breaks with the meter, restore every bond and prove it. Only proof weakens The Floater.
+5bbfbae09b91e1d2	guide	That's The Floater. It hides breaks in the ground path where everything looks connected. Trace them with the meter, restore every bond and prove it. No help this time: every mistake costs HP.
+cb892fa2ad40d5cc	guide	It hides where metal only looks joined.
+c5f80eea2bc1d3e9	guide	A coupling that never bit. A green wire on the wrong screw.
+53c64e4f5975cd44	guide	Everything looks finished and nothing trips. Only the meter can find it.
+c6132ad4367eb819	guide	No help this time. Trace it, bond it, prove it.
+7da6c531d60ca640	floater	You cannot touch what floats...
+3704e84debab4001	guide	Every metal part reads about 0 Ω to the ground bar. Every bond is proved.
+8342423df788f245	floater	No... the ground... it holds me!
+745f1378130bb414	jouel	Magandang hapon! We hung a new LED light over the machine table, but nobody has wired it. My people work the grinder and the drill under there, so they need good light. I run machines, not wiring. Can you hook it up properly?
+4b6882fea586b819	guide	Here is the bay's lighting plan, in standard symbols. Each long rectangle is a lighting fixture: one LED batten. S is the switch, and the small a beside every light ties it to the switch that works it. The arrow with a 7 is the home run: circuit 7, to the panelboard.
+4d45a039efda62f6	guide	Every light in this bay is on one circuit: circuit 7, a 20 A breaker in the panel. Its red home run goes up to the tray and through the wall switch, and each light hangs on it side by side, with its own way back on the white wire.
+3ba0007a2b1c6867	guide	Each light draws a small current, about 0.16 A for an LED batten, and every one of them comes through the one home run. So the home run carries the total: five lights make 0.80 A. Wire in light A and it carries 0.96 A.
+8c93366cd3b5396b	guide	Tap something big onto it, like the machines, and the home run carries their current too: 22.4 A through a 20 A breaker. The wire heats, and the breaker trips: the whole bay goes dark. Heavy loads get a circuit of their own.
+258e27d3cb2e3dee	guide	In a factory, anyone can walk up to the panel. So once the breaker is off, your own padlock and tag go on it: nobody can switch it on while your hands are in the light, and only your key opens it.
+3c03b2b90ad85a36	guide	Under each light's end cover is a terminal block: L for the red line, N for the white neutral, and the green screw between them for the ground. Strip fresh, hook clockwise, tighten, then close the cover.
+8e7d08742113237e	guide	The row is live now. First the guide reads it with the clamp meter. Then it's your turn: lighting breaker OFF, your own lock and tag on it, prove light A dead, and wire it.
+05e17b645236d593	guide	Watch the clamp meter, on A~. Its jaw closes round ONE wire, circuit 7's red home run, and reads the current through it without touching the copper: 0.80 A. That is the whole row.
+ce01546af99d87ca	guide	Now round light B's own red wire: 0.16 A, one LED batten. Five lights at 0.16 A each make the 0.80 A on the home run: the currents add up.
+892d59361c489ef5	guide	Your turn: wire the new light A into the row. Lighting breaker OFF, your lock and tag on it, prove it dead, then wire, test, close and power it. The clamp proves it last.
+1b251ab4611f996e	guide	Lighting breaker OFF first. Never work on a live circuit.
+b6726970859ea52e	guide	Lock it out: your own lock and tag on the breaker, so nobody can switch it on while you work.
+f30b079b142a549b	guide	Strip about 2 cm off the red line wire of light A. Pick up the stripper (4).
+7e840a1ff117395c	guide	Strip about 2 cm off the red line wire of light A.
+d0d77ef68338f344	guide	Hook the red line wire of light A clockwise onto the L terminal of light A. Pick up the pliers (3).
+bd590a672c3b9d30	guide	Pick up the red line wire with the pliers.
+d61469843e4dde7e	guide	Hook the red line wire of light A clockwise onto the L terminal of light A.
+74739a3c9bab7118	guide	Tighten the L terminal of light A. Pick up the screwdriver (1).
+71610ffd49a2d66d	guide	Tighten the L terminal of light A.
+00e42225b8da08e4	guide	Strip about 2 cm off the white neutral wire of light A. Pick up the stripper (4).
+72ee1622e4779505	guide	Hook the white neutral wire of light A clockwise onto the N terminal of light A. Pick up the pliers (3).
+5ee9a4fa2aa99372	guide	Tighten the N terminal of light A. Pick up the screwdriver (1).
+356ee7e4bec06f68	guide	Strip about 2 cm off the green ground wire of light A. Pick up the stripper (4).
+ab002fc5aadc064b	guide	Hook the green ground wire of light A clockwise onto the green ground screw of light A. Pick up the pliers (3).
+7d488b10454964ba	guide	Tighten the green ground screw of light A. Pick up the screwdriver (1).
+94df0aad4c00901a	guide	Test before power. With the power off, Ω across the light's N and L reads its driver (about 176 Ω): complete, no short. Meter on Ω. Pick up the meter (2).
+7b58b28594b6bf44	guide	Close the light's cover and screw it shut. Pick up the screwdriver (1).
+3e797054f4f7e8ef	guide	Close the light's cover and screw it shut. Put it on the cover's screw and circle clockwise.
+05e05387578155f5	guide	Done and tested. Take your lock and tag off the breaker.
+d7ea0c5491812fe8	guide	Tested and closed. Lighting breaker ON.
+0e8dad71d340b18d	guide	Clamp meter on A~, round the lighting circuit's red home run at the panel. Read the current. Pick up the meter (2).
+185287d7380be407	guide	Close the clamp round the red home run where it leaves circuit 7's breaker.
+7540422740fd4a58	jouel	Ayos! The new light is on, and the rest of the row too. So what exactly did you do up there?
+9deaec5d39e8dee0	guide	You switched circuit 7 off, put your own lock and tag on it, and proved light A dead with the meter. Only then did your hands go near the wires.
+71402aad40596104	guide	You stripped each wire fresh and landed red on L, white on N and green on the ground screw, hooked clockwise and tight.
+ff2a0c2fc753abb7	guide	With the power still off, Ω read the light's driver: no short. Then the cover closed, your lock came off, the breaker went on and the switch lit the row.
+6b35d477ba0bde20	guide	Last, the clamp proved it: about 0.96 A for six lights, far under circuit 7's 20 A. The machines run on their own circuit 9.
+282537f16f0f1311	jouel	Two lights over the machine table are acting up. One blinks on and off all day, and the other one never came on since it was put up. My people are squinting at their work.
+4bc6429294deacec	guide	Same kind of job, no help this time. Off, locked, proved dead; find what's wrong in each light, fix it, test, close and power it, and prove it with the clamp. Every mistake costs HP, and under 60 you start over.
+3f3176104c4a6693	jouel	Every afternoon, when the grinder and the drill are running, ALL the lights go dark. We push the breaker back up, and an hour later, dark again. And I keep seeing a big round fellow in orange cables near the panel...
+4bc7ffe7767cc4f5	guide	The plan gives the machines a circuit of their own: home run 9 from the panelboard to this junction box, J, and on to the motor symbol, M. The lights are on circuit 7. Lord Overload ignored the plan.
+ee426f821e0aa8f9	guide	He tapped the machines' cable onto light A's terminal block, two wires under each screw. Now the grinder and the drill draw their current through the lighting circuit, and circuit 9, their own, sits unused and off.
+0c2b2961f23a14d7	guide	22.4 A through a 20 A breaker. It holds for a while as the wire heats, then it trips: every afternoon the whole bay goes dark.
+c66f0a54c3bcf581	guide	On light B, the red wire is hooked the wrong way and pushed out loose, so it flickers. Find everything with the clamp and the meter, and prove it. Only proof weakens him.
+826bdec654ef5744	guide	That's Lord Overload. He loads circuits past what they can carry. Find it with the clamp, move the extra load to its own circuit, fix what else he left and prove it. No help this time: every mistake costs HP.
+acc0037ac92f988b	guide	He loads every circuit past what it can carry.
+cbb4a8cccc48ce08	guide	The machines tapped onto a light. A hook pushed out loose.
+f74f6b25e7f65828	guide	The breaker holds... for a while. Then the whole bay goes dark.
+63985777403bdb51	guide	No help this time. Find it with the clamp, fix it, prove it.
+0eac4a110b060845	overload	MORE! Plug in more! I am never full!
+38e7bd71b4188c55	guide	0.96 A on the lights' home run, 21.6 A on circuit 9: every circuit carries its own load.
+78e033f4c394057c	overload	My overload... it's... running... down!
+1de853b5879b9e8f	volt	Good afternoon. I'm Engr. Volt, I run this room. The switchgear runs hot, so we put a new exhaust fan up there, but its circuit in the panel was never finished. I keep the plant running; I don't open panels. Can you finish it properly?
+9856188dfd2eb3ff	guide	Here is this room's plan, in standard symbols. DP-1 is the panelboard. Each home run has its circuit number: 1 for the lights, 3 for outlet C, 5 for the new exhaust fan. Beside it, the panel schedule: each circuit's breaker and wire.
+fff1e02ad57a2591	guide	A breaker is sized to the wire it feeds, not to the load: 2.0 mm² wire (AWG 14) gets 15 A, 3.5 mm² (AWG 12) gets 20 A, 5.5 mm² (AWG 10) gets 30 A. That is the Philippine Electrical Code's rule. So circuits 3 and 5, on 3.5 mm², each get 20 A.
+bd62f434725d6879	guide	Put a 40 A breaker on 3.5 mm² wire and load it past 20 A: the wire runs hot, its insulation browns, and the breaker never trips, because 40 A is never reached. A 20 A breaker would have tripped and saved the wire.
+3e26aad5fbce822e	guide	Each circuit lands in three places: its red wire on its own breaker's screw, its white wire on the neutral bar, its green wire on the ground bar. One wire under each screw, hooked clockwise and tight.
+f1ff7c9846697154	guide	The main breaker feeds everything in the panel. Before the dead-front comes off: main OFF, your own lock and tag on it, then prove the bus dead with the meter: black on the neutral bar, red on the bus. Only then do your hands go in.
+be8db27d6053f713	guide	Every skill from before is part of this job. Strip about 2 cm and hook clockwise (Location 1). Each wire on its own colour's screw (Location 2). Bond the metal and prove it with Ω (Location 3). Lock out and prove it with the clamp (Location 4). Every earlier mistake still costs HP.
+b1aea802d295b508	guide	The panel is live now. First the guide reads circuit 3 with the clamp. Then it's your turn: main OFF, your own lock and tag on it, prove it dead, fit the right breaker and land the fan's three wires.
+769de926bce9c7ca	guide	Watch the clamp meter, on A~. Its jaw closes round ONE wire: circuit 3's red wire, here in the wireway on its way to its breaker. It reads 13.8 A: the dehumidifier on outlet C.
+ca994ceaa6c8cea5	guide	Its breaker is a C20: 20 A, what the schedule gives its 3.5 mm² wire. 13.8 A is under 20 A, so the wire stays cool and the breaker stays on.
+b02c01bef1877849	guide	Circuit 5, the new exhaust fan, has no breaker yet. Your turn: main OFF, your lock and tag on it, the dead-front off, prove it dead, the schedule's 20 A breaker in, then wire, test, close and power it. The clamp proves it last.
+1cd4b65516219cfd	guide	Main breaker OFF first. Nothing goes inside a live panel.
+89200d36e7968eac	guide	Lock it out: your own lock and tag on the main breaker, so nobody switches it on while you are inside.
+22fce666d67361b0	guide	Take the panel's dead-front off: two screws hold it. Pick up the screwdriver (1).
+a7688922d6050b72	guide	Take the panel's dead-front off: two screws hold it. Put it on the dead-front's top screw and circle counter-clockwise.
+3f68c2d42baf66f4	guide	Prove it dead before you touch anything inside: meter on V~, black on the neutral bar, red on the line bus. 0 V means the main really is off. Pick up the meter (2).
+b4e08c96632e13d0	guide	The schedule gives circuit 5 (the fan) 3.5 mm² wire and a 20 A breaker. Take the 20 A breaker from the tray and snap it into the empty slot.
+429209da3135f5ce	guide	The schedule gives circuit 5 (the fan) 3.5 mm² wire and a 20 A breaker. Take the 20 A breaker from the tray and snap it into the empty slot. Click the empty slot.
+60639068ed657141	guide	Strip about 2 cm off the red wire of the fan's cable. Pick up the stripper (4).
+24d96ebac8f3336e	guide	Strip about 2 cm off the red wire of the fan's cable.
+4fdc21e6e43448a6	guide	Hook the red wire of the fan's cable clockwise onto the breaker screw of circuit 5 (the fan). Pick up the pliers (3).
+578278158f648024	guide	Hook the red wire of the fan's cable clockwise onto the breaker screw of circuit 5 (the fan).
+2fb17206a3ce8d84	guide	Tighten the breaker screw of circuit 5 (the fan). Pick up the screwdriver (1).
+d97b48d00a08d8e9	guide	Tighten the breaker screw of circuit 5 (the fan).
+e1cfbdb39893b33b	guide	Strip about 2 cm off the white wire of the fan's cable. Pick up the stripper (4).
+29138297571d0ef6	guide	Hook the white wire of the fan's cable clockwise onto the neutral bar screw of circuit 5 (the fan). Pick up the pliers (3).
+2e09d50c113ad442	guide	Tighten the neutral bar screw of circuit 5 (the fan). Pick up the screwdriver (1).
+2b535571958aca0d	guide	Strip about 2 cm off the green wire of the fan's cable. Pick up the stripper (4).
+2410c6ce7df56a98	guide	Hook the green wire of the fan's cable clockwise onto the ground bar screw of circuit 5 (the fan). Pick up the pliers (3).
+b78d647b06581c10	guide	Tighten the ground bar screw of circuit 5 (the fan). Pick up the screwdriver (1).
+371173d92adbfc16	guide	Test before power. With the main off, Ω across circuit 5 (the fan)'s breaker screw and the neutral bar reads its load: complete, no short. Meter on Ω. Pick up the meter (2).
+0591b748611e5ef2	guide	Put the dead-front back on and screw it shut. Pick up the screwdriver (1).
+6905703d6cb18647	guide	Put the dead-front back on and screw it shut. Put it on the dead-front's top screw and circle clockwise.
+1a7e958e4905d4a6	guide	Done, tested and closed. Take your lock and tag off the main.
+985e6028e1dfaf69	guide	Main breaker ON.
+a36bfecc43709b7b	guide	Switch circuit 5 (the fan)'s breaker ON.
+dea2f8412c32b595	guide	Clamp meter on A~, round the wire at circuit 5 (the fan)'s breaker. It reads the whole circuit: it must stay under the wire's 20 A. Pick up the meter (2).
+eba84812fdc5fe8e	guide	Close the clamp round circuit 5's red wire in the wireway, on its way to its breaker.
+7f266ee377974595	volt	Ayos! I can feel the air moving already, and the room's lights never even blinked. So what exactly did you do in there?
+e5f87c1e54044cc2	guide	You switched the main off, put your own lock and tag on it, took the dead-front off and proved the bus dead. Only then did your hands go inside.
+a5c0b69a6d140ce3	guide	You took the 20 A breaker the schedule asks for, the right size for 3.5 mm² wire, and snapped it into circuit 5's slot.
+2110695b788cf4fb	guide	Red on the breaker, white on the neutral bar, green on the ground bar: each stripped fresh, hooked clockwise and tight.
+2961203d8f6df342	guide	Ω before power, the dead-front back on, your lock off, the main and circuit 5 on. Last, the clamp proved it: about 7.2 A for the fan, far under its wire's 20 A.
+efdf06eec3babbf7	volt	It's outlet C again. The dehumidifier keeps stopping, the outlet's wire is hot to the touch and smells burnt, and the breaker never trips. That can't be right.
+f704749daaeccbf5	guide	Same panel, no help this time. Main off and locked, prove it dead, find what's wrong on circuit 3, fix it, test, close and power it, and prove it with the clamp. Every mistake costs HP, and under 60 you start over.
+91a52c9957cbe7f7	volt	Something is very wrong in here. The panel is open and humming, the lights keep flickering, and I saw a figure made of sparks standing in front of it. I'm not going near that panel.
+f972ba9af681ea7b	guide	The schedule gives circuit 3 and circuit 5 a 20 A breaker each, on 3.5 mm² wire: one circuit, one breaker. Archibald ignored all of it.
+ed6188979120376f	guide	Lord Overload's: the fan tapped under circuit 3's screws, two wires on each. His own: a 40 A breaker on 3.5 mm² wire. The Floater's: the panel's bond loose. And Madame Short's and Revvy's are in there too.
+240852eb8d2506a1	guide	He left the panel open and live. The clamp can read it from the wireway without touching anything. Inside the panel: nothing, until it is off, locked and proved dead.
+458273776846e938	guide	That's Archibald the Arc. He brought back every trick you have beaten, in one panel. It is open and live: touch nothing inside until it is off, locked and proved dead. No help this time: every mistake costs HP.
+0d3683c11e5ed42e	guide	He is what happens when someone works inside a live panel.
+02066f2f88c0aca0	guide	He brought every trick you have beaten: a short, a swap, a loose bond, an overload, and a breaker that never trips.
+532f072d22eb3819	guide	The panel is open and live. One touch inside it and he wins. Off, lock, prove it dead.
+4ae8db79ad6abc85	archibald	Ah. You came back. How... delightful. Leave it live. Just this once.
+5e4fd000287f2e27	guide	Both circuits on the right breaker, under their 20 A, bonded and proved. The panel is shut and safe.
+667ac57f7898d630	archibald	No live panel... no arc... nothing to... hold... on to...
+9ca75bc3dba7d0bb	guide	The panel is shut, labelled and safe.
+a9fcce06f2bf64b5	guide	A memory comes back. This room, a year ago. The same panel, open and live.
+7c1aa437250cec42	guide	No lock on the main. No meter. Just a quick fix, "it will only take a minute".
+f5e93125058a4e15	guide	Then nothing... until a garage, and a voice you did not know yet.
+02741c1309f012ca	ohmar	So now you remember. That is why I started you on the tools, one at a time.
+74cd8bc77545fc1d	ohmar	Off. Lock. Prove it dead. Test before power. Every time, for every job. You are an electrician now.
+03613bf55275dce6	floater	Loose... I drift away...
+5afbe908fe1eea65	floater	Nothing holds me here...
+6b5136edf43d2533	floater	Floating... always floating...
+25f23fb0ac99a9be	overload	Yes! Feed me more current!
+040426a07bed6443	overload	Heavier! Hotter!
+694359cf7b9f37d2	overload	That breaker can't stop ME!
+dc334dd9a338e140	archibald	Heh heh. Careless. I do so enjoy careless.
+b5ed87f90964a4c7	archibald	Nobody will ever know...
+6875add1bfaaac68	archibald	Closer to the arc. Yes... closer.

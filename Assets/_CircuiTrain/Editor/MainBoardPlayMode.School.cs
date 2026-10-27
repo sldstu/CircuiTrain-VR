@@ -456,7 +456,7 @@ namespace CircuiTrain.EditorTools
             CaptureArt(room.ViewCamera,BoardAssessment.FloaterMissionId);
             Check(reactions.Contains(BossReaction.Entrance),"It arrives with its entrance");
             Check(CircuiTrain.UI.Audio.UiSoundDirector.Instance?.Muted==true || room.FloaterPerformance.AudioPlaybackCount>voiced,"Its voice plays");
-            for(float end=Time.unscaledTime+12f;cinematic.Active && Time.unscaledTime<end;) yield return null;
+            for(float end=Time.unscaledTime+60f;cinematic.Active && Time.unscaledTime<end;) yield return null;
             e=Seconds(1.2f); while(e.MoveNext()) yield return null;
             Check(session.Stage==TrainingStage.Assessment && room.FloaterInRoom,"After its entrance the fight starts with The Floater in the lab");
             Check(room.BossPortraitVisible && room.FloaterPortraitVisible,"Its live portrait shows under its health bar");
@@ -485,7 +485,7 @@ namespace CircuiTrain.EditorTools
             Check(cinematic.Title=="THE FLOATER DEFEATED" && cinematic.FloaterGone,"It fades away: THE FLOATER DEFEATED");
             e=Seconds(1.4f); while(e.MoveNext()) yield return null;
             e=Shot("21c-lab-pcs-back"); while(e.MoveNext()) yield return null;
-            for(float end=Time.unscaledTime+8f;(cinematic.Active || !room.ResultsCardVisible) && Time.unscaledTime<end;) yield return null;
+            for(float end=Time.unscaledTime+60f;(cinematic.Active || !room.ResultsCardVisible) && Time.unscaledTime<end;) yield return null;
             Check(room.ResultsCardVisible && room.ResultsHeadline=="THE FLOATER DEFEATED","The result card says THE FLOATER DEFEATED");
             Check(!room.FloaterInRoom,"It stays gone after its defeat");
             Log("The Floater's card: "+string.Join(" / ",room.ResultsRows));

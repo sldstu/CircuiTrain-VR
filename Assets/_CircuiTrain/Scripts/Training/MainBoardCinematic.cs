@@ -112,6 +112,7 @@ namespace CircuiTrain.Training
             if(Active) Finish(false);
             Current=kind; finished=complete; elapsed=0; beat=-1; bars=0; flashAlpha=0; shake=0; SkipAllowed=false; Paused=false;
             caption.text=""; title.text="";
+            VoiceOver.BeginCinematic();
             if(kind==Kind.Victory) SaveBossPose();
             if(kind==Kind.RevvyVictory) SaveRevvyDetail();
             homeField=view.fieldOfView;
@@ -199,6 +200,7 @@ namespace CircuiTrain.Training
         void Finish(bool callback)
         {
             var kind=Current; var done=finished; finished=null; Current=Kind.None;
+            VoiceOver.EndCinematic();
             station.ClearOverride(); station.Sparks.SetTimeScale(1); station.HideCurrent(); station.CinematicOwned=false; station.ResumeCamera();
             bossEffects?.SetTimeScale(1);
             // A skipped defeat still ends with her gone.
@@ -265,7 +267,16 @@ namespace CircuiTrain.Training
             }
             if(Active && elapsed>=Length) Finish(true);
         }
-        bool Beat(int index,float at) { if(beat>=index || elapsed<at) return false; beat=index; return true; }
+        /// <summary>
+        /// True once, when the clock reaches <paramref name="at"/>. While a voice line is still being spoken the
+        /// clock waits at that moment, so every line is heard to its end before the next caption.
+        /// </summary>
+        bool Beat(int index,float at)
+        {
+            if(beat>=index || elapsed<at) return false;
+            if(at>0 && VoiceOver.Holding) { elapsed=at-.001f; return false; }
+            beat=index; return true;
+        }
 
         // ---------------------------------------------------------------- Ohmar's short-circuit demonstration
         void ShortDemo()
@@ -487,7 +498,14 @@ namespace CircuiTrain.Training
             depth.focusDistance.Override(Mathf.Max(.1f,focus));
             depth.focalLength.Override(Mathf.Lerp(42,85,Mathf.InverseLerp(1.5f,.15f,focus)));
         }
-        void Say(string line) { caption.text=line; }
+        void Say(string line)
+        {
+            caption.text=line;
+            var (voice,spoken)=VoiceCast.ForCaption(line,LocationOne);
+            VoiceOver.Caption(voice,spoken);
+        }
+        /// <summary>Madame Short's and Ohmar's cinematics, narrated by Ohmar; the other locations' by the guide.</summary>
+        bool LocationOne => Current==Kind.ShortDemo || Current==Kind.Entrance || Current==Kind.Victory || Current==Kind.GameOver;
         void ShowTitle(string line) { title.text=line; title.color=new Color(1,.86f,.45f); }
         void Flash(Color color,float alpha) { flashColor=color; flashAlpha=alpha; }
 

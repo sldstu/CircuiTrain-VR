@@ -223,7 +223,22 @@ namespace CircuiTrain.EditorTools
             yield return null; yield return null;
         }
         static IEnumerator Frames(int count) { for(int i=0;i<count;i++) yield return null; }
-        static IEnumerator Seconds(float seconds) { float end=Time.unscaledTime+seconds; while(Time.unscaledTime<end) { ReadDemo(); yield return null; } }
+        /// <summary>
+        /// Waits <paramref name="seconds"/>. During a cinematic it counts the cinematic's own clock, which stops
+        /// while a voice line finishes, so a step meant for a moment of the cinematic still lands on that moment.
+        /// </summary>
+        static IEnumerator Seconds(float seconds)
+        {
+            var room=UnityEngine.Object.FindAnyObjectByType<MainWorkshopExperience>();
+            var cinematic=room!=null ? room.BoardCinematic:null;
+            if(cinematic!=null && cinematic.Active) {
+                float target=cinematic.Elapsed+seconds, cap=Time.unscaledTime+seconds+45f;
+                while(cinematic.Active && cinematic.Elapsed<target && Time.unscaledTime<cap) { ReadDemo(); yield return null; }
+                // The cinematic ended first: the rest of the wait is ordinary time.
+                seconds=cinematic.Active ? 0:Mathf.Max(0,target-cinematic.Elapsed);
+            }
+            float end=Time.unscaledTime+seconds; while(Time.unscaledTime<end) { ReadDemo(); yield return null; }
+        }
         static MainWorkshopExperience readingRoom;
         /// <summary>Presses a demonstration's Next as soon as its line has played, as a reader who keeps up would.</summary>
         static void ReadDemo()
@@ -401,9 +416,10 @@ namespace CircuiTrain.EditorTools
             picture.ReadPixels(new Rect(0,0,width,height),0,0); picture.Apply();
             RenderTexture.active=active; RenderTexture.ReleaseTemporary(target);
             Directory.CreateDirectory(MissionArtImporter.Folder);
-            File.WriteAllBytes(MissionArtImporter.Folder+"/"+missionId+".png",picture.EncodeToPNG());
+            // The picture on disk can be held open (Win32 error 1224) while the game shows it; the old one then stays.
+            try { File.WriteAllBytes(MissionArtImporter.Folder+"/"+missionId+".png",picture.EncodeToPNG()); Log("Mission card picture rendered for "+missionId); }
+            catch(IOException ex) { Log("Mission card picture for "+missionId+" kept as it was: "+ex.Message); }
             UnityEngine.Object.DestroyImmediate(picture);
-            Log("Mission card picture rendered for "+missionId);
         }
         /// <summary>Holds a controller button down for a while: the hold-to-skip gesture.</summary>
         static IEnumerator HoldPad(GamepadButton button,float seconds)
@@ -653,6 +669,7 @@ namespace CircuiTrain.EditorTools
             var station=room.BoardStation;
             var e=Seconds(1.4f); while(e.MoveNext()) yield return null;
             Check(session.Stage==TrainingStage.Orientation && room.MissionTitle.Contains("TOOL BASICS") && station.Active && station.Board.Built,"Mission 1 opens on the wiring board with Ohmar's welcome");
+            Check(VoiceOver.Holding,"Ohmar's welcome is spoken in his voice");
             e=Shot("01-m1-orientation"); while(e.MoveNext()) yield return null;
             CaptureRoom(room.ViewCamera,1);
             e=Press(room,"Next"); while(e.MoveNext()) yield return null;

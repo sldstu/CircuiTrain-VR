@@ -117,7 +117,7 @@ namespace CircuiTrain.Training
             boardCinematic.ResetRevvy();
             if(house!=null && house.Boss!=null) house.Boss.SetActive(true);
             revvyPerformance?.SetHealth(1); revvyPortraitPerformance?.SetHealth(1);
-            boardCinematic.PlayRevvyEntrance(()=>Command(session.Begin));
+            boardCinematic.PlayRevvyEntrance(()=> { Command(session.Begin); BossArrived(); });
             dirty=true;
         }
     }

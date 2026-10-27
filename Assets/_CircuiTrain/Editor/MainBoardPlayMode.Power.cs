@@ -348,7 +348,7 @@ namespace CircuiTrain.EditorTools
             CaptureArt(room.ViewCamera,BoardAssessment.ArchibaldMissionId);
             Check(reactions.Contains(BossReaction.Entrance),"He arrives with his entrance");
             Check(CircuiTrain.UI.Audio.UiSoundDirector.Instance?.Muted==true || room.ArchibaldPerformance.AudioPlaybackCount>voiced,"His voice plays");
-            for(float end=Time.unscaledTime+12f;cinematic.Active && Time.unscaledTime<end;) yield return null;
+            for(float end=Time.unscaledTime+60f;cinematic.Active && Time.unscaledTime<end;) yield return null;
             e=Seconds(1.2f); while(e.MoveNext()) yield return null;
             Check(session.Stage==TrainingStage.Assessment && room.ArchibaldInRoom,"After his entrance the fight starts with Archibald in the room");
             Check(room.BossPortraitVisible && room.ArchibaldPortraitVisible,"His live portrait shows under his health bar");
@@ -395,7 +395,7 @@ namespace CircuiTrain.EditorTools
             e=Seconds(9.0f); while(e.MoveNext()) yield return null;
             Check(cinematic.Title=="CAMPAIGN COMPLETE","CAMPAIGN COMPLETE");
             e=Shot("21c-campaign-complete"); while(e.MoveNext()) yield return null;
-            for(float end=Time.unscaledTime+8f;(cinematic.Active || !room.ResultsCardVisible) && Time.unscaledTime<end;) yield return null;
+            for(float end=Time.unscaledTime+60f;(cinematic.Active || !room.ResultsCardVisible) && Time.unscaledTime<end;) yield return null;
             Check(room.ResultsCardVisible && room.ResultsHeadline=="ARCHIBALD THE ARC DEFEATED","The result card says ARCHIBALD THE ARC DEFEATED");
             Check(!room.ArchibaldInRoom,"He stays gone after his defeat");
             Log("Archibald's card: "+string.Join(" / ",room.ResultsRows));
