@@ -25,7 +25,7 @@ namespace CircuiTrain.Training
         CloudSession pass;
         string learnerId;
         readonly Dictionary<string,string> levels=new Dictionary<string,string>();
-        bool busy, again;
+        bool busy, again, binding;
         float nextPump;
         public bool SignedIn => session!=null;
         /// <summary>Signed in with a temporary password from the teacher: a new one must be chosen first.</summary>
@@ -60,11 +60,24 @@ namespace CircuiTrain.Training
             return (CloudSignIn.SignedIn,student.first_name,student.last_name);
         }
         /// <summary>The device learner now playing is this signed-in student: remember the link and start uploading.</summary>
-        public void Bind(string learner)
+        public async Task Bind(string learner)
         {
             learnerId=learner;
             if(session!=null) { repository.SetCloudValue("session:"+learner,JsonUtility.ToJson(session)); repository.SetCloudValue("student:"+learner,session.studentId); }
-            Kick();
+            var signed = session;
+            if (signed != null && !CloudSettings.LocalOnly) {
+                binding = true;
+                try {
+                    if (await Download(learner, signed, true)) {
+                        await Unlocks(learner, signed);
+                        if (session == signed && training.LearnerId == learner && training.Stage != TrainingStage.Result)
+                            training.SelectProfile(learner);
+                    }
+                }
+                catch (Exception ex) { LastError = "Restore: " + ex.Message; }
+                finally { binding = false; }
+            }
+            if (session == signed && learnerId == learner) Kick();
         }
         /// <summary>Signed in offline: resume the student's saved session, if they ever signed in online on this device.</summary>
         public void ResumeOffline(string learner)
@@ -91,14 +104,20 @@ namespace CircuiTrain.Training
         public void Kick() { if(busy) again=true; else Pump(); }
         /// <summary>Something small changed (a tutorial step): upload once in a few seconds, however many come in.</summary>
         public void Soon() { nextPump=Mathf.Min(nextPump,Time.unscaledTime+8); }
+        void OnApplicationFocus(bool focused) { if (focused) nextPump=0; }
+        NetworkReachability reachability;
         void Update()
         {
+            if (reachability != Application.internetReachability) {
+                reachability = Application.internetReachability;
+                nextPump = 0;
+            }
             if(session==null || busy || Time.unscaledTime<nextPump) return;
             Pump();
         }
         async void Pump()
         {
-            if(session==null || learnerId==null || CloudSettings.LocalOnly) return;
+            if(session==null || learnerId==null || binding || CloudSettings.LocalOnly) return;
             busy=true; nextPump=Time.unscaledTime+60;
             try {
                 do { again=false; await Upload(); } while(again);
@@ -127,7 +146,71 @@ namespace CircuiTrain.Training
             return levels.Count>0;
         }
         [Serializable] sealed class LevelRow { public string id, mission_id; }
+        [Serializable] sealed class UnlockRow { public string mission_id; }
+
+        /// <summary>
+        /// The missions the teacher opened for this student on the dashboard (testing and showcase), kept on the
+        /// device so they stay open offline. Read at sign-in and with every upload pass (about once a minute).
+        /// </summary>
+        async Task Unlocks(string learner,CloudSession signed)
+        {
+            var reply=await client.Get("mission_unlocks?select=mission_id&student_id=eq."+signed.studentId,signed.accessToken);
+            // Offline, or the dashboard's migration has not been run yet (no such table): keep what is saved.
+            if(!reply.Ok) return;
+            if (learnerId != learner || session != signed) return;
+            var grants = Parse<UnlockRow>(reply.Body).Select(r => r.mission_id).OrderBy(id => id).ToArray();
+            if (repository.CloudValue("unlocks:"+learner) == string.Join(",", grants)) return;
+            repository.SetTeacherUnlocks(learner, grants);
+            ProgressDownloaded?.Invoke();
+        }
         [Serializable] sealed class IdRow { public string id; }
+
+        public event Action ProgressDownloaded;
+
+        async Task<T[]> ReadPages<T>(string query, CloudSession signed)
+        {
+            const int size = 100;
+            var records = new List<T>();
+            while (session == signed) {
+                var reply = await client.Get(query + "&limit=" + size + "&offset=" + records.Count, signed.accessToken);
+                if (!reply.Ok) { Fail("Restore", reply); return null; }
+                var page = Parse<T>(reply.Body);
+                records.AddRange(page);
+                if (page.Length < size) return records.ToArray();
+            }
+            return null;
+        }
+
+        async Task<bool> Download(string learner, CloudSession signed, bool signingIn)
+        {
+            string filter = "&student_id=eq." + Uri.EscapeDataString(signed.studentId);
+            var attempts = await ReadPages<CloudRows.SavedAttempt>("student_attempts?select=*,attempt_evidence(*)&order=id" + filter, signed);
+            if (attempts == null || session != signed || learnerId != learner) return false;
+            bool changed = repository.RestoreAttempts(learner, attempts);
+            var events = await ReadPages<CloudRows.LearningEvent>("learning_events?select=*&order=sequence,client_record_id" + filter, signed);
+            if (events == null || session != signed || learnerId != learner) return false;
+            // A previous build trusted summary-only server rows as proof of completion.
+            // Scored missions now rely on restored, replayable attempts instead.
+            foreach (var mission in attempts.Select(a => a.mission_id).Where(BoardAssessment.IsScored).Distinct()) {
+                string key = "completed:" + learner + ":" + mission;
+                if (repository.CloudValue(key) != "1") continue;
+                repository.SetCloudValue(key, "");
+                changed = true;
+            }
+            foreach (var lesson in CloudRows.Lessons) {
+                var rows = events.Where(r => r.mission_id == lesson.missionId).ToArray();
+                string key = "completed:" + learner + ":" + lesson.missionId;
+                string value = rows.Any(r => r.kind == lesson.completed) ? "1" : "";
+                if (repository.CloudValue(key) != value) {
+                    repository.SetCloudValue(key, value);
+                    changed = true;
+                }
+                if (signingIn || training.MissionId != lesson.missionId)
+                    changed |= repository.RestoreLesson(learner, lesson.missionId, rows);
+            }
+            if (changed) ProgressDownloaded?.Invoke();
+            return true;
+        }
 
         async Task Upload()
         {
@@ -135,7 +218,9 @@ namespace CircuiTrain.Training
             if(session==null || learnerId==null) return;
             pass=session;
             string learner=learnerId, student=pass.studentId;
-            if(!await Fresh(learner) || !await Levels()) return;
+            if(!await Fresh(learner)) return;
+            await Unlocks(learner,pass);
+            if(!await Levels()) return;
             var attempts=repository.History(learner).Where(a=>BoardAssessment.IsBoardCampaign(a.missionId) && levels.ContainsKey(a.missionId)).ToArray();
             var learning=repository.LearningHistory(learner).Where(r=>r.missionId!=null && levels.ContainsKey(r.missionId) && CloudRows.Lessons.Any(l=>l.missionId==r.missionId)).OrderBy(r=>r.sequence).ToArray();
             var waiting=attempts.Where(a=>repository.CloudValue("attempt:"+a.id)!="done").ToList();
@@ -145,6 +230,7 @@ namespace CircuiTrain.Training
                 Pending--;
             }
             if(!await UploadLearning(learner,student,learning)) return;
+            if (session != pass || !await Download(learner, pass, false)) return;
             LastError=""; LastUpload=DateTime.Now;
         }
 
@@ -184,7 +270,7 @@ namespace CircuiTrain.Training
         async Task<bool> UploadLearning(string learner,string student,LearningRecord[] learning)
         {
             int sent=int.TryParse(repository.CloudValue("learning:"+learner),out var s) ? s:0;
-            var fresh=learning.Where(r=>r.sequence>sent).ToArray();
+            var fresh=learning.Where(r=>r.sequence>sent && repository.CloudValue("restored:"+r.id)!="1").ToArray();
             if(fresh.Length==0) return true;
             var events=await client.Post("learning_events?on_conflict=client_record_id",CloudRows.JsonArray(fresh.Select(r=>CloudRows.FromLearning(r,student,levels[r.missionId]))),
                 pass.accessToken,"resolution=ignore-duplicates,return=minimal");

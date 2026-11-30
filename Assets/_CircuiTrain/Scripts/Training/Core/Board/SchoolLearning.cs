@@ -26,7 +26,8 @@ namespace CircuiTrain.Training
         public void StartBondLesson(string learnerId)
         {
             var p=RequiredProfile(learnerId);
-            if(Active(learnerId)!=null || !LocationTwoCleared(learnerId)) throw new InvalidOperationException("Clear Location 2 before the school.");
+            if (Active(learnerId) != null) throw new InvalidOperationException("End the active attempt first.");
+            RequireBoardAccess(learnerId, BoardAssessment.SchIntroMissionId);
             var state=BondLesson(learnerId); if(state.Started) return;
             db.RunInTransaction(()=>AppendLearning(p,"sch-lesson-started",missionId:BoardAssessment.SchIntroMissionId,contentVersion:BoardAssessment.SchIntroVersion));
             state.Started=true; bondLessons[learnerId]=state;

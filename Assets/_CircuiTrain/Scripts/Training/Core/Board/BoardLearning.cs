@@ -127,7 +127,8 @@ namespace CircuiTrain.Training
         public void StartBoardLesson(string learnerId)
         {
             var p=RequiredProfile(learnerId);
-            if(Active(learnerId)!=null || !BasicsComplete(learnerId)) throw new InvalidOperationException("Finish Tool basics before the first connection.");
+            if (Active(learnerId) != null) throw new InvalidOperationException("End the active attempt first.");
+            RequireBoardAccess(learnerId, BoardAssessment.ConnectMissionId);
             var state=BoardLesson(learnerId); if(state.Started) return;
             db.RunInTransaction(()=>AppendLearning(p,"board-lesson-started",missionId:BoardAssessment.ConnectMissionId,contentVersion:BoardAssessment.ConnectVersion));
             state.Started=true; boardLessons[learnerId]=state;
@@ -146,7 +147,7 @@ namespace CircuiTrain.Training
         public bool PracticeBoardLesson(string learnerId,TrainingAction action,string target,string value)
         {
             var p=RequiredProfile(learnerId); var state=BoardLesson(learnerId);
-            if(Active(learnerId)!=null || !state.Started || state.Complete || !BasicsComplete(learnerId) || !BoardAssessment.Valid(action,target,value)) return false;
+            if(Active(learnerId)!=null || !state.Started || state.Complete || MissingBoardPrerequisite(learnerId, BoardAssessment.ConnectMissionId) != null || !BoardAssessment.Valid(action,target,value)) return false;
             bool accepted=state.Apply(action,target,value);
             db.RunInTransaction(()=> {
                 AppendLearning(p,"board-lesson-action",outcome:accepted ? "correct":"retry",action:action,actionTarget:target,actionValue:value,
@@ -157,13 +158,40 @@ namespace CircuiTrain.Training
         }
         /// <summary>The next mission opens only after this one is passed (60+) or, for lessons, completed.</summary>
         public bool BoardMissionCleared(string learnerId,string missionId) =>
-            missionId==BoardAssessment.BasicsMissionId ? BasicsComplete(learnerId)
+            CloudValue("completed:"+learnerId+":"+missionId) == "1" || (missionId==BoardAssessment.BasicsMissionId ? BasicsComplete(learnerId)
             : missionId==BoardAssessment.ConnectMissionId ? BoardLessonComplete(learnerId)
             : BoardAssessment.IsResidential(missionId) ? ResidentialCleared(learnerId,missionId)
             : BoardAssessment.IsSchool(missionId) ? SchoolCleared(learnerId,missionId)
             : BoardAssessment.IsFactory(missionId) ? FactoryCleared(learnerId,missionId)
             : BoardAssessment.IsPower(missionId) ? PowerCleared(learnerId,missionId)
-            : HasPassed(learnerId,missionId);
+            : HasPassed(learnerId,missionId));
+
+        static readonly string[] CampaignOrder = {
+            BoardAssessment.BasicsMissionId, BoardAssessment.ConnectMissionId, BoardAssessment.MadameMissionId, BoardAssessment.RevengeMissionId,
+            BoardAssessment.ResIntroMissionId, BoardAssessment.ResSoloMissionId, BoardAssessment.RevvyMissionId, BoardAssessment.SchIntroMissionId,
+            BoardAssessment.SchSoloMissionId, BoardAssessment.FloaterMissionId, BoardAssessment.FacIntroMissionId, BoardAssessment.FacSoloMissionId,
+            BoardAssessment.OverloadMissionId, BoardAssessment.PwrIntroMissionId, BoardAssessment.PwrSoloMissionId, BoardAssessment.ArchibaldMissionId,
+        };
+
+        internal string FirstIncompleteBoardMission(string learner)
+        {
+            return CampaignOrder.FirstOrDefault(id => !BoardMissionCleared(learner, id)) ?? BoardAssessment.ArchibaldMissionId;
+        }
+
+        public string MissingBoardPrerequisite(string learnerId, string missionId)
+        {
+            int index = Array.IndexOf(CampaignOrder, missionId);
+            if (index <= 0 || TeacherUnlocked(learnerId, missionId) || BoardMissionCleared(learnerId, missionId))
+                return null;
+            string previous = CampaignOrder[index - 1];
+            return BoardMissionCleared(learnerId, previous) ? null : previous;
+        }
+
+        internal void RequireBoardAccess(string learnerId, string missionId)
+        {
+            string missing = MissingBoardPrerequisite(learnerId, missionId);
+            if (missing != null) throw new InvalidOperationException("Complete " + missing + " first.");
+        }
 
         static void ValidateBoardLearning(LearningRecord r)
         {

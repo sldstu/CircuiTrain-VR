@@ -54,15 +54,14 @@ namespace CircuiTrain.Training
         }
         string FirstOpenBoardMission()
         {
-            if(LearnerId==null || !repository.BasicsComplete(LearnerId)) return BoardAssessment.BasicsMissionId;
-            if(!repository.BoardLessonComplete(LearnerId)) return BoardAssessment.ConnectMissionId;
-            return repository.HasPassed(LearnerId,BoardAssessment.MadameMissionId) ? BoardAssessment.RevengeMissionId:BoardAssessment.MadameMissionId;
+            return LearnerId == null ? BoardAssessment.BasicsMissionId : repository.FirstIncompleteBoardMission(LearnerId);
         }
         bool SelectBoardMission(string missionId)
         {
             if(!boardCampaign || !BoardAssessment.IsBoardCampaign(missionId)) return false;
             if(run!=null || SavePending) throw new InvalidOperationException("End this attempt before changing missions.");
             if(LearnerId==null) throw new InvalidOperationException("Select a learner first.");
+            repository.RequireBoardAccess(LearnerId, missionId);
             if(BoardAssessment.IsResidential(missionId) || BoardAssessment.IsSchool(missionId) || BoardAssessment.IsFactory(missionId) || BoardAssessment.IsPower(missionId)) {
                 EndToolReview();
                 // Check the unlocks before anything changes, so a refused choice keeps the current mission.
@@ -77,9 +76,6 @@ namespace CircuiTrain.Training
                 basicsReplay=null; basicsWatching=false; connectReplay=null;
                 Notify(); return true;
             }
-            if(missionId==BoardAssessment.ConnectMissionId && !repository.BasicsComplete(LearnerId)) throw new InvalidOperationException("Finish Tool basics first.");
-            if(missionId==BoardAssessment.MadameMissionId && !repository.BoardLessonComplete(LearnerId)) throw new InvalidOperationException("Finish First connection first.");
-            if(missionId==BoardAssessment.RevengeMissionId && !repository.HasPassed(LearnerId,BoardAssessment.MadameMissionId)) throw new InvalidOperationException("Defeat Madame Short first.");
             EndToolReview();
             MissionId=missionId; result=null; RecoveryOf=null; Paused=false; SelectedTool=-1; SelectedJob=-1; boardCache=null; boardSource=null;
             basicsReplay=null; basicsWatching=false; connectReplay=null;
@@ -94,10 +90,7 @@ namespace CircuiTrain.Training
         }
         void SelectBoardStart()
         {
-            MissionId=FirstOpenBoardMission(); boardCache=null; boardSource=null; basicsReplay=null; basicsWatching=false; connectReplay=null;
-            if(MissionId==BoardAssessment.BasicsMissionId) { basicsLesson=repository.BasicsBoard(LearnerId); Stage=basicsLesson.Started ? BasicsStage():TrainingStage.Orientation; }
-            else if(MissionId==BoardAssessment.ConnectMissionId) { boardLesson=repository.BoardLesson(LearnerId); Stage=boardLesson.Started ? ConnectStage():TrainingStage.Orientation; }
-            else Stage=TrainingStage.Ready;
+            SelectBoardMission(FirstOpenBoardMission());
         }
 
         // ---------------------------------------------------------------- Tool basics on the board

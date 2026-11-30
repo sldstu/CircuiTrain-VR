@@ -26,7 +26,8 @@ namespace CircuiTrain.Training
         public void StartLightLesson(string learnerId)
         {
             var p=RequiredProfile(learnerId);
-            if(Active(learnerId)!=null || !LocationThreeCleared(learnerId)) throw new InvalidOperationException("Clear Location 3 before the factory.");
+            if (Active(learnerId) != null) throw new InvalidOperationException("End the active attempt first.");
+            RequireBoardAccess(learnerId, BoardAssessment.FacIntroMissionId);
             var state=LightLesson(learnerId); if(state.Started) return;
             db.RunInTransaction(()=>AppendLearning(p,"fac-lesson-started",missionId:BoardAssessment.FacIntroMissionId,contentVersion:BoardAssessment.FacIntroVersion));
             state.Started=true; lightLessons[learnerId]=state;

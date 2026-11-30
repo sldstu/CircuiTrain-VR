@@ -35,6 +35,8 @@ namespace CircuiTrain.Training
         // ---------------------------------------------------------------- Supabase
         CloudSync cloud;
         public CloudSync Cloud => cloud;
+        /// <summary>Sets the missions the teacher opened for the current learner, as the dashboard's sync would (for checks).</summary>
+        public void SetTeacherUnlocks(params string[] missionIds) { if(training?.LearnerId!=null) repository.SetTeacherUnlocks(training.LearnerId,missionIds); }
         public bool CloudAccounts => cloud!=null && !CloudSettings.LocalOnly;
         public bool DeviceAccount(string identity) => repository.AccountExists(identity) && !repository.IsClassAccount(identity);
         (string first,string last,string email)? pendingCloud;
@@ -48,7 +50,7 @@ namespace CircuiTrain.Training
                 var (first,last,email)=pendingCloud.Value; pendingCloud=null;
                 repository.UpsertCloudAccount(first,last,email,password);
                 if(!LoginAccount(email,password)) { done(false,"Password saved, but this device could not open your progress."); return; }
-                cloud.Bind(Account.learnerId);
+                await cloud.Bind(Account.learnerId);
                 done(true,"Password saved. Welcome, "+Account.first+".");
             } catch(Exception ex) { Debug.LogException(ex); done(false,"The password was not changed: "+ex.Message); }
         }
@@ -66,7 +68,7 @@ namespace CircuiTrain.Training
                         // The device keeps its own copy of the account, so this student can sign in offline next time.
                         repository.UpsertCloudAccount(first,last,email,password);
                         if(!LoginAccount(email,password)) { done(false,"Signed in, but this device could not open your progress."); return; }
-                        cloud.Bind(Account.learnerId);
+                        await cloud.Bind(Account.learnerId);
                         done(true,"Access granted. Welcome back, "+Account.first+".");
                         return;
                     case CloudSignIn.WrongPassword: done(false,"Incorrect email or password."); return;
@@ -99,15 +101,17 @@ namespace CircuiTrain.Training
                 training.Finished+=OnFinished;
                 training.Changed+=ProgressChanged;
                 var settings=CloudSettings.Load();
-                if(settings!=null) { cloud=gameObject.AddComponent<CloudSync>(); cloud.Initialize(repository,training,settings); }
+                if(settings!=null) { cloud=gameObject.AddComponent<CloudSync>(); cloud.Initialize(repository,training,settings); cloud.ProgressDownloaded += NotifyCloudProgress; }
             } catch(Exception ex) { StartupError="Training storage could not start. No progress was reset. "+ex.Message; Debug.LogException(ex); }
         }
+        void NotifyCloudProgress() => OnProgressChanged?.Invoke();
         void Update() { training?.Tick(Time.unscaledDeltaTime); }
         void OnApplicationPause(bool paused) { if(paused && training?.Stage==TrainingStage.Assessment) training.SetPaused(true); }
         void OnApplicationFocus(bool focused) { if(!focused && training?.Stage==TrainingStage.Assessment) training.SetPaused(true); }
         void OnDestroy()
         {
             if(training!=null) { training.Finished-=OnFinished; training.Changed-=ProgressChanged; training.SaveCheckpoint(); }
+            if (cloud != null) { cloud.ProgressDownloaded -= NotifyCloudProgress; cloud.SignOut(); }
             repository?.Dispose();
         }
         // Every change may be a new result or tutorial step for the class's records.
@@ -162,10 +166,12 @@ namespace CircuiTrain.Training
             if(definition==null) return "This mission is not on the current route.";
             if(!definition.implemented) return "This location is coming soon.";
             if(training?.Learner==null) return "Select a learner profile.";
-            // A mission opens only once the one before it is cleared: lessons completed, scored missions passed (60+).
-            var previous=catalog.missions.FirstOrDefault(m=>m.nextMission==id);
-            if(previous!=null && BoardAssessment.IsBoardCampaign(previous.id) && !training.BoardMissionCleared(previous.id))
-                return previous.scored ? "Pass "+previous.title+" first (60 or more).":"Finish "+previous.title+" first.";
+            if (BoardAssessment.IsBoardCampaign(id)) {
+                string missing = repository.MissingBoardPrerequisite(training.LearnerId, id);
+                if (missing == null) return null;
+                var previous = catalog.missions.First(m => m.id == missing);
+                return previous.scored ? "Pass "+previous.title+" first (60 or more)." : "Finish "+previous.title+" first.";
+            }
             if(id==LocationOneAssessment.IntroMissionId && !repository.FirstLampComplete(training.LearnerId)) return "Finish Workshop lamp first.";
             if(id==ShortCircuitAssessment.MissionId && !repository.CurrentLocationIntroductionComplete(training.LearnerId)) return "Finish Tools and circuit basics first.";
             // Unlocking a preparation route is not permission to start scoring. The durable

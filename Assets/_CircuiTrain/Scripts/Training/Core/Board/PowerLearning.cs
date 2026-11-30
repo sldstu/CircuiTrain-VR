@@ -28,7 +28,8 @@ namespace CircuiTrain.Training
         public void StartPanelLesson(string learnerId)
         {
             var p=RequiredProfile(learnerId);
-            if(Active(learnerId)!=null || !LocationFourCleared(learnerId)) throw new InvalidOperationException("Clear Location 4 before the power plant.");
+            if (Active(learnerId) != null) throw new InvalidOperationException("End the active attempt first.");
+            RequireBoardAccess(learnerId, BoardAssessment.PwrIntroMissionId);
             var state=PanelLesson(learnerId); if(state.Started) return;
             db.RunInTransaction(()=>AppendLearning(p,"pwr-lesson-started",missionId:BoardAssessment.PwrIntroMissionId,contentVersion:BoardAssessment.PwrIntroVersion));
             state.Started=true; panelLessons[learnerId]=state;

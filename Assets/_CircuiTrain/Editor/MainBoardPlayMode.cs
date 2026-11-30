@@ -659,6 +659,12 @@ namespace CircuiTrain.EditorTools
                 && provider.GetLockState(BoardAssessment.MadameMissionId)==MissionLockState.Locked && provider.GetLockState(BoardAssessment.RevengeMissionId)==MissionLockState.Locked,
                 "A new learner can open only Tool basics");
             Log("Locked message: "+provider.GetUnlockRequirement(BoardAssessment.ConnectMissionId));
+            // Testing and showcase: a mission the teacher opens on the dashboard can be played out of order, and closes again.
+            provider.SetTeacherUnlocks(BoardAssessment.RevengeMissionId);
+            Check(provider.GetLockState(BoardAssessment.RevengeMissionId)==MissionLockState.Unlocked && provider.GetLockState(BoardAssessment.ConnectMissionId)==MissionLockState.Locked,
+                "A mission the teacher unlocked on the dashboard opens, and only that one");
+            provider.SetTeacherUnlocks();
+            Check(provider.GetLockState(BoardAssessment.RevengeMissionId)==MissionLockState.Locked,"Back to normal locks it again");
 
             // ------------------------------------------------ Mission 1: Tool basics
             session.SelectMission(BoardAssessment.BasicsMissionId);

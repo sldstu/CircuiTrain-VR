@@ -27,7 +27,8 @@ namespace CircuiTrain.Training
         public void StartOutletLesson(string learnerId)
         {
             var p=RequiredProfile(learnerId);
-            if(Active(learnerId)!=null || !LocationOneCleared(learnerId)) throw new InvalidOperationException("Clear Location 1 before the residential house.");
+            if (Active(learnerId) != null) throw new InvalidOperationException("End the active attempt first.");
+            RequireBoardAccess(learnerId, BoardAssessment.ResIntroMissionId);
             var state=OutletLesson(learnerId); if(state.Started) return;
             db.RunInTransaction(()=>AppendLearning(p,"res-lesson-started",missionId:BoardAssessment.ResIntroMissionId,contentVersion:BoardAssessment.ResIntroVersion));
             state.Started=true; outletLessons[learnerId]=state;

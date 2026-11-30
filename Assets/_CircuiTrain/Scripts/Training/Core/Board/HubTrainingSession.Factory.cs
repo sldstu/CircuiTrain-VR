@@ -18,9 +18,6 @@ namespace CircuiTrain.Training
         bool SelectFactoryMission(string missionId)
         {
             if(LearnerId==null) throw new InvalidOperationException("Select a learner first.");
-            if(!repository.LocationThreeCleared(LearnerId)) throw new InvalidOperationException("Clear Location 3 first.");
-            if(missionId==BoardAssessment.FacSoloMissionId && !repository.LightLessonComplete(LearnerId)) throw new InvalidOperationException("Finish the lighting introduction first.");
-            if(missionId==BoardAssessment.OverloadMissionId && !repository.HasPassed(LearnerId,BoardAssessment.FacSoloMissionId)) throw new InvalidOperationException("Pass the solo lighting job first.");
             lightReplay=null;
             if(missionId==BoardAssessment.FacIntroMissionId) {
                 lightLesson=repository.LightLesson(LearnerId);

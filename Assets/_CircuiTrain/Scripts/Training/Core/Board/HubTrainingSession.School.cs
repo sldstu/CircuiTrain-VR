@@ -18,9 +18,6 @@ namespace CircuiTrain.Training
         bool SelectSchoolMission(string missionId)
         {
             if(LearnerId==null) throw new InvalidOperationException("Select a learner first.");
-            if(!repository.LocationTwoCleared(LearnerId)) throw new InvalidOperationException("Clear Location 2 first.");
-            if(missionId==BoardAssessment.SchSoloMissionId && !repository.BondLessonComplete(LearnerId)) throw new InvalidOperationException("Finish the bonding introduction first.");
-            if(missionId==BoardAssessment.FloaterMissionId && !repository.HasPassed(LearnerId,BoardAssessment.SchSoloMissionId)) throw new InvalidOperationException("Pass the solo bonding job first.");
             bondReplay=null;
             if(missionId==BoardAssessment.SchIntroMissionId) {
                 bondLesson=repository.BondLesson(LearnerId);

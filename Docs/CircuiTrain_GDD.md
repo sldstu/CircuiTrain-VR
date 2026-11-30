@@ -662,6 +662,7 @@ For each mission:
 - Mission Average is the arithmetic mean of all valid scored attempts for that mission.
 - Best Score is the highest valid score.
 - Latest Score is the most recent valid score.
+- The teacher dashboard rates the Mission Average as Competent at 60 or above and Not Yet Competent below 60. It reports mission clearance separately. An abandoned run can contribute to the average under Section 12.3. For scored missions, progression requires a completed passing attempt.
 - Pass Rate is passed attempts divided by valid scored attempts, multiplied by 100.
 - Fail Rate is failed attempts divided by valid scored attempts, multiplied by 100.
 - Pass Rate plus Fail Rate equals 100 percent when at least one valid scored attempt exists.
@@ -692,6 +693,8 @@ Boss health represents correction of the competency's fault pattern. Completing 
 Mission difficulty is descriptive metadata and does not change assessment arithmetic.
 
 ## 13 Progression and saving
+
+**Class accounts, 2026-11-23.** The learner signs in online once on each new phone. SQLite saves gameplay on that phone, including work completed offline. When the connection returns, the game syncs the student's attempts, rubric evidence, mistakes and guided learning observations to Supabase. The same student can sign in on another phone to restore synced results and continue a supported guided lesson from its recorded checkpoint. Scored runs keep their existing local interruption and retry behavior. A teacher may grant access to an individual mission or all missions at a location. A grant affects entry only. The learner earns completion and competency through the normal lesson or assessment. This class-account flow supersedes the local-account-only descriptions in sections 14 and 16 for students on a Supabase class roster.
 
 - Each part unlocks after the previous part is cleared: an unscored lesson completed, or a scored mission passed with 60 or more.
 - Location 1: Tool basics, First connection, Madame Short, Madame Short's revenge. Locations 2-5: introduction, solo job, boss.

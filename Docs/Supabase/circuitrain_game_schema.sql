@@ -66,6 +66,7 @@ ON CONFLICT (level_number) DO UPDATE SET
 --   tool_error           too much bare copper, hook the wrong way (counter-clockwise), loose strands
 ALTER TABLE public.student_attempts
   ADD COLUMN IF NOT EXISTS client_attempt_id text,           -- the game's attempt id: makes uploads retry-safe
+  ADD COLUMN IF NOT EXISTS record_origin text NOT NULL DEFAULT 'unverified', -- 'game_sync' is app-linked; demo imports stay separate
   ADD COLUMN IF NOT EXISTS mission_id        text,           -- e.g. 'RES-BOSS-01' (same as circuit_levels.mission_id)
   ADD COLUMN IF NOT EXISTS passed            boolean,
   ADD COLUMN IF NOT EXISTS end_reason        text CHECK (end_reason IN ('submitted','safety_stop','abandoned','interrupted')),

@@ -20,13 +20,15 @@ namespace CircuiTrain.Tests
             Assert.AreEqual(TrainingStage.IntroductionComplete,session.Stage); Assert.IsTrue(session.BasicsComplete);
         }
         /// <summary>Tool basics on the board: for each tool, watch Ohmar, then use it on the learner's end.</summary>
-        public static void PlayBasics(IHubTrainingSession session)
+        public static void PlayBasics(IHubTrainingSession session, bool resume = false)
         {
             var end=BoardBasicsProgress.LearnerEnd; string target=end.ToString();
-            for(int lesson=0;lesson<BoardBasicsProgress.LessonCount;lesson++) {
-                Assert.AreEqual(TrainingStage.BasicsTeaching,session.Stage); Assert.AreEqual(lesson,session.BasicsLesson.Lesson);
-                session.BeginBasicsDemonstration(); Assert.AreEqual(TrainingStage.BasicsDemonstration,session.Stage);
-                session.BasicsDemonstrationCompleted(); Assert.AreEqual(TrainingStage.BasicsPractice,session.Stage);
+            for(int lesson=resume ? session.BasicsLesson.Lesson : 0;lesson<BoardBasicsProgress.LessonCount;lesson++) {
+                if (!resume || session.Stage != TrainingStage.BasicsPractice) {
+                    Assert.AreEqual(TrainingStage.BasicsTeaching,session.Stage); Assert.AreEqual(lesson,session.BasicsLesson.Lesson);
+                    session.BeginBasicsDemonstration(); Assert.AreEqual(TrainingStage.BasicsDemonstration,session.Stage);
+                    session.BasicsDemonstrationCompleted(); Assert.AreEqual(TrainingStage.BasicsPractice,session.Stage);
+                }
                 switch(lesson) {
                     case 0: Work(session,BoardTool.Stripper,end); Assert.IsTrue(session.BoardAct(TrainingAction.BoardStrip,target,"0.55")); break;
                     case 1: Work(session,BoardTool.Pliers,end); Assert.IsTrue(session.BoardAct(TrainingAction.BoardSeat,target,"cw")); break;
@@ -251,6 +253,77 @@ namespace CircuiTrain.Tests
         {
             var session=new HubTrainingSession(db); session.EnableBoardCampaign(); session.SelectProfile(db.CreateLearner(alias).id); return session;
         }
+        [TestCase(BoardAssessment.ConnectMissionId)]
+        [TestCase(BoardAssessment.ResIntroMissionId)]
+        [TestCase(BoardAssessment.SchSoloMissionId)]
+        [TestCase(BoardAssessment.OverloadMissionId)]
+        [TestCase(BoardAssessment.ArchibaldMissionId)]
+        public void GrantedMissionCanStartOnFreshAccount(string mission)
+        {
+            var session = NewSession("GRANTED");
+            Assert.Throws<InvalidOperationException>(() => session.SelectMission(mission));
+            db.SetTeacherUnlocks(session.LearnerId, new[] {mission});
+            session.SelectMission(mission);
+            if (session.Stage == TrainingStage.Orientation) session.OrientationCompleted();
+            else session.Begin();
+            Assert.AreEqual(mission, session.MissionId);
+            Assert.AreNotEqual(TrainingStage.Ready, session.Stage);
+            Assert.AreNotEqual(TrainingStage.Orientation, session.Stage);
+            Assert.IsFalse(db.BoardMissionCleared(session.LearnerId, mission));
+        }
+
+        [Test] public void RestoredAttemptCountsOnceAndRemainsAvailableOffline()
+        {
+            var session = NewSession("RETURNING");
+            var run = new ActiveRun {id="external-attempt", installationId="other-device", startedUtc=DateTime.UtcNow.ToString("O"),
+                missionId=BoardAssessment.RevvyMissionId, contentVersion=BoardAssessment.RevvyVersion};
+            foreach (var (action,target,value) in BoardTestDriver.Plan(BoardScenario.Revvy)) run.Append(action,target,value);
+            var original = BoardAssessment.Evaluate(run,EndReason.Submitted);
+            var row = JsonUtility.FromJson<CloudRows.SavedAttempt>(JsonUtility.ToJson(CloudRows.FromAttempt(original,"student","level")));
+            row.attempt_evidence=CloudRows.FromEvidence(original,"server-attempt");
+            row.score=original.score-5;
+            Assert.IsFalse(db.RestoreAttempts(session.LearnerId,new[]{row}),"A server score that disagrees with replayed actions cannot restore.");
+            row.score=original.score;
+            row.passed=false;
+            Assert.IsFalse(db.RestoreAttempts(session.LearnerId,new[]{row}),"A server pass flag that disagrees with replayed actions cannot restore.");
+            row.passed=true;
+            Assert.IsTrue(db.RestoreAttempts(session.LearnerId,new[]{row}));
+            Assert.IsFalse(db.RestoreAttempts(session.LearnerId,new[]{row}));
+            db.Dispose(); db=new TrainingRepository(Path.Combine(directory,"learner.sqlite3"));
+            var restored = db.History(session.LearnerId).Single();
+            Assert.AreEqual(original.id,restored.id);
+            Assert.AreEqual(original.score,restored.score);
+            Assert.AreEqual(original.events.Length,restored.events.Length);
+            Assert.IsTrue(db.BoardMissionCleared(session.LearnerId,BoardAssessment.RevvyMissionId));
+            Assert.IsNull(db.MissingBoardPrerequisite(session.LearnerId,BoardAssessment.SchIntroMissionId));
+        }
+
+        [Test] public void DownloadedCheckpointSurvivesRestartAndCanBeFinishedOffline()
+        {
+            var original = NewSession("FIRST");
+            original.OrientationCompleted();
+            original.BeginBasicsDemonstration();
+            original.BasicsDemonstrationCompleted();
+            var observations = db.LearningHistory(original.LearnerId)
+                .Where(r => r.missionId == BoardAssessment.BasicsMissionId)
+                .Select(r => CloudRows.FromLearning(r,"student","level")).ToArray();
+            string path = Path.Combine(directory, "second.sqlite3");
+            using (var second = new TrainingRepository(path)) {
+                var local = second.CreateLearner("SECOND");
+                Assert.IsTrue(second.RestoreLesson(local.id, BoardAssessment.BasicsMissionId, observations));
+                Assert.IsFalse(second.RestoreLesson(local.id, BoardAssessment.BasicsMissionId, observations));
+            }
+            using (var second = new TrainingRepository(path)) {
+                var session = new HubTrainingSession(second);
+                session.EnableBoardCampaign();
+                session.SelectProfile(second.Profiles().Single().id);
+                Assert.AreEqual(TrainingStage.BasicsPractice, session.Stage);
+                BoardTestDriver.PlayBasics(session, true);
+                Assert.IsTrue(second.BoardMissionCleared(session.LearnerId, BoardAssessment.BasicsMissionId));
+                session.SelectMission(BoardAssessment.ConnectMissionId);
+            }
+        }
+
         [Test] public void MissionsOpenInOrderAndLessonsAreRecordedButNotScored()
         {
             var session=NewSession("BOARD-ORDER");

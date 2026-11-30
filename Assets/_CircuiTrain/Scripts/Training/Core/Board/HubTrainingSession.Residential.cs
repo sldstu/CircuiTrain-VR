@@ -20,9 +20,6 @@ namespace CircuiTrain.Training
         bool SelectResidentialMission(string missionId)
         {
             if(LearnerId==null) throw new InvalidOperationException("Select a learner first.");
-            if(!repository.LocationOneCleared(LearnerId)) throw new InvalidOperationException("Clear Location 1 first.");
-            if(missionId==BoardAssessment.ResSoloMissionId && !repository.OutletLessonComplete(LearnerId)) throw new InvalidOperationException("Finish the outlet introduction first.");
-            if(missionId==BoardAssessment.RevvyMissionId && !repository.HasPassed(LearnerId,BoardAssessment.ResSoloMissionId)) throw new InvalidOperationException("Pass the solo outlet job first.");
             outletReplay=null;
             if(missionId==BoardAssessment.ResIntroMissionId) {
                 outletLesson=repository.OutletLesson(LearnerId);

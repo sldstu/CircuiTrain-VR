@@ -21,9 +21,6 @@ namespace CircuiTrain.Training
         bool SelectPowerMission(string missionId)
         {
             if(LearnerId==null) throw new InvalidOperationException("Select a learner first.");
-            if(!repository.LocationFourCleared(LearnerId)) throw new InvalidOperationException("Clear Location 4 first.");
-            if(missionId==BoardAssessment.PwrSoloMissionId && !repository.PanelLessonComplete(LearnerId)) throw new InvalidOperationException("Finish the panel introduction first.");
-            if(missionId==BoardAssessment.ArchibaldMissionId && !repository.HasPassed(LearnerId,BoardAssessment.PwrSoloMissionId)) throw new InvalidOperationException("Pass the solo panel job first.");
             panelReplay=null;
             if(missionId==BoardAssessment.PwrIntroMissionId) {
                 panelLesson=repository.PanelLesson(LearnerId);

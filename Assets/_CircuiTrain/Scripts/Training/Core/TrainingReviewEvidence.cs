@@ -52,7 +52,7 @@ namespace CircuiTrain.Training
         public void LogReview(string learnerId,string attemptId,string ruleId,string level,string eventId=null)
         {
             RequiredProfile(learnerId);
-            var attempt=Records("SELECT Id,Json FROM Attempts WHERE Id=? AND LearnerId=? AND Source=?",attemptId,learnerId,InstallationId).SingleOrDefault()
+            var attempt=History(learnerId).FirstOrDefault(a => a.id == attemptId)
                 ?? throw new ArgumentException("Select a saved result belonging to this local learner.");
             db.RunInTransaction(()=> {
                 string id=eventId ?? Guid.NewGuid().ToString("N");

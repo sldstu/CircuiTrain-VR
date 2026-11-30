@@ -11,14 +11,55 @@ namespace CircuiTrain.Training
     /// </summary>
     public static class CloudRows
     {
-        [Serializable] public sealed class Attempt
+        [Serializable] public class Attempt
         {
+            public string record_origin = "game_sync";
             public string student_id, level_id, client_attempt_id, mission_id, completion_status, attempted_at, completed_at, end_reason;
             public string content_version, rubric_version, fixture_version, input_profile, installation_id;
             public int attempt_number, completion_time_seconds, mistakes, wrong_wire_selection, wrong_connection, safety_violation, tool_error;
             public int hp_lost, milestones_done, milestones_total, small_mistakes, workmanship_mistakes, dangerous_mistakes;
             public float score;
             public bool passed;
+        }
+        [Serializable] public sealed class SavedAttempt : Attempt
+        {
+            public Evidence attempt_evidence;
+
+            public AttemptRecord ToRecord(LocalProfile profile)
+            {
+                var evidence = attempt_evidence;
+                if (!BoardAssessment.IsScored(mission_id) || string.IsNullOrEmpty(client_attempt_id)
+                    || evidence?.rubric_items == null || evidence.rubric_items.Length != 20 || evidence.events == null) return null;
+                var reason = end_reason switch {
+                    "interrupted" => EndReason.Interrupted, "abandoned" => EndReason.Abandoned,
+                    "safety_stop" => EndReason.SafetyStop, _ => EndReason.Submitted
+                };
+                var run = new ActiveRun { id=client_attempt_id, missionId=mission_id, contentVersion=content_version, learnerId=profile.id,
+                    transferId=profile.transferId, installationId=installation_id, startedUtc=attempted_at,
+                    activeSeconds=completion_time_seconds, inputProfile=input_profile, sourceSequence=attempt_number,
+                    events=evidence.events.ToList() };
+                AttemptRecord record;
+                try {
+                    if (content_version == BoardAssessment.Version(mission_id)) {
+                        record = BoardAssessment.Evaluate(run, reason);
+                        // The saved rubric must describe the same actions the board evaluator replayed.
+                        if (record.items.Length != evidence.rubric_items.Length ||
+                            record.items.Any(item => !evidence.rubric_items.Any(saved => saved.id == item.id && Math.Abs(saved.points - item.points) < .01f)))
+                            return null;
+                    } else {
+                        record = HubToolsAssessment.Finalize(run,evidence.rubric_items,evidence.failed_gates ?? Array.Empty<GateEvidence>(),reason);
+                    }
+                } catch (InvalidOperationException) { return null; }
+                if (Math.Abs(record.score - score) >= .01f || (record.outcome == AttemptOutcome.Passed) != passed) return null;
+                record.endedUtc=completed_at;
+                record.contentVersion=content_version;
+                record.fixtureVersion=content_version == BoardAssessment.Version(mission_id) ? BoardAssessment.FixtureOf(mission_id) : fixture_version;
+                record.rubricVersion=content_version == BoardAssessment.Version(mission_id) ? BoardAssessment.RubricOf(mission_id) : rubric_version;
+                record.feedbackVersion=BoardAssessment.FeedbackOf(mission_id);
+                if (content_version != BoardAssessment.Version(mission_id))
+                    record.feedback=evidence.feedback ?? Array.Empty<CoachingCard>();
+                return record;
+            }
         }
         [Serializable] public sealed class Mistake
         {

@@ -118,7 +118,8 @@ namespace CircuiTrain.Training
         public AttemptRecord[] History(string learnerId)
         {
             RequiredProfile(learnerId);
-            return Records("SELECT Id,Json FROM Attempts WHERE LearnerId=? AND Source=? ORDER BY Seq", learnerId, InstallationId);
+            return Records("SELECT Id,Json FROM Attempts WHERE LearnerId=? AND (Source=? OR EXISTS (SELECT 1 FROM Settings WHERE Settings.Id='cloud:attempt:' || Attempts.Id AND Settings.Json='done')) ORDER BY rowid", learnerId, InstallationId)
+                .OrderBy(a => a.endedUtc, StringComparer.Ordinal).ToArray();
         }
         AttemptRecord[] Records(string query, params object[] args) => db.Query<JsonRow>(query, args).Select(r => JsonUtility.FromJson<AttemptRecord>(r.Json)).ToArray();
         public ActiveRun Start(string learnerId, string recoveryOf = null, string missionId=HubToolsAssessment.MissionId)
@@ -129,21 +130,7 @@ namespace CircuiTrain.Training
             if (!first && !board && (!p.orientationComplete || !HasCurrentToolTeaching(learnerId))) throw new InvalidOperationException("Complete orientation and hands-on tool practice first.");
             if (missionId==HubToolsAssessment.MissionId && !CurrentToolTeaching(learnerId).PreparedToolUse && RehearsalStep(learnerId)<WorkshopRehearsal.Steps.Length) throw new InvalidOperationException("Complete the unscored workstation rehearsal before starting an independent check.");
             if(missionId!=HubToolsAssessment.MissionId && missionId!=ToolSafetyAssessment.MissionId && missionId!=LocationOneAssessment.BossMissionId && !first && missionId!=ShortCircuitAssessment.MissionId && !board) throw new InvalidOperationException("Mission is not implemented.");
-            // Tool basics (on the board, or the earlier hands-on lessons) and the first connection come first.
-            if(board && (!p.orientationComplete || !BasicsComplete(learnerId) || !BoardLessonComplete(learnerId))) throw new InvalidOperationException("Finish the first connection before Madame Short.");
-            if(missionId==BoardAssessment.RevengeMissionId && !HasPassed(learnerId,BoardAssessment.MadameMissionId)) throw new InvalidOperationException("Defeat Madame Short before her revenge.");
-            // Location 2: the introduction first, then the solo job, then Revvy.
-            if(BoardAssessment.IsResidentialScored(missionId) && (!LocationOneCleared(learnerId) || !OutletLessonComplete(learnerId))) throw new InvalidOperationException("Finish the outlet introduction first.");
-            if(missionId==BoardAssessment.RevvyMissionId && !HasPassed(learnerId,BoardAssessment.ResSoloMissionId)) throw new InvalidOperationException("Pass the solo outlet job before Revvy.");
-            // Location 3: the bonding introduction first, then the solo job, then The Floater.
-            if(BoardAssessment.IsSchoolScored(missionId) && (!LocationTwoCleared(learnerId) || !BondLessonComplete(learnerId))) throw new InvalidOperationException("Finish the bonding introduction first.");
-            if(missionId==BoardAssessment.FloaterMissionId && !HasPassed(learnerId,BoardAssessment.SchSoloMissionId)) throw new InvalidOperationException("Pass the solo bonding job before The Floater.");
-            // Location 4: the lighting introduction first, then the solo job, then Lord Overload.
-            if(BoardAssessment.IsFactoryScored(missionId) && (!LocationThreeCleared(learnerId) || !LightLessonComplete(learnerId))) throw new InvalidOperationException("Finish the lighting introduction first.");
-            if(missionId==BoardAssessment.OverloadMissionId && !HasPassed(learnerId,BoardAssessment.FacSoloMissionId)) throw new InvalidOperationException("Pass the solo lighting job before Lord Overload.");
-            // Location 5: the panel introduction first, then the solo job, then Archibald the Arc.
-            if(BoardAssessment.IsPowerScored(missionId) && (!LocationFourCleared(learnerId) || !PanelLessonComplete(learnerId))) throw new InvalidOperationException("Finish the panel introduction first.");
-            if(missionId==BoardAssessment.ArchibaldMissionId && !HasPassed(learnerId,BoardAssessment.PwrSoloMissionId)) throw new InvalidOperationException("Pass the solo panel job before Archibald the Arc.");
+            if (board) RequireBoardAccess(learnerId, missionId);
             if(missionId==ShortCircuitAssessment.MissionId && (!CurrentLocationIntroductionComplete(learnerId) || !CurrentToolTeaching(learnerId).ManualPrepared)) throw new InvalidOperationException("Complete tools, circuit basics and the fault repair practice first.");
             if(missionId==LocationOneAssessment.BossMissionId && (!LocationIntroductionComplete(learnerId) || !CurrentToolTeaching(learnerId).ManualPrepared)) throw new InvalidOperationException("Complete the tools, symbols and guided lamp introduction first.");
             if(missionId==LampAssemblyAssessment.MissionId && !HasPassed(learnerId,HubToolsAssessment.MissionId))
